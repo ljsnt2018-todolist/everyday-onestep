@@ -1,0 +1,45 @@
+// 데이터 연결과 공통 도구. 다른 파일은 여기서 가져다 씁니다.
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const SUPABASE_URL = 'https://caabergumpihhzkpeiww.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_JBZPqQSx2oKCafeuG1U79g_SNPlavdv'; // 공개용 키
+
+export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true },
+});
+
+// 로그인한 사람 정보 (app.js 가 채움)
+export const me = { profile: null };
+
+// 한국 날짜 'YYYY-MM-DD'
+export function today() {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+}
+
+// 화면 그리기 도우미
+export const $app = () => document.getElementById('app');
+export function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+export function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+export function fmtTime(sec) {
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+// 오류를 아이도 알아볼 수 있게
+export function check({ data, error }) {
+  if (error) { console.error(error); toast('문제가 생겼어요: ' + error.message); throw error; }
+  return data;
+}
+
+// 같은 탭에서 화면 이동
+const routes = {};
+export function route(name, fn) { routes[name] = fn; }
+export function go(name, arg) { (routes[name] || routes.home)(arg); window.scrollTo(0, 0); }

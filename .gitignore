@@ -1,0 +1,10 @@
+# 아이 기록이 든 백업 파일은 절대 올리지 않음
+*백업*.json
+*backup*.json
+# 개인 설정·비밀 값
+.env
+.claude/settings.local.json
+# 운영체제가 만드는 파일
+Thumbs.db
+desktop.ini
+.DS_Store

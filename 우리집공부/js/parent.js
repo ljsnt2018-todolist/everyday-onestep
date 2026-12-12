@@ -1,0 +1,193 @@
+// 부모 홈: 아이별 오늘 현황, 승인 대기함(실시간), 일정 밀기·쉬는 날, 설정
+import { sb, me, $app, esc, check, toast, today, route, go } from './db.js';
+import { logout } from './app.js';
+
+let ch = null;   // 실시간 구독
+let fam = null;  // 우리 가족 설정
+
+route('parent', async () => {
+  const p = me.profile;
+  fam = await sb.from('families').select('*').eq('id', p.family_id).single().then(check);
+  const kids = await sb.from('profiles').select('id,nickname,avatar')
+    .eq('family_id', p.family_id).eq('role', 'CHILD').order('grade', { ascending: false }).then(check);
+
+  $app().innerHTML = `
+    <header class="top">
+      <span class="avatar">${esc(p.avatar)}</span><b>${esc(p.nickname)}</b>
+      <button class="link" id="out" style="margin-left:auto">로그아웃</button>
+    </header>
+    <div class="nav">
+      <button class="btn ghost" data-go="workbook">📚 교재 등록</button>
+      <button class="btn ghost" data-go="activity">🧸 집안 활동</button>
+      <button class="btn ghost" data-go="backup">💾 백업</button>
+    </div>
+    <h2>아이들 오늘</h2><div id="kids"></div>
+    <h2>승인 대기 <span id="cnt" class="muted"></span></h2><div id="inbox"></div>
+
+    <h2>일정 바꾸기</h2>
+    <div class="card">
+      <b>오늘 일정 내일로 밀기</b>
+      <p class="muted small">오늘과 그 뒤의 남은 일정이 모두 하루씩 뒤로 가요. 끝낸 것은 그대로예요.</p>
+      <div class="actions">
+        <select id="pushWho"><option value="">모든 아이</option>
+          ${kids.map(k => `<option value="${k.id}">${esc(k.avatar)} ${esc(k.nickname)}</option>`).join('')}</select>
+        <button class="btn" id="push">밀기</button>
+      </div>
+    </div>
+    <div class="card">
+      <b>쉬는 날</b>
+      <p class="muted small">쉬는 날은 연속 학습일이 끊기지 않고, 새 교재 일정도 이 날을 건너뛰어요.</p>
+      <input type="date" id="restDay" value="${today()}">
+      <input id="restMemo" placeholder="메모 (예: 가족 여행)">
+      <button class="btn big" id="restAdd">쉬는 날로 정하기</button>
+      <div id="rests"></div>
+    </div>
+
+    <h2>설정</h2>
+    <div class="card row">
+      <span>승인할 때 기본 별</span>
+      <input type="number" id="star" min="0" value="${fam.star_per_task ?? 1}" style="width:90px">
+    </div>`;
+
+  document.getElementById('out').onclick = () => { stopListen(); logout(); };
+  $app().querySelectorAll('[data-go]').forEach(b => b.onclick = () => { stopListen(); go(b.dataset.go); });
+  document.getElementById('inbox').onclick = onInbox;
+  document.getElementById('push').onclick = onPush;
+  document.getElementById('restAdd').onclick = onRestAdd;
+  document.getElementById('rests').onclick = onRestDel;
+  document.getElementById('star').onchange = async e => {
+    const v = Math.max(0, parseInt(e.target.value) || 0);
+    await sb.from('families').update({ star_per_task: v }).eq('id', p.family_id).then(check);
+    fam.star_per_task = v;
+    toast(`기본 별을 ${v}개로 바꿨어요`);
+  };
+
+  await Promise.all([refresh(), drawRests()]);
+  listen();
+});
+
+// 아이 현황 + 승인 대기 목록 다시 그리기
+async function refresh() {
+  if (!document.getElementById('inbox')) return stopListen(); // 다른 화면으로 갔으면 그만
+  const fid = me.profile.family_id, d = today();
+  const [kids, tasks] = await Promise.all([
+    sb.from('profiles').select('id,nickname,avatar,streak_days,total_points')
+      .eq('family_id', fid).eq('role', 'CHILD').order('grade', { ascending: false }).then(check),
+    sb.from('study_tasks')
+      .select('id,child_id,title,status,due_date,active_seconds,away_seconds,child_note,submitted_at,subjects(name,color_hex)')
+      .eq('family_id', fid).or(`due_date.eq.${d},status.eq.SUBMITTED`)
+      .order('submitted_at').then(check),
+  ]);
+  const inbox = document.getElementById('inbox');
+  if (!inbox) return;
+  const kid = Object.fromEntries(kids.map(k => [k.id, k]));
+
+  document.getElementById('kids').innerHTML = kids.map(k => {
+    const mine = tasks.filter(t => t.child_id === k.id && t.due_date === d);
+    const done = mine.filter(t => ['SUBMITTED', 'APPROVED'].includes(t.status)).length;
+    return `<div class="card row">
+      <span><span class="avatar">${esc(k.avatar)}</span> <b>${esc(k.nickname)}</b></span>
+      <span class="small">오늘 ${done}/${mine.length} · 🔥${k.streak_days} · ⭐${k.total_points}</span>
+    </div>`;
+  }).join('');
+
+  const wait = tasks.filter(t => t.status === 'SUBMITTED');
+  document.getElementById('cnt').textContent = wait.length ? `${wait.length}개` : '';
+  if (inbox.contains(document.activeElement)) return; // 적고 있는 한마디가 지워지지 않게
+  inbox.innerHTML = wait.length ? wait.map(t => {
+    const k = kid[t.child_id] || {};
+    const min = Math.round(t.active_seconds / 60), away = Math.round(t.away_seconds / 60);
+    return `<div class="card task" style="border-left-color:${esc(t.subjects?.color_hex || '#999')}">
+      <div class="muted small">${esc(k.avatar)} ${esc(k.nickname)} · ${esc(t.subjects?.name || '')} · ${t.due_date.slice(5)}</div>
+      <div class="title">${esc(t.title)}</div>
+      <div class="small muted">⏱ ${min}분${away ? ` (앱 밖 ${away}분 뺌)` : ''}</div>
+      ${t.child_note ? `<div class="note">💬 ${esc(t.child_note)}</div>` : ''}
+      <div class="actions">
+        <input type="number" class="pts" min="0" value="${fam.star_per_task ?? 1}" style="flex:0 0 80px" aria-label="별 개수">
+        <input class="pnote" placeholder="한마디 (다시 하기는 꼭 적어요)">
+      </div>
+      <div class="actions">
+        <button class="btn" data-act="ok" data-id="${t.id}">⭐ 승인</button>
+        <button class="btn ghost" data-act="no" data-id="${t.id}">↩️ 다시 하기</button>
+      </div>
+    </div>`;
+  }).join('') : '<p class="card center muted">기다리는 것이 없어요 👍</p>';
+}
+
+async function onInbox(e) {
+  const b = e.target.closest('button[data-id]');
+  if (!b) return;
+  const c = b.closest('.task');
+  const note = c.querySelector('.pnote').value.trim();
+  if (b.dataset.act === 'no' && !note) return toast('다시 해야 하는 이유를 적어 주세요');
+  b.disabled = true;
+  if (b.dataset.act === 'ok') {
+    const pts = Math.max(0, parseInt(c.querySelector('.pts').value) || 0);
+    await sb.rpc('approve_task', { p_task: b.dataset.id, p_points: pts, p_note: note || null }).then(check);
+    toast(pts ? `승인! 별 ${pts}개 ⭐` : '승인했어요');
+  } else {
+    await sb.rpc('reject_task', { p_task: b.dataset.id, p_note: note }).then(check);
+    toast('다시 하기로 돌려보냈어요');
+  }
+  document.activeElement?.blur();
+  refresh();
+}
+
+async function onPush() {
+  const sel = document.getElementById('pushWho');
+  const who = sel.options[sel.selectedIndex].text;
+  if (!confirm(`${who}의 오늘부터 남은 일정을 모두 하루씩 미룰까요?`)) return;
+  const n = await sb.rpc('push_all_tomorrow', { p_child: sel.value || null }).then(check);
+  toast(`${n}개를 하루씩 미뤘어요`);
+  refresh();
+}
+
+async function onRestAdd() {
+  const day = document.getElementById('restDay').value;
+  if (!day) return toast('날짜를 골라 주세요');
+  if (day < today()) return toast('지난 날은 정할 수 없어요');
+  await sb.from('rest_days').upsert({
+    family_id: me.profile.family_id, day, memo: document.getElementById('restMemo').value.trim() || null,
+  }).then(check);
+  document.getElementById('restMemo').value = '';
+  const { count } = await sb.from('study_tasks').select('id', { count: 'exact', head: true })
+    .eq('family_id', me.profile.family_id).eq('due_date', day).in('status', ['PENDING', 'REJECTED']);
+  if (count && confirm(`그날 남은 일정이 ${count}개 있어요. 그날부터 일정을 모두 하루씩 미룰까요?`)) {
+    const n = await sb.rpc('push_from_day', { p_day: day }).then(check);
+    toast(`쉬는 날로 정하고 ${n}개를 미뤘어요`);
+  } else toast('쉬는 날로 정했어요');
+  drawRests();
+  refresh();
+}
+
+async function drawRests() {
+  const rows = await sb.from('rest_days').select('day,memo')
+    .eq('family_id', me.profile.family_id).gte('day', today()).order('day').then(check);
+  const el = document.getElementById('rests');
+  if (el) el.innerHTML = rows.map(r => `
+    <div class="row small" style="margin-top:8px">
+      <span>🏖 ${r.day} ${esc(r.memo || '')}</span>
+      <button class="link" data-day="${r.day}">지우기</button>
+    </div>`).join('');
+}
+
+async function onRestDel(e) {
+  const day = e.target.dataset.day;
+  if (!day) return;
+  await sb.from('rest_days').delete().eq('family_id', me.profile.family_id).eq('day', day).then(check);
+  drawRests();
+}
+
+// 아이가 제출하면 바로 목록이 바뀌게
+function listen() {
+  stopListen();
+  ch = sb.channel('parent-tasks')
+    .on('postgres_changes',
+      { event: '*', schema: 'public', table: 'study_tasks', filter: `family_id=eq.${me.profile.family_id}` },
+      () => refresh())
+    .subscribe();
+}
+function stopListen() {
+  if (ch) sb.removeChannel(ch);
+  ch = null;
+}
