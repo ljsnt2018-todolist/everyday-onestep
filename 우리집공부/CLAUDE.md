@@ -16,8 +16,11 @@
 - SQL 을 바꾸면 사용자가 Supabase SQL Editor 에서 실행할 "추가분 SQL"만 따로 준다 (schema.sql 재실행 금지)
 
 ## 구성
-- 화면: 이 폴더 → Cloudflare Workers 정적 배포 (대시보드 '새 배포'에서 이 폴더 내용 업로드)
+- 화면: 이 폴더 → Cloudflare Workers 정적 배포. **GitHub main 에 push 하면 자동 배포(약 40초)**. 손으로 업로드하지 않음
   - https://lively-disk-4a82.lhs1945.workers.dev
+  - 저장소: github.com/ljsnt2018-todolist/everyday-onestep (비공개). 설정: 상위 폴더 wrangler.jsonc
+  - 이 폴더의 .assetsignore 로 CLAUDE.md, *.sql 은 사이트에 안 올라감
+  - 배포 확인: index.html 의 app-version 값을 바꿔 push → 사이트 소스에 보이는지
 - 데이터·로그인·사진·실시간: Supabase 무료, 서울
   - https://caabergumpihhzkpeiww.supabase.co (공개 키는 js/db.js, service_role 키는 절대 사용·요청 금지)
   - 신규 가입 꺼짐. 계정은 Supabase Authentication > Users 에서 부모가 직접 생성
@@ -52,7 +55,8 @@
 - [x] DB 설치, 가족 5명 연결, 권한(grant) 문제 해결
 - [x] 아이 화면: 로그인 → 오늘의 학습 → 타이머 → 제출 (실제 동작 확인)
 - [x] 1단계 부모 화면 코드 작성 (2026-12-13): 승인 대기함(실시간), 교재 등록·일정 자동 생성, 내일로 밀기, 쉬는 날, 백업 JSON, 집안 활동
-  - [ ] **다음: 사용자 확인** — update_parent.sql 실행, 새 배포, 부모 계정으로 실제 동작 확인 (아직 실제 로그인 테스트 안 함)
+  - [x] 사이트에 배포됨 (자동 배포)
+  - [ ] **다음: 사용자 확인** — update_parent.sql 실행, 부모 계정으로 실제 동작 확인 (아직 실제 로그인 테스트 안 함)
 - [ ] 2단계: 사진 인증(비공개 proofs, GPS 제거·축소, 승인 시 삭제, 미승인 7일 뒤 삭제), 보상 상점, 셋째 놀이 학습 모드
   - 놀이 학습: 큰 그림 버튼, 음성 읽기(브라우저 speechSynthesis), 한글·수·영어·생각하기, 문제는 데이터 파일, 이모지 그림
 - [ ] 3단계: 간격 반복 복습 퀴즈, 단원 이해도, 방학 모드
@@ -67,9 +71,9 @@
 - 저장소 위치: 우리집공부_코드용 폴더 (이 폴더의 한 단계 위), 기본 가지 main. 2026-12-13 시작
 - 작업 하나 끝날 때마다 커밋한다 (사용자에게 묻고). 되돌리기 요청은 git 기록으로 처리
 - .gitignore 로 백업 JSON(아이 기록)·비밀 값은 제외. 실제 이메일·비밀번호는 파일에 넣지 않는다
-- 예정 순서: ① git (완료) → ② 구글 Apps Script 자동 백업 → 구글 드라이브 → 나스 Cloud Sync(내려받기만), 보기 전용 백업 계정
-  → ③ GitHub 비공개 저장소 + Cloudflare 자동 배포 (GitHub·Cloudflare·구글 계정 모두 2단계 인증)
-- 주의: 지금은 폴더를 통째로 올려서 CLAUDE.md·*.sql 도 사이트에서 보임. 자동 배포로 바꿀 때 화면 파일만 배포되게 정리
+- ① git (완료) → ② GitHub + Cloudflare 자동 배포 (완료, 2026-12-13 확인)
+  → ③ 다음: 구글 Apps Script 자동 백업 → 구글 드라이브 → 나스 Cloud Sync(내려받기만), 보기 전용 백업 계정
+- GitHub·Cloudflare·구글 계정 모두 2단계 인증 권장
 
 ## 작업 끝날 때마다
 1. 바뀐 파일 목록과, 사용자가 할 일(Supabase 에 실행할 SQL, Cloudflare 새 배포)을 단계별로 안내
