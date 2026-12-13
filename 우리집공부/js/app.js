@@ -41,8 +41,11 @@ const THEME_FONT = {
 };
 export const themeOf = p => p.theme || (p.level_type === 'KINDER' ? 'ping' : p.grade >= 6 ? 'block' : 'racing');
 function applyTheme(p) {
-  const t = p.role === 'CHILD' && themeOf(p) !== 'plain' ? themeOf(p) : '';
+  const t = p.role !== 'PARENT' && themeOf(p) !== 'plain' ? themeOf(p) : '';
   document.body.dataset.theme = t;
+  // 테마가 왜 그렇게 정해졌는지 화면 맨 아래에 작게 (문제 생기면 캡처로 확인)
+  const ver = document.querySelector('.ver');
+  if (ver) ver.textContent = `${ver.textContent.split(' · ')[0]} · 테마 ${t || '없음'} (${p.theme ?? '자동'}/${p.level_type}/${p.grade ?? '-'})`;
   if (THEME_FONT[t]) document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="${THEME_FONT[t]}">`);
   themeImages(t);
 }
