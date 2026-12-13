@@ -39,7 +39,8 @@ const THEME_FONT = {
   racing: 'https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap',
   ping: 'https://fonts.googleapis.com/css2?family=Jua&display=swap',
 };
-export const themeOf = p => p.theme || (p.level_type === 'KINDER' ? 'ping' : p.grade >= 6 ? 'block' : 'racing');
+// 예전에 저장된 모르는 이름(pixel 등)은 무시하고 나이로
+export const themeOf = p => (['block', 'racing', 'ping', 'plain'].includes(p.theme) && p.theme) || (p.level_type === 'KINDER' ? 'ping' : p.grade >= 6 ? 'block' : 'racing');
 function applyTheme(p) {
   const t = p.role !== 'PARENT' && themeOf(p) !== 'plain' ? themeOf(p) : '';
   document.body.dataset.theme = t;
