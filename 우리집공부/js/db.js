@@ -26,7 +26,7 @@ export function toast(msg) {
   t.className = 'toast';
   t.textContent = msg;
   document.body.appendChild(t);
-  setTimeout(() => t.remove(), 2500);
+  setTimeout(() => t.remove(), Math.max(2500, msg.length * 60)); // 긴 글은 읽을 시간만큼
 }
 export function fmtTime(sec) {
   const m = Math.floor(sec / 60), s = sec % 60;

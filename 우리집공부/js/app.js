@@ -8,6 +8,7 @@ import './activity.js';
 import './backup.js';
 import './play.js';
 import './color.js';
+import './book.js';
 
 route('home', () => {
   if (!me.profile) return showLogin();
@@ -52,9 +53,9 @@ function applyTheme(p) {
 }
 
 // 가족이 img/theme/<테마>/ 에 넣은 그림(PNG)이 있으면 data-img 자리의 이모지 대신 보여 줌. 없으면 이모지 그대로
-const IMG_SLOTS = ['avatar', 'play', 'color', 'start', 'party', 'hangul', 'number', 'english', 'think', 'mix',
+const IMG_SLOTS = ['avatar', 'play', 'color', 'book', 'start', 'party', 'hangul', 'number', 'english', 'think', 'mix',
   'subj-kor', 'subj-math', 'subj-eng', 'subj-sci', 'subj-soc', 'subj-art', 'subj-etc'];
-const TILE = ['play', 'color', 'hangul', 'number', 'english', 'think', 'mix']; // 셋째 큰 버튼은 그림도 크게
+const TILE = ['play', 'color', 'book', 'hangul', 'number', 'english', 'think', 'mix']; // 셋째 큰 버튼은 그림도 크게
 function themeImages(t) {
   document.getElementById('theme-img')?.remove();
   if (!t) return;

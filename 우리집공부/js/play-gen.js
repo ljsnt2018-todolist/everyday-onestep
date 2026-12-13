@@ -87,7 +87,9 @@ export function makeProblem(kind, level = 1, rnd = Math.random) {
 
 // 읽어 주기 (브라우저·기기의 기본 음성 기능, 무료)
 // 언어만 정하면 일부 안드로이드 기기는 기본 언어(영어 등)로 읽음 → 그 언어 목소리를 직접 고름
+// 안드로이드는 인터넷 목소리(network)가 소리 없이 실패할 수 있어 기기 안 목소리를 먼저 씀
 const GOOD = /natural|neural|online|google|samsung|sunhi|injoon|hyunsu|yuna|premium|enhanced/i;
+const ANDROID = /Android/i.test(navigator.userAgent);
 let voices = [];
 const loadVoices = () => { voices = window.speechSynthesis?.getVoices() || []; };
 if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
@@ -95,17 +97,39 @@ if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = lo
 export function pickVoice(lang) {
   const two = lang.slice(0, 2).toLowerCase();
   const same = voices.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(two));
-  return same.find(v => GOOD.test(v.name)) || same[0] || null;
+  const local = same.filter(v => v.localService && !/network/i.test(v.name + v.voiceURI));
+  return ANDROID ? local[0] || null : same.find(v => GOOD.test(v.name)) || same[0] || null;
 }
 
-export function say(text, lang = 'ko-KR') {
-  if (!window.speechSynthesis) return;
-  speechSynthesis.cancel();
+let seq = 0;
+// 읽던 것 멈추기 (화면을 옮길 때)
+export function hush() { seq++; window.speechSynthesis?.cancel(); }
+
+// onEnd: 다 읽으면 부름 (동화책 문장 넘기기용)
+export function say(text, lang = 'ko-KR', onEnd) {
+  const s = window.speechSynthesis;
+  if (!s) return;
+  const id = ++seq;
   if (!voices.length) loadVoices(); // 기기에 따라 목소리 목록이 늦게 채워짐
-  const u = new SpeechSynthesisUtterance(text);
-  const v = pickVoice(lang);
-  if (v) u.voice = v;
-  u.lang = v ? v.lang.replace('_', '-') : lang;
-  u.rate = 0.95;
-  speechSynthesis.speak(u);
+  if (s.speaking || s.pending) s.cancel();
+  s.resume(); // 안드로이드에서 가끔 멈춘 채로 남아 있음
+  let started = false;
+  const make = useVoice => {
+    const u = new SpeechSynthesisUtterance(text);
+    const v = useVoice && pickVoice(lang);
+    if (v) u.voice = v;
+    u.lang = v ? v.lang.replace('_', '-') : lang;
+    u.rate = 0.95;
+    u.onstart = () => { started = true; };
+    u.onend = () => { if (id === seq && onEnd) onEnd(); };
+    return u;
+  };
+  const first = make(true);
+  setTimeout(() => { if (id === seq) s.speak(first); }, 80); // cancel 바로 뒤에 말하면 안드로이드에서 소리가 안 남
+  // 고른 목소리로 소리가 안 나면 기기 기본 목소리로 한 번 더
+  if (first.voice) setTimeout(() => {
+    if (id !== seq || started || s.speaking) return;
+    s.cancel();
+    s.speak(make(false));
+  }, 1800);
 }

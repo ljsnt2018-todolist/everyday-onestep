@@ -47,6 +47,7 @@ route('today', async () => {
     ${kinder ? `<div class="grid2">
       <button class="btn tile" id="play" data-img="play"><i class="ico">🎈</i> 놀이 학습</button>
       <button class="btn tile ghost" id="color" data-img="color"><i class="ico">🎨</i> 색칠 놀이</button>
+      <button class="btn tile ghost wide" id="book" data-img="book"><i class="ico">📖</i> 동화책</button>
     </div>` : ''}
     ${late.length ? `
       <details class="card late">
@@ -61,6 +62,7 @@ route('today', async () => {
   if (kinder) {
     document.getElementById('play').onclick = () => go('play');
     document.getElementById('color').onclick = () => go('color');
+    document.getElementById('book').onclick = () => go('books');
   }
   $app().querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
     const t = tasks.find(x => x.id === b.dataset.start);

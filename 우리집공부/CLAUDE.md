@@ -51,6 +51,7 @@
 | js/play.js | 셋째: 놀이 고르기·문제 풀기. 하루 목표(play_daily) 채우면 KINDER_PLAY 제출, 그 뒤 무제한 |
 | js/color.js | 셋째: 색칠 놀이(SVG 칸 채우기, 기기 저장)·자유 그리기(canvas) |
 | js/color-img.js | 셋째: 그림 파일 색칠(img/color/tp01~24.png, 누르면 칸 채우기·되돌리기·기기 저장). 그림 늘리면 COUNT 수정 |
+| js/book.js, js/books.js | 셋째: 그림 동화책(책장·쪽 넘기기·문장마다 읽기·다 읽으면 ⭐ 기기 저장). 내용은 books.js, 그림은 img/book/<id>/1.jpg… (없으면 이모지). 그림 설명은 ../동화책/그림설명.md |
 | img/color/ | 부모가 준 티니핑풍 선 그림 24장 (6장을 4칸씩 잘라 흑백 정리) |
 | css/themes.css | 아이별 테마: block(블록 세상)·racing(레이싱)·ping(하트 요정). 실제 캐릭터·로고는 저작권 때문에 안 씀, 느낌만 직접 그림 |
 | img/theme/<block·racing·ping>/ | 가족이 직접 넣는 그림: bg.jpg(배경), mascot.png(오른쪽 아래), PNG 아이콘 avatar·play·color·start·party·hangul·number·english·think·mix·subj-(kor·math·eng·sci·soc·art·etc, today.js SUBJ 가 과목 이름으로 고름) (app.js IMG_SLOTS, data-img 자리의 이모지 대신). 없으면 무늬만. Claude 는 캐릭터 그림을 그리거나 받아 오지 않음 |
@@ -75,6 +76,8 @@
   - [x] 음성: 문제 읽기에만 사용, 기기에서 언어별 목소리 직접 고름(play-gen.js pickVoice). 부모 설정에 "목소리 들어보기"
   - [x] 부모 설정 테마 👀 미리보기(app.js preview). 화면 맨 아래 버전 표시(index.html .ver, 배포 때 meta 와 함께 바꿈)
   - [ ] update_play.sql 실행, 셋째 탭에서 소리·터치 확인
+  - [x] 놀이 문제에 읽는 말 글자로도 표시. 안드로이드 음성: 기기 안 목소리 우선, cancel 직후 지연, 1.8초 무음이면 기본 목소리로 재시도
+  - [x] 동화책 3권(금도끼 은도끼, 토끼와 거북이, 소소의 무지개 소풍) 2026-12-14. [ ] 부모가 내용 확인, 그림 27장 받기
 - [ ] 2단계: 사진 인증(비공개 proofs, GPS 제거·축소, 승인 시 삭제, 미승인 7일 뒤 삭제), 보상 상점, 셋째 놀이 학습 모드
   - 놀이 학습: 기본은 완료. 더 할 것: 그림·단어 늘리기, 색칠 그림 추가, 스티커 모으기 등
 - [ ] 3단계: 간격 반복 복습 퀴즈, 단원 이해도, 방학 모드

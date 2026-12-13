@@ -48,7 +48,7 @@ function next(kind) {
       <button class="btn ghost small" id="back" aria-label="놀이 고르기">⬅️</button>
       <span class="stars small">${stars(st.done, goal())}</span>
     </header>
-    <button class="prompt" id="again" aria-label="다시 듣기">${esc(p.prompt)}</button>
+    <button class="prompt" id="again" aria-label="다시 듣기">${esc(p.prompt)}<span class="say-text">🔊 ${esc(p.say)}</span></button>
     <div class="choices">
       ${p.choices.map((c, i) => `<button class="choice" data-i="${i}">${esc(c)}</button>`).join('')}
     </div>`;

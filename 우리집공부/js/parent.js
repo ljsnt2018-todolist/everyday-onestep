@@ -93,7 +93,8 @@ route('parent', async () => {
   $app().querySelectorAll('[data-voice]').forEach(b => b.onclick = () => {
     const ko = pickVoice('ko-KR'), en = pickVoice('en-US');
     say('사과! 사과 어디 있지?');
-    toast(ko ? `한국어: ${ko.name} / 영어: ${en ? en.name : '없음'}` : '이 기기에 한국어 목소리가 없어요. 기기 설정에서 설치해 주세요');
+    const all = speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang)).map(v => v.name + (v.localService ? '' : '(인터넷)'));
+    toast(`고른 목소리: ${ko ? ko.name : '기기 기본'} / 영어: ${en ? en.name : '기기 기본'} / 한국어 목록: ${all.join(', ') || '없음'}`);
   });
   $app().querySelectorAll('[data-pl]').forEach(el => el.onchange = () =>
     setPlay(el.dataset.pl, 'play_level', +el.value));
