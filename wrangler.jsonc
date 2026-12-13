@@ -1,0 +1,7 @@
+// Cloudflare 배포 설정: GitHub 에 올리면 이 설정대로 자동 배포됩니다.
+// name 은 지금 쓰는 주소(lively-disk-4a82.lhs1945.workers.dev)와 같아야 합니다.
+{
+  "name": "lively-disk-4a82",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./우리집공부" }
+}
