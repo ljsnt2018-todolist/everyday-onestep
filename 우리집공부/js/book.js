@@ -17,7 +17,7 @@ route('books', () => {
     </header>
     <div class="shelf">
       ${BOOKS.map(b => `<button class="book-tile" data-b="${b.id}">
-        <span class="book-cover" data-cover="${b.id}">${b.e}</span>
+        <span class="book-cover" data-cover="${b.id}" data-e="${b.e}"></span>
         <b>${esc(b.title)}</b>
         <span class="stars small">${'⭐'.repeat(Math.min(reads(b.id), 5)) || '　'}</span>
       </button>`).join('')}
@@ -26,9 +26,7 @@ route('books', () => {
   $app().querySelectorAll('[data-b]').forEach(el => el.onclick = () => go('book', { id: el.dataset.b, page: 0 }));
   // 표지: 1쪽 그림이 있으면 그 그림
   $app().querySelectorAll('[data-cover]').forEach(el => {
-    const img = new Image();
-    img.onload = () => { el.textContent = ''; el.append(img); };
-    img.src = `img/book/${el.dataset.cover}/1.jpg`;
+    showPic(el, `img/book/${el.dataset.cover}/1.jpg`, el.dataset.e);
   });
 });
 
@@ -43,7 +41,7 @@ route('book', ({ id, page }) => {
       <b class="small">${esc(b.title)}</b>
       <span class="muted small">${page + 1} / ${b.pages.length}</span>
     </header>
-    <div class="book-pic" id="pic">${pg.e}</div>
+    <div class="book-pic" id="pic"></div>
     <p class="book-text" id="txt">${lines.map((l, i) => `<span data-l="${i}">${esc(l)}</span>`).join('')}</p>
     <div class="book-nav">
       <button class="btn ghost" id="prev" ${page ? '' : 'disabled'} aria-label="앞 쪽">◀️</button>
@@ -51,9 +49,8 @@ route('book', ({ id, page }) => {
       <button class="btn ghost" id="next" aria-label="다음 쪽">${page < last ? '▶️' : '⭐'}</button>
     </div>`;
 
-  const img = new Image();
-  img.onload = () => { const p = document.getElementById('pic'); if (p) { p.textContent = ''; p.append(img); } };
-  img.src = `img/book/${id}/${page + 1}.jpg`;
+  showPic(document.getElementById('pic'), `img/book/${id}/${page + 1}.jpg`, pg.e);
+  if (page < last) new Image().src = `img/book/${id}/${page + 2}.jpg`; // 다음 쪽 그림 미리 받아 두기
 
   const turn = d => {
     if (page + d < 0) return;
@@ -90,6 +87,14 @@ route('book', ({ id, page }) => {
   };
   if (auto) read();
 });
+
+// 그림을 받는 동안은 비워 두고, 그림이 없을 때만 이모지
+function showPic(el, src, emoji) {
+  const img = new Image();
+  img.onload = () => el.replaceChildren(img);
+  img.onerror = () => { el.textContent = emoji; };
+  img.src = src;
+}
 
 function finish(b) {
   hush(); view++;
