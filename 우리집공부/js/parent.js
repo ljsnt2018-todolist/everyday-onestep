@@ -1,6 +1,7 @@
 // 부모 홈: 아이별 오늘 현황, 승인 대기함(실시간), 일정 밀기·쉬는 날, 설정
 import { sb, me, $app, esc, check, toast, today, route, go } from './db.js';
-import { logout, themeOf } from './app.js';
+import { logout, themeOf, preview } from './app.js';
+import { say, pickVoice } from './play-gen.js';
 
 const THEMES = { block: '⛏️ 블록 세상', racing: '🏁 레이싱', ping: '💖 하트 요정', plain: '기본' };
 
@@ -54,8 +55,9 @@ route('parent', async () => {
       <b>아이 화면 테마</b>
       ${kids.map(k => `<div class="row"><span>${esc(k.avatar)} ${esc(k.nickname)}</span>
         <select data-th="${k.id}" style="width:auto">${Object.entries(THEMES).map(([v, t]) =>
-          `<option value="${v}" ${themeOf(k) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`).join('')}
-      <p class="muted small">아이 기기에서 앱을 다시 열면 바뀌어요.</p>
+          `<option value="${v}" ${themeOf(k) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <button class="btn ghost small" data-pv="${k.id}" aria-label="미리보기">👀</button></div>`).join('')}
+      <p class="muted small">👀 를 누르면 그 아이 화면을 여기서 볼 수 있어요. 아이 기기에서는 앱을 다시 열면 바뀌어요.</p>
     </div>
     ${kids.filter(k => k.level_type === 'KINDER').map(k => `
       <div class="card">
@@ -67,6 +69,7 @@ route('parent', async () => {
             `<option value="${i + 1}" ${(k.play_level ?? 1) === i + 1 ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
         <p class="muted small">쉬움: 듣고 그림 찾기·5까지 세기 / 보통: 첫 글자 찾기·10까지 세기·다음 그림 찾기 /
           어려움: 낱말 읽기·덧셈. 아이 기기에서 앱을 다시 열면 적용돼요. 목표를 채운 뒤에도 아이는 계속 더 할 수 있어요.</p>
+        <button class="btn ghost" data-voice>🔊 이 기기 목소리 들어보기</button>
       </div>`).join('')}`;
 
   document.getElementById('out').onclick = () => { stopListen(); logout(); };
@@ -87,11 +90,21 @@ route('parent', async () => {
   };
   $app().querySelectorAll('[data-pd]').forEach(el => el.onchange = () =>
     setPlay(el.dataset.pd, 'play_daily', Math.min(50, Math.max(1, parseInt(el.value) || 10))));
+  $app().querySelectorAll('[data-voice]').forEach(b => b.onclick = () => {
+    const ko = pickVoice('ko-KR'), en = pickVoice('en-US');
+    say('사과! 사과 어디 있지?');
+    toast(ko ? `한국어: ${ko.name} / 영어: ${en ? en.name : '없음'}` : '이 기기에 한국어 목소리가 없어요. 기기 설정에서 설치해 주세요');
+  });
   $app().querySelectorAll('[data-pl]').forEach(el => el.onchange = () =>
     setPlay(el.dataset.pl, 'play_level', +el.value));
   $app().querySelectorAll('[data-th]').forEach(el => el.onchange = async () => {
     await sb.from('profiles').update({ theme: el.value }).eq('id', el.dataset.th).then(check);
+    kids.find(k => k.id === el.dataset.th).theme = el.value;
     toast('테마를 바꿨어요');
+  });
+  $app().querySelectorAll('[data-pv]').forEach(b => b.onclick = () => {
+    stopListen();
+    preview(kids.find(k => k.id === b.dataset.pv));
   });
 
   await Promise.all([refresh(), drawRests()]);

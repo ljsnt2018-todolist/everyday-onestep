@@ -7,7 +7,6 @@ const load = () => JSON.parse(localStorage.getItem(key()) || 'null') || { done: 
 const save = st => localStorage.setItem(key(), JSON.stringify(st));
 const goal = () => me.profile.play_daily ?? 10;
 const level = () => me.profile.play_level ?? 1;
-const PRAISE = ['딩동댕!', '잘했어!', '최고야!', '멋져!', '정답!'];
 const rand = arr => arr[Math.floor(Math.random() * arr.length)];
 
 function stars(done, g) {
@@ -33,7 +32,6 @@ route('play', () => {
   document.getElementById('home').onclick = () => go('today');
   document.getElementById('color').onclick = () => go('color');
   $app().querySelectorAll('[data-k]').forEach(b => b.onclick = () => go('playgame', b.dataset.k));
-  say(st.done >= g ? '오늘 놀이를 다 했어요. 더 하고 싶으면 골라 봐요' : '무엇을 하고 놀까?');
 });
 
 let last = 0; // 마지막으로 맞힌 시각 (놀이 시간 어림용)
@@ -64,11 +62,10 @@ function next(kind) {
       b.classList.add('wrong');
       b.disabled = true;
       firstTry = false;
-      return say('다시 해 볼까?');
+      return;
     }
     b.classList.add('right');
     $app().querySelectorAll('.choice').forEach(x => x.disabled = true);
-    say(rand(PRAISE));
     record(k, firstTry);
     setTimeout(() => { if (document.getElementById('again')) next(kind); }, 1300);
   };
@@ -106,5 +103,4 @@ function party() {
   d.textContent = '🎉 오늘 놀이 완료! 🎉';
   document.body.appendChild(d);
   setTimeout(() => d.remove(), 2500);
-  setTimeout(() => say('오늘 놀이를 다 했어요! 최고야!'), 900);
 }

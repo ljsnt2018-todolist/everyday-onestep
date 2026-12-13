@@ -59,13 +59,31 @@ function themeImages(t) {
   for (const n of IMG_SLOTS) {
     const url = `img/theme/${t}/${n}.png`, img = new Image(), big = n === 'party', size = big ? 'min(60vw,260px)' : n.startsWith('subj-') ? '2.4em' : TILE.includes(n) ? '2.6em' : '1.8em';
     img.onload = () => st.textContent += `[data-img="${n}"] .ico{display:none}
-      [data-img="${n}"]::before{content:"";display:${big ? 'block' : 'inline-block'};width:${size};
-      aspect-ratio:1;vertical-align:middle;margin:0 auto;background:url(${url}) center/contain no-repeat}`;
+      [data-img="${n}"]::before{content:"";display:${big ? 'block' : 'inline-block'};width:${size};height:${size};vertical-align:middle;margin:0 auto;background:url(${url}) center/contain no-repeat}`;
     img.src = url;
   }
 }
 
+// 부모가 아이 화면을 테마 그대로 보기 (아이 화면에서 버튼을 눌러도 부모 계정이라 저장은 안 될 수 있음)
+export function preview(kid) {
+  const parent = me.profile;
+  me.profile = kid;
+  document.body.dataset.level = kid.level_type;
+  applyTheme(kid);
+  const back = Object.assign(document.createElement('button'), { className: 'btn preview-back', textContent: '👀 미리보기 끝내기' });
+  back.onclick = () => {
+    back.remove();
+    me.profile = parent;
+    document.body.dataset.level = parent.level_type;
+    applyTheme(parent);
+    go('parent');
+  };
+  document.body.append(back);
+  go('today');
+}
+
 export async function logout() {
+  document.querySelector('.preview-back')?.remove();
   await sb.auth.signOut();
   me.profile = null;
   document.body.dataset.theme = '';

@@ -85,12 +85,27 @@ export function makeProblem(kind, level = 1, rnd = Math.random) {
   return { kind, say: '다음에 올 것은 뭘까?', lang: 'ko-KR', prompt: seq.join(' ') + ' ❓', choices: list, answer: list.indexOf(next) };
 }
 
-// 읽어 주기 (브라우저 기본 기능, 무료)
+// 읽어 주기 (브라우저·기기의 기본 음성 기능, 무료)
+// 언어만 정하면 일부 안드로이드 기기는 기본 언어(영어 등)로 읽음 → 그 언어 목소리를 직접 고름
+const GOOD = /natural|neural|online|google|samsung|sunhi|injoon|hyunsu|yuna|premium|enhanced/i;
+let voices = [];
+const loadVoices = () => { voices = window.speechSynthesis?.getVoices() || []; };
+if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+
+export function pickVoice(lang) {
+  const two = lang.slice(0, 2).toLowerCase();
+  const same = voices.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(two));
+  return same.find(v => GOOD.test(v.name)) || same[0] || null;
+}
+
 export function say(text, lang = 'ko-KR') {
   if (!window.speechSynthesis) return;
   speechSynthesis.cancel();
+  if (!voices.length) loadVoices(); // 기기에 따라 목소리 목록이 늦게 채워짐
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang;
-  u.rate = 0.9;
+  const v = pickVoice(lang);
+  if (v) u.voice = v;
+  u.lang = v ? v.lang.replace('_', '-') : lang;
+  u.rate = 0.95;
   speechSynthesis.speak(u);
 }

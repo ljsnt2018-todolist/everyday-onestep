@@ -1,7 +1,6 @@
 // 셋째: 색칠 놀이(그림 칸을 눌러 색 채우기, 기기에 저장) + 자유 그리기
 // 그림을 늘리려면 PICS 에 [이름, SVG 도형들] 을 더함. class="f" 인 도형이 색칠 칸 (뒤에 쓴 것이 위에 그려짐)
 import { $app, route, go } from './db.js';
-import { say } from './play-gen.js';
 import { imgTiles, bindImgTiles } from './color-img.js';
 
 export const COLORS = [
@@ -75,7 +74,6 @@ export function bindPalette(onPick) {
     const b = e.target.closest('.dot');
     if (!b) return;
     $app().querySelectorAll('.dot').forEach(x => x.classList.toggle('on', x === b));
-    say(b.dataset.n);
     onPick(b.dataset.c);
   };
 }
@@ -92,7 +90,6 @@ route('color', () => {
   document.getElementById('draw').onclick = () => go('draw');
   $app().querySelectorAll('[data-i]').forEach(b => b.onclick = () => go('colorpage', +b.dataset.i));
   bindImgTiles();
-  say('무엇을 색칠할까?');
 });
 
 route('colorpage', i => {

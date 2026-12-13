@@ -101,12 +101,12 @@ body[data-theme="ping"] {
 
 /* ───────── 가족이 넣은 그림 (img/theme/<테마>/bg.jpg, mascot.png) ─────────
    파일이 없으면 아무것도 안 보이고 위의 무늬 배경만 나옴 */
-body:is([data-theme="block"], [data-theme="racing"], [data-theme="ping"])::before,
-body:is([data-theme="block"], [data-theme="racing"], [data-theme="ping"])::after {
+body[data-theme="block"]::before, body[data-theme="racing"]::before, body[data-theme="ping"]::before,
+body[data-theme="block"]::after, body[data-theme="racing"]::after, body[data-theme="ping"]::after {
   content: ""; position: fixed; z-index: -1; pointer-events: none; background: no-repeat center / cover;
 }
-body:is([data-theme="block"], [data-theme="racing"], [data-theme="ping"])::before { inset: 0; opacity: .45; }
-body:is([data-theme="block"], [data-theme="racing"], [data-theme="ping"])::after {
+body[data-theme="block"]::before, body[data-theme="racing"]::before, body[data-theme="ping"]::before { top: 0; left: 0; right: 0; bottom: 0; opacity: .45; }
+body[data-theme="block"]::after, body[data-theme="racing"]::after, body[data-theme="ping"]::after {
   right: 6px; bottom: 6px; width: 130px; height: 130px; background-size: contain; background-position: right bottom;
 }
 body[data-theme="block"]::before { background-image: url("../img/theme/block/bg.jpg"); }
