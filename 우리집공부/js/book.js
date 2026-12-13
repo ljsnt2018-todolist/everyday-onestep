@@ -4,12 +4,15 @@ import { say, hush } from './play-gen.js';
 import { BOOKS } from './books.js';
 
 const readKey = id => `book_${me.profile.id}_${id}`; // 다 읽은 횟수 (기기 저장)
+// 쪽마다 녹음된 음성(audio/book/<id>/<쪽>.mp3)이 있으면 그걸 틀고, 없으면 기기 목소리로 문장마다 읽음
+let snd = null;
+const quiet = () => { hush(); if (snd) { snd.pause(); snd = null; } };
 const reads = id => +(localStorage.getItem(readKey(id)) || 0);
 let auto = true; // true: 읽어 주고 저절로 넘김 / false: 혼자 보기 (소리 없음)
 let view = 0;     // 화면이 바뀌면 늘어남 → 지난 쪽의 읽기·넘기기 예약은 무시
 
 route('books', () => {
-  hush(); view++;
+  quiet(); view++;
   $app().innerHTML = `
     <header class="top">
       <button class="btn ghost small" id="home" aria-label="처음 화면">🏠</button>
@@ -31,7 +34,7 @@ route('books', () => {
 });
 
 route('book', ({ id, page }) => {
-  hush();
+  quiet();
   const v = ++view, alive = () => v === view;
   const b = BOOKS.find(x => x.id === id), last = b.pages.length - 1, pg = b.pages[page];
   const lines = pg.t.match(/[^.!?]+[.!?]+["”]?\s*|[^.!?]+$/g) || [pg.t];
@@ -58,11 +61,30 @@ route('book', ({ id, page }) => {
     go('book', { id, page: page + d });
   };
   const mark = i => $app().querySelectorAll('[data-l]').forEach(s => s.classList.toggle('on', +s.dataset.l === i));
-  const read = (i = 0) => {
+  const done = () => { mark(-1); if (auto) setTimeout(() => alive() && auto && turn(1), 1200); };
+  const tts = (i = 0) => {
     if (!alive()) return; // 다른 쪽·화면으로 갔음
-    if (i >= lines.length) { mark(-1); if (auto) setTimeout(() => alive() && auto && turn(1), 1200); return; }
+    if (i >= lines.length) return done();
     mark(i);
-    say(lines[i], 'ko-KR', () => read(i + 1));
+    say(lines[i], 'ko-KR', () => tts(i + 1));
+  };
+  const read = () => {
+    if (!alive()) return;
+    quiet();
+    const a = new Audio(`audio/book/${id}/${page + 1}.mp3`);
+    snd = a;
+    const fallback = () => { if (snd === a) { snd = null; tts(); } }; // 파일이 없거나 못 틀면 기기 목소리
+    // 녹음은 쪽 전체 한 파일 → 글자 수 비율로 지금 읽는 문장 짐작해 색칠
+    const total = lines.reduce((n, l) => n + l.length, 0);
+    a.ontimeupdate = () => {
+      if (!a.duration) return;
+      let pos = a.currentTime / a.duration * total, i = 0;
+      while (i < lines.length - 1 && pos > lines[i].length) pos -= lines[i++].length;
+      mark(i);
+    };
+    a.onended = () => { if (snd === a && alive()) { snd = null; done(); } };
+    a.onerror = fallback;
+    a.play().catch(fallback);
   };
 
   document.getElementById('shelf').onclick = () => go('books');
@@ -71,7 +93,7 @@ route('book', ({ id, page }) => {
   document.getElementById('mode').onclick = () => {
     auto = !auto;
     document.getElementById('mode').textContent = auto ? '🔊 읽어 줘' : '🤫 혼자 볼래';
-    if (auto) read(); else { hush(); mark(-1); }
+    if (auto) read(); else { quiet(); mark(-1); }
   };
   // 그림이나 글을 누르면 이 쪽을 다시 읽어 줌
   document.getElementById('txt').onclick = document.getElementById('pic').onclick = () => read();
@@ -97,7 +119,7 @@ function showPic(el, src, emoji) {
 }
 
 function finish(b) {
-  hush(); view++;
+  quiet(); view++;
   localStorage.setItem(readKey(b.id), reads(b.id) + 1);
   $app().ontouchstart = $app().ontouchend = null;
   $app().innerHTML = `
