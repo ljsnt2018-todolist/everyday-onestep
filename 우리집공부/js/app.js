@@ -9,6 +9,7 @@ import './backup.js';
 import './play.js';
 import './color.js';
 import './book.js';
+import './voice.js';
 
 route('home', () => {
   if (!me.profile) return showLogin();

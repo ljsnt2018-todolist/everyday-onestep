@@ -1,7 +1,6 @@
 // 부모 홈: 아이별 오늘 현황, 승인 대기함(실시간), 일정 밀기·쉬는 날, 설정
 import { sb, me, $app, esc, check, toast, today, route, go } from './db.js';
 import { logout, themeOf, preview } from './app.js';
-import { say, pickVoice } from './play-gen.js';
 
 const THEMES = { block: '⛏️ 블록 세상', racing: '🏁 레이싱', ping: '💖 하트 요정', plain: '기본' };
 
@@ -69,7 +68,7 @@ route('parent', async () => {
             `<option value="${i + 1}" ${(k.play_level ?? 1) === i + 1 ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
         <p class="muted small">쉬움: 듣고 그림 찾기·5까지 세기 / 보통: 첫 글자 찾기·10까지 세기·다음 그림 찾기 /
           어려움: 낱말 읽기·덧셈. 아이 기기에서 앱을 다시 열면 적용돼요. 목표를 채운 뒤에도 아이는 계속 더 할 수 있어요.</p>
-        <button class="btn ghost" data-voice>🔊 이 기기 목소리 들어보기</button>
+        <button class="btn ghost" data-voice>🔊 이 기기 목소리 시험·고르기</button>
       </div>`).join('')}`;
 
   document.getElementById('out').onclick = () => { stopListen(); logout(); };
@@ -90,12 +89,7 @@ route('parent', async () => {
   };
   $app().querySelectorAll('[data-pd]').forEach(el => el.onchange = () =>
     setPlay(el.dataset.pd, 'play_daily', Math.min(50, Math.max(1, parseInt(el.value) || 10))));
-  $app().querySelectorAll('[data-voice]').forEach(b => b.onclick = () => {
-    const ko = pickVoice('ko-KR'), en = pickVoice('en-US');
-    say('사과! 사과 어디 있지?');
-    const all = speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang)).map(v => v.name + (v.localService ? '' : '(인터넷)'));
-    toast(`고른 목소리: ${ko ? ko.name : '기기 기본'} / 영어: ${en ? en.name : '기기 기본'} / 한국어 목록: ${all.join(', ') || '없음'}`);
-  });
+  $app().querySelectorAll('[data-voice]').forEach(b => b.onclick = () => { stopListen(); go('voice'); });
   $app().querySelectorAll('[data-pl]').forEach(el => el.onchange = () =>
     setPlay(el.dataset.pl, 'play_level', +el.value));
   $app().querySelectorAll('[data-th]').forEach(el => el.onchange = async () => {

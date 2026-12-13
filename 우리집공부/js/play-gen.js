@@ -86,12 +86,12 @@ export function makeProblem(kind, level = 1, rnd = Math.random) {
 }
 
 // 읽어 주기 (브라우저·기기의 기본 음성 기능, 무료)
-// 언어만 정하면 일부 안드로이드 기기는 기본 언어(영어 등)로 읽음 → 그 언어 목소리를 직접 고름
-// 안드로이드는 인터넷 목소리(network)가 소리 없이 실패할 수 있어 기기 안 목소리를 먼저 씀
+// 기기마다 되는 방법이 달라서, 부모가 "목소리 시험"(voice.js)에서 고른 방법을 기기에 저장해 씀
+// 저장 값 tts_ko / tts_en: 'plain'(아무 설정 없이) | 'lang'(언어만) | 'voice:<이름>'. 없으면 자동
 const GOOD = /natural|neural|online|google|samsung|sunhi|injoon|hyunsu|yuna|premium|enhanced/i;
 const ANDROID = /Android/i.test(navigator.userAgent);
 let voices = [];
-const loadVoices = () => { voices = window.speechSynthesis?.getVoices() || []; };
+export const loadVoices = () => (voices = window.speechSynthesis?.getVoices() || []);
 if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
 
 export function pickVoice(lang) {
@@ -99,6 +99,17 @@ export function pickVoice(lang) {
   const same = voices.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(two));
   const local = same.filter(v => v.localService && !/network/i.test(v.name + v.voiceURI));
   return ANDROID ? local[0] || null : same.find(v => GOOD.test(v.name)) || same[0] || null;
+}
+
+// 문장 하나를 정한 방법대로 만듦
+export function utter(text, lang, how) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.95;
+  if (how === 'plain') return u;
+  const v = how?.startsWith('voice:') ? voices.find(x => x.name === how.slice(6)) : how === 'lang' ? null : pickVoice(lang);
+  if (v) u.voice = v;
+  u.lang = v ? v.lang.replace('_', '-') : lang;
+  return u;
 }
 
 let seq = 0;
@@ -111,25 +122,13 @@ export function say(text, lang = 'ko-KR', onEnd) {
   if (!s) return;
   const id = ++seq;
   if (!voices.length) loadVoices(); // 기기에 따라 목소리 목록이 늦게 채워짐
-  if (s.speaking || s.pending) s.cancel();
-  s.resume(); // 안드로이드에서 가끔 멈춘 채로 남아 있음
-  let started = false;
-  const make = useVoice => {
-    const u = new SpeechSynthesisUtterance(text);
-    const v = useVoice && pickVoice(lang);
-    if (v) u.voice = v;
-    u.lang = v ? v.lang.replace('_', '-') : lang;
-    u.rate = 0.95;
-    u.onstart = () => { started = true; };
-    u.onend = () => { if (id === seq && onEnd) onEnd(); };
-    return u;
-  };
-  const first = make(true);
-  setTimeout(() => { if (id === seq) s.speak(first); }, 80); // cancel 바로 뒤에 말하면 안드로이드에서 소리가 안 남
-  // 고른 목소리로 소리가 안 나면 기기 기본 목소리로 한 번 더
-  if (first.voice) setTimeout(() => {
-    if (id !== seq || started || s.speaking) return;
+  const how = localStorage.getItem('tts_' + lang.slice(0, 2));
+  const u = utter(text, lang, how);
+  u.onend = () => { if (id === seq && onEnd) onEnd(); };
+  if (s.speaking || s.pending) {
     s.cancel();
-    s.speak(make(false));
-  }, 1800);
+    setTimeout(() => { if (id === seq) s.speak(u); }, 80); // cancel 바로 뒤에 말하면 안드로이드에서 소리가 안 남
+  } else {
+    s.speak(u); // 누른 그 순간에 말해야 하는 기기가 있어 바로
+  }
 }
