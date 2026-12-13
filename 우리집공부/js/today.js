@@ -2,6 +2,10 @@
 import { sb, me, $app, esc, check, today, route, go } from './db.js';
 import { logout } from './app.js';
 
+// 과목 이름 → 과목 그림 자리 (img/theme/<테마>/subj-*.png). 목록에 없으면 etc
+const SUBJ = [['국어', 'kor'], ['수학', 'math'], ['영어', 'eng'], ['과학', 'sci'], ['사회', 'soc'], ['역사', 'soc'], ['한국사', 'soc'], ['미술', 'art']];
+const subjKey = n => (SUBJ.find(([k]) => (n || '').includes(k)) || [, 'etc'])[1];
+
 const STATUS = {
   PENDING: '', SUBMITTED: '⏳ 확인 기다리는 중', APPROVED: '✅ 완료', REJECTED: '↩️ 다시 해볼까요?',
 };
@@ -29,7 +33,7 @@ route('today', async () => {
 
   $app().innerHTML = `
     <header class="top">
-      <span class="avatar">${esc(p.avatar)}</span>
+      <span class="avatar" data-img="avatar"><i class="ico">${esc(p.avatar)}</i></span>
       <b>${esc(p.nickname)}</b>
       <span class="chips"><span>🔥 ${fresh.streak_days}일</span><span>⭐ ${fresh.total_points}</span></span>
       <button class="link" id="out">나가기</button>
@@ -38,9 +42,11 @@ route('today', async () => {
       <div class="row"><b>오늘 ${doneCnt}/${todays.length}</b><span class="muted">${pct}%</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
     </div>
+    ${todays.length && doneCnt === todays.length
+      ? '<div class="card center" data-img="party"><i class="ico" style="font-size:48px">🎉</i><div><b>오늘 할 일 끝! 최고예요</b></div></div>' : ''}
     ${kinder ? `<div class="grid2">
-      <button class="btn tile" id="play">🎈 놀이 학습</button>
-      <button class="btn tile ghost" id="color">🎨 색칠 놀이</button>
+      <button class="btn tile" id="play" data-img="play"><i class="ico">🎈</i> 놀이 학습</button>
+      <button class="btn tile ghost" id="color" data-img="color"><i class="ico">🎨</i> 색칠 놀이</button>
     </div>` : ''}
     ${late.length ? `
       <details class="card late">
@@ -68,13 +74,13 @@ function card(t) {
   const lecture = t.workbooks?.has_lecture && t.workbooks?.site_url;
   return `
     <div class="card task" style="border-left-color:${esc(color)}">
-      <div class="muted small">${esc(t.subjects?.name || '')}${t.due_date < today() ? ' · ' + t.due_date.slice(5) : ''}</div>
+      <div class="muted small" data-img="subj-${subjKey(t.subjects?.name)}">${esc(t.subjects?.name || '')}${t.due_date < today() ? ' · ' + t.due_date.slice(5) : ''}</div>
       <div class="title">${esc(t.title)}</div>
       ${t.status === 'REJECTED' && t.parent_note ? `<div class="note">💬 ${esc(t.parent_note)}</div>` : ''}
       ${STATUS[t.status] ? `<div class="status">${STATUS[t.status]}</div>` : ''}
       ${canDo ? `<div class="actions">
         ${lecture ? `<a class="btn ghost" href="${esc(t.workbooks.site_url)}" target="_blank" rel="noopener">🎬 강의실 열기</a>` : ''}
-        <button class="btn" data-start="${t.id}">${me.profile.level_type === 'KINDER' ? '▶️ 시작' : '학습 시작'}</button>
+        <button class="btn" data-start="${t.id}" data-img="start">${me.profile.level_type === 'KINDER' ? '<i class="ico">▶️</i> 시작' : '학습 시작'}</button>
       </div>` : ''}
     </div>`;
 }

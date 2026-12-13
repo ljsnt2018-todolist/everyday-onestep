@@ -1,0 +1,143 @@
+/* 아이별 테마 (body[data-theme]). 모두 직접 그린 원래 디자인이고, 실제 캐릭터·로고는 쓰지 않음
+   block = 블록 세상(마인크래프트풍), racing = 레이싱(레츠앤고풍), ping = 하트 요정(티니핑풍) */
+
+/* ───────── 블록 세상 ───────── */
+body[data-theme="block"] {
+  font-family: Galmuri11, "Malgun Gothic", sans-serif; color: #F5F5F5;
+  background: #866043 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' shape-rendering='crispEdges'%3E%3Crect width='48' height='48' fill='%23866043'/%3E%3Crect x='6' y='6' width='6' height='6' fill='%23966C4A'/%3E%3Crect x='24' y='12' width='6' height='6' fill='%23593D29'/%3E%3Crect x='36' y='30' width='6' height='6' fill='%23966C4A'/%3E%3Crect x='12' y='36' width='6' height='6' fill='%23593D29'/%3E%3Crect x='30' y='42' width='6' height='6' fill='%23B9855C'/%3E%3Crect x='0' y='24' width='6' height='6' fill='%23B9855C'/%3E%3Crect x='42' y='6' width='6' height='6' fill='%23593D29'/%3E%3C/svg%3E");
+  image-rendering: pixelated;
+}
+[data-theme="block"] #app { padding-top: 0; }
+[data-theme="block"] .top {
+  margin: 0 -12px 8px; padding: 18px 16px 10px; color: #fff; text-shadow: 2px 2px 0 #2B2B2B;
+  background: linear-gradient(#6AAE3A 0 12px, #4E8A27 12px 18px, transparent 18px);
+}
+[data-theme="block"] .top::before { content: "⛏️"; font-size: 22px; }
+[data-theme="block"] h1, [data-theme="block"] h2 { color: #fff; text-shadow: 2px 2px 0 #2B2B2B; }
+[data-theme="block"] .card, [data-theme="block"] .prompt, [data-theme="block"] .choice {
+  border-radius: 0; color: #2B2B2B; background: #C6C6C6; border: 3px solid #000;
+  box-shadow: inset 4px 4px 0 #FFFFFF, inset -4px -4px 0 #555555;
+}
+[data-theme="block"] .task { border-left: 10px solid #999; }
+[data-theme="block"] .muted, [data-theme="block"] .card .muted { color: #4A4A4A; }
+[data-theme="block"] .chips span { border-radius: 0; background: #3A3A3A; color: #FFE14D; border: 2px solid #000; }
+[data-theme="block"] .btn {
+  border-radius: 0; color: #fff; text-shadow: 2px 2px 0 #2B2B2B; border: 3px solid #000;
+  background: #5E9C2E; box-shadow: inset 3px 3px 0 #8BCB53, inset -3px -3px 0 #3B6B17;
+}
+[data-theme="block"] .btn.ghost { background: #8B8B8B; box-shadow: inset 3px 3px 0 #BDBDBD, inset -3px -3px 0 #4F4F4F; color: #fff; }
+[data-theme="block"] .btn:active { box-shadow: inset -3px -3px 0 #8BCB53, inset 3px 3px 0 #3B6B17; }
+[data-theme="block"] .bar { height: 16px; border-radius: 0; border: 2px solid #000; background: #2B2B2B; }
+[data-theme="block"] .bar i { background: repeating-linear-gradient(90deg, #7CFC3A 0 14px, #4CAF1E 14px 16px); }
+[data-theme="block"] .link { color: #FFE14D; text-shadow: 1px 1px 0 #000; }
+[data-theme="block"] .card .link { color: #2B2B2B; text-shadow: none; }
+[data-theme="block"] .note { border-radius: 0; background: #FFF3B0; border: 2px solid #000; }
+[data-theme="block"] .choice.right { background: #9BE36B; }
+[data-theme="block"] .toast { border-radius: 0; border: 3px solid #fff; background: #2B2B2B; }
+[data-theme="block"] input, [data-theme="block"] textarea { border-radius: 0; border: 3px solid #000; background: #3A3A3A; color: #fff; }
+
+/* ───────── 레이싱 ───────── */
+body[data-theme="racing"] {
+  font-family: "Black Han Sans", "Malgun Gothic", sans-serif; color: #F9FAFB;
+  background: #1F2430 repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 3px, transparent 3px 60px);
+}
+[data-theme="racing"] .top { position: relative; padding-bottom: 18px; color: #fff; font-style: italic; }
+[data-theme="racing"] .top::before { content: "🏁"; font-size: 22px; }
+[data-theme="racing"] .top::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 10px;
+  background: repeating-conic-gradient(#111 0 25%, #fff 0 50%) 0 0 / 10px 10px;
+}
+[data-theme="racing"] h1, [data-theme="racing"] h2 { color: #FACC15; font-style: italic; letter-spacing: 1px; }
+[data-theme="racing"] .card, [data-theme="racing"] .prompt, [data-theme="racing"] .choice {
+  color: #111827; border-radius: 4px; border-top: 6px solid transparent;
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(90deg, #D7262B 0 45%, #fff 45% 55%, #1E5BD8 55%) border-box;
+  box-shadow: 5px 5px 0 #FACC15;
+}
+[data-theme="racing"] .task { border-left: 8px solid #999; }
+[data-theme="racing"] .chips span { background: #FACC15; color: #111; border-radius: 4px; transform: skewX(-10deg); }
+[data-theme="racing"] .btn {
+  border-radius: 4px; transform: skewX(-8deg); font-style: italic; letter-spacing: 1px; color: #fff;
+  background: linear-gradient(100deg, #E11D48 0 70%, #fff 70% 74%, #E11D48 74% 80%, #fff 80% 84%, #F97316 84%);
+  box-shadow: 0 4px 0 #7F1D1D;
+}
+[data-theme="racing"] .btn.ghost { background: #FACC15; color: #111; box-shadow: 0 4px 0 #A16207; }
+[data-theme="racing"] .btn:active { transform: skewX(-8deg) translateY(3px); box-shadow: 0 1px 0 #7F1D1D; }
+[data-theme="racing"] .bar { height: 14px; border-radius: 3px; background: repeating-conic-gradient(#374151 0 25%, #9CA3AF 0 50%) 0 0 / 14px 14px; }
+[data-theme="racing"] .bar i { background: linear-gradient(90deg, #E11D48, #F97316, #FACC15); }
+[data-theme="racing"] .link { color: #FACC15; }
+[data-theme="racing"] .card .link { color: #6B7280; }
+[data-theme="racing"] .choice.right { background: linear-gradient(#DCFCE7, #DCFCE7) padding-box, linear-gradient(90deg, #16A34A, #16A34A) border-box; }
+
+/* ───────── 하트 요정 ───────── */
+body[data-theme="ping"] {
+  font-family: Jua, "Malgun Gothic", sans-serif; color: #6B2160;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M30 38c-6-8-18-4-14 6 2 5 14 12 14 12s12-7 14-12c4-10-8-14-14-6z' fill='%23F9A8D4' opacity='.55'/%3E%3Cpath d='M90 80l3 8 8 3-8 3-3 8-3-8-8-3 8-3z' fill='%23C4B5FD' opacity='.8'/%3E%3Ccircle cx='95' cy='25' r='3' fill='%23FDE68A'/%3E%3Ccircle cx='20' cy='95' r='2.5' fill='%23FBCFE8'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #FFE4F1, #EDE4FF);
+  background-attachment: fixed;
+}
+[data-theme="ping"] .top::before { content: "💖"; font-size: 22px; }
+[data-theme="ping"] h1, [data-theme="ping"] h2 { color: #DB2777; }
+[data-theme="ping"] .card, [data-theme="ping"] .prompt, [data-theme="ping"] .choice {
+  border-radius: 28px; background: rgba(255,255,255,.92); border: 3px solid #FBCFE8; box-shadow: 0 6px 16px rgba(236,72,153,.15);
+}
+[data-theme="ping"] .task { border-left: 10px solid #999; }
+[data-theme="ping"] .muted { color: #9D5C90; }
+[data-theme="ping"] .chips span { background: #fff; color: #DB2777; border: 2px solid #FBCFE8; }
+[data-theme="ping"] .btn {
+  border-radius: 999px; color: #fff; background: linear-gradient(135deg, #F472B6, #A78BFA);
+  box-shadow: 0 5px 0 #C026D3, inset 0 3px 0 rgba(255,255,255,.4);
+}
+[data-theme="ping"] .btn.ghost { background: #fff; color: #DB2777; border: 3px solid #F9A8D4; box-shadow: 0 5px 0 #F9A8D4; }
+[data-theme="ping"] .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #C026D3; }
+[data-theme="ping"] .bar { height: 14px; background: #FCE7F3; }
+[data-theme="ping"] .bar i { background: repeating-linear-gradient(45deg, #F472B6 0 10px, #F9A8D4 10px 20px); }
+[data-theme="ping"] .link { color: #C026D3; }
+[data-theme="ping"] .note { background: #FDF2F8; border-radius: 16px; }
+[data-theme="ping"] .choice.right { background: #FCE7F3; border-color: #EC4899; }
+[data-theme="ping"] .toast { background: #DB2777; }
+[data-theme="ping"] .party { background: rgba(255,228,241,.95); color: #DB2777; }
+[data-theme="ping"] input, [data-theme="ping"] textarea { border-radius: 18px; border: 2px solid #FBCFE8; }
+
+/* ───────── 가족이 넣은 그림 (img/theme/<테마>/bg.jpg, mascot.png) ─────────
+   파일이 없으면 아무것도 안 보이고 위의 무늬 배경만 나옴 */
+body:is([data-theme="block"], [data-theme="racing"], [data-theme="ping"])::before,
+body:is([data-theme="block"], [data-theme="racing"], [data-theme="ping"])::after {
+  content: ""; position: fixed; z-index: -1; pointer-events: none; background: no-repeat center / cover;
+}
+body:is([data-theme="block"], [data-theme="racing"], [data-theme="ping"])::before { inset: 0; opacity: .45; }
+body:is([data-theme="block"], [data-theme="racing"], [data-theme="ping"])::after {
+  right: 6px; bottom: 6px; width: 130px; height: 130px; background-size: contain; background-position: right bottom;
+}
+body[data-theme="block"]::before { background-image: url("../img/theme/block/bg.jpg"); }
+body[data-theme="block"]::after { background-image: url("../img/theme/block/mascot.png"); }
+body[data-theme="racing"]::before { background-image: url("../img/theme/racing/bg.jpg"); }
+body[data-theme="racing"]::after { background-image: url("../img/theme/racing/mascot.png"); }
+body[data-theme="ping"]::before { background-image: url("../img/theme/ping/bg.jpg"); }
+body[data-theme="ping"]::after { background-image: url("../img/theme/ping/mascot.png"); }
+
+/* 블록 세상: 실제 인벤토리 색 (판 #C6C6C6, 칸 #8B8B8B, 테두리 #373737/#FFF, 채팅 노랑 #FFFF55·금색 #FFAA00) */
+[data-theme="block"] .choice {
+  background: #8B8B8B; color: #fff; text-shadow: 3px 3px 0 #3F3F3F; border: 0;
+  box-shadow: inset 4px 4px 0 #373737, inset -4px -4px 0 #FFFFFF;
+}
+[data-theme="block"] .choice.right { background: #A0A0A0; box-shadow: inset 0 0 0 4px #FFFF55; }
+[data-theme="block"] .chips span { color: #FFFF55; text-shadow: 2px 2px 0 #3F3F15; }
+[data-theme="block"] .stars { color: #FFAA00; text-shadow: 2px 2px 0 #2A1A00; }
+[data-theme="block"] .btn.ghost:hover { box-shadow: inset 0 0 0 3px #FFFFA0; }
+[data-theme="block"] .party { background: rgba(0,0,0,.75); color: #FFFF55; text-shadow: 4px 4px 0 #3F3F15; }
+
+/* 레이싱: 형제 색 (빨강 #D7262B, 파랑 #1E5BD8), 노랑 포인트 */
+[data-theme="racing"] .stars { color: #FFE600; }
+[data-theme="racing"] .party { background: rgba(31,36,48,.92); color: #FFE600; font-style: italic; }
+
+/* 블록 세상: 가족이 넣은 풍경은 또렷하게 */
+body[data-theme="block"]::before { opacity: 1; }
+[data-theme="block"] h2 { text-shadow: 2px 2px 0 #2B2B2B, 0 0 6px #000; }
+
+/* 레이싱: 가족이 넣은 경기장 그림은 또렷하게 */
+body[data-theme="racing"]::before { opacity: .9; }
+[data-theme="racing"] h2 { text-shadow: 2px 2px 0 #111, 0 0 6px #000; }
+
+/* 하트 요정: 가족이 넣은 성 그림은 또렷하게 */
+body[data-theme="ping"]::before { opacity: .9; }

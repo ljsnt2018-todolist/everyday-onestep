@@ -76,7 +76,7 @@ label.f { display: flex; align-items: center; font-size: 14px; color: #4B5563; m
 .choice.right { border-color: #22C55E; background: #DCFCE7; transform: scale(1.06); }
 .choice.wrong { opacity: .35; animation: shake .3s; }
 @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-.party { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 9;
+.party { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; z-index: 9;
   font-size: 44px; font-weight: 700; background: rgba(255,255,255,.9); text-align: center; }
 .pic-tile { border: 0; cursor: pointer; font: inherit; font-size: 18px; }
 .pic .f { fill: #fff; stroke: #222; stroke-width: 3; stroke-linejoin: round; }
@@ -92,3 +92,6 @@ body[data-level="KINDER"] #app { max-width: 760px; }
 body[data-level="KINDER"] .task .title { font-size: 26px; }
 body[data-level="KINDER"] .btn { font-size: 22px; padding: 18px; }
 body[data-level="KINDER"] .avatar { font-size: 40px; }
+.ico { font-style: normal; }
+.pic-tile { min-width: 0; }
+.pic-tile img.pic { display: block; width: 100%; height: auto; border-radius: 10px; }

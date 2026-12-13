@@ -2,10 +2,12 @@
 // 그림을 늘리려면 PICS 에 [이름, SVG 도형들] 을 더함. class="f" 인 도형이 색칠 칸 (뒤에 쓴 것이 위에 그려짐)
 import { $app, route, go } from './db.js';
 import { say } from './play-gen.js';
+import { imgTiles, bindImgTiles } from './color-img.js';
 
-const COLORS = [
+export const COLORS = [
   ['#EF4444', '빨강'], ['#F97316', '주황'], ['#FACC15', '노랑'], ['#22C55E', '초록'], ['#38BDF8', '하늘색'],
   ['#3B82F6', '파랑'], ['#A855F7', '보라'], ['#EC4899', '분홍'], ['#92400E', '갈색'], ['#111827', '검정'], ['#FFFFFF', '하양'],
+  ['#F9A8D4', '연분홍'], ['#FDE68A', '연노랑'], ['#C4B5FD', '연보라'], ['#A5F3FC', '연하늘'], ['#FDBA74', '살구색'],
 ];
 
 const PICS = [
@@ -64,11 +66,11 @@ const PICS = [
 ];
 
 const svg = (i, cls) => `<svg viewBox="0 0 200 200" class="pic ${cls}">${PICS[i][1]}</svg>`;
-const palette = () => `<div class="palette">${COLORS.map(([c, n], i) =>
+export const palette = () => `<div class="palette">${COLORS.map(([c, n], i) =>
   `<button class="dot${i === 0 ? ' on' : ''}" style="background:${c}" data-c="${c}" data-n="${n}" aria-label="${n}"></button>`).join('')}</div>`;
 
 // 팔레트 고르기 → 색 이름을 읽어 줌 (색 이름 공부)
-function bindPalette(onPick) {
+export function bindPalette(onPick) {
   $app().querySelector('.palette').onclick = e => {
     const b = e.target.closest('.dot');
     if (!b) return;
@@ -82,12 +84,14 @@ route('color', () => {
   $app().innerHTML = `
     <header class="top"><button class="btn ghost small" id="back" aria-label="놀이 고르기">⬅️</button><b>🎨 색칠 놀이</b></header>
     <div class="grid2">
+      ${imgTiles()}
       ${PICS.map((p, i) => `<button class="card tile pic-tile" data-i="${i}">${svg(i, '')}<div>${p[0]}</div></button>`).join('')}
       <button class="card tile pic-tile" id="draw"><div style="font-size:64px">🖍</div><div>자유 그리기</div></button>
     </div>`;
   document.getElementById('back').onclick = () => go('play');
   document.getElementById('draw').onclick = () => go('draw');
   $app().querySelectorAll('[data-i]').forEach(b => b.onclick = () => go('colorpage', +b.dataset.i));
+  bindImgTiles();
   say('무엇을 색칠할까?');
 });
 

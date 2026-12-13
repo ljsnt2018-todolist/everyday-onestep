@@ -19,16 +19,16 @@ route('play', () => {
   $app().innerHTML = `
     <header class="top">
       <button class="btn ghost small" id="home" aria-label="처음 화면">🏠</button>
-      <span class="avatar">${esc(me.profile.avatar)}</span><b>${esc(me.profile.nickname)}</b>
+      <span class="avatar" data-img="avatar"><i class="ico">${esc(me.profile.avatar)}</i></span><b>${esc(me.profile.nickname)}</b>
     </header>
     <div class="card center">
       <div class="stars">${stars(st.done, g)}</div>
       <div class="muted">${st.done >= g ? '오늘 놀이 다 했어요! 더 해도 돼요 🎉' : `오늘 ${st.done} / ${g}`}</div>
     </div>
     <div class="grid2">
-      ${Object.entries(KINDS).map(([k, t]) => `<button class="btn tile" data-k="${k}">${t}</button>`).join('')}
-      <button class="btn tile" data-k="mix">🎲 섞어서</button>
-      <button class="btn tile ghost" id="color">🎨 색칠</button>
+      ${Object.entries(KINDS).map(([k, t]) => `<button class="btn tile" data-k="${k}" data-img="${k}">${t.replace(/^(\S+) /, '<i class="ico">$1</i> ')}</button>`).join('')}
+      <button class="btn tile" data-k="mix" data-img="mix"><i class="ico">🎲</i> 섞어서</button>
+      <button class="btn tile ghost" id="color" data-img="color"><i class="ico">🎨</i> 색칠</button>
     </div>`;
   document.getElementById('home').onclick = () => go('today');
   document.getElementById('color').onclick = () => go('color');
@@ -102,6 +102,7 @@ async function finishDay(st) {
 function party() {
   const d = document.createElement('div');
   d.className = 'party';
+  d.dataset.img = 'party';
   d.textContent = '🎉 오늘 놀이 완료! 🎉';
   document.body.appendChild(d);
   setTimeout(() => d.remove(), 2500);

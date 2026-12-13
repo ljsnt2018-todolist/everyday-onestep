@@ -11,3 +11,4 @@ desktop.ini
 
 # 문제집 사진 (아이 정보, 올리지 않음)
 *문제집/
+.claude/launch.json

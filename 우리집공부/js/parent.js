@@ -1,6 +1,8 @@
 // 부모 홈: 아이별 오늘 현황, 승인 대기함(실시간), 일정 밀기·쉬는 날, 설정
 import { sb, me, $app, esc, check, toast, today, route, go } from './db.js';
-import { logout } from './app.js';
+import { logout, themeOf } from './app.js';
+
+const THEMES = { block: '⛏️ 블록 세상', racing: '🏁 레이싱', ping: '💖 하트 요정', plain: '기본' };
 
 let ch = null;   // 실시간 구독
 let fam = null;  // 우리 가족 설정
@@ -48,6 +50,13 @@ route('parent', async () => {
       <span>승인할 때 기본 별</span>
       <input type="number" id="star" min="0" value="${fam.star_per_task ?? 1}" style="width:90px">
     </div>
+    <div class="card">
+      <b>아이 화면 테마</b>
+      ${kids.map(k => `<div class="row"><span>${esc(k.avatar)} ${esc(k.nickname)}</span>
+        <select data-th="${k.id}" style="width:auto">${Object.entries(THEMES).map(([v, t]) =>
+          `<option value="${v}" ${themeOf(k) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`).join('')}
+      <p class="muted small">아이 기기에서 앱을 다시 열면 바뀌어요.</p>
+    </div>
     ${kids.filter(k => k.level_type === 'KINDER').map(k => `
       <div class="card">
         <b>${esc(k.avatar)} ${esc(k.nickname)} 놀이 학습</b>
@@ -80,6 +89,10 @@ route('parent', async () => {
     setPlay(el.dataset.pd, 'play_daily', Math.min(50, Math.max(1, parseInt(el.value) || 10))));
   $app().querySelectorAll('[data-pl]').forEach(el => el.onchange = () =>
     setPlay(el.dataset.pl, 'play_level', +el.value));
+  $app().querySelectorAll('[data-th]').forEach(el => el.onchange = async () => {
+    await sb.from('profiles').update({ theme: el.value }).eq('id', el.dataset.th).then(check);
+    toast('테마를 바꿨어요');
+  });
 
   await Promise.all([refresh(), drawRests()]);
   listen();

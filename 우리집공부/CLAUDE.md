@@ -50,6 +50,11 @@
 | js/play-gen.js | 셋째 놀이 학습 문제 재료(WORDS)·문제 생성(한글·숫자·영어·생각, 난이도 1~3)·읽어 주기 |
 | js/play.js | 셋째: 놀이 고르기·문제 풀기. 하루 목표(play_daily) 채우면 KINDER_PLAY 제출, 그 뒤 무제한 |
 | js/color.js | 셋째: 색칠 놀이(SVG 칸 채우기, 기기 저장)·자유 그리기(canvas) |
+| js/color-img.js | 셋째: 그림 파일 색칠(img/color/tp01~24.png, 누르면 칸 채우기·되돌리기·기기 저장). 그림 늘리면 COUNT 수정 |
+| img/color/ | 부모가 준 티니핑풍 선 그림 24장 (6장을 4칸씩 잘라 흑백 정리) |
+| css/themes.css | 아이별 테마: block(블록 세상)·racing(레이싱)·ping(하트 요정). 실제 캐릭터·로고는 저작권 때문에 안 씀, 느낌만 직접 그림 |
+| img/theme/<block·racing·ping>/ | 가족이 직접 넣는 그림: bg.jpg(배경), mascot.png(오른쪽 아래), PNG 아이콘 avatar·play·color·start·party·hangul·number·english·think·mix·subj-(kor·math·eng·sci·soc·art·etc, today.js SUBJ 가 과목 이름으로 고름) (app.js IMG_SLOTS, data-img 자리의 이모지 대신). 없으면 무늬만. Claude 는 캐릭터 그림을 그리거나 받아 오지 않음 |
+| update_theme.sql | 추가분: profiles.theme (비우면 나이로 자동: 유치원 ping, 6학년+ block, 그 외 racing) |
 | update_play.sql | 추가분: profiles.play_daily·play_level, ensure_play_task() (매일 놀이 할 일 생성) |
 | ../목차/ | 첫째·둘째 교재 목차 붙여넣기용 (사이트엔 안 올라감). 사진 폴더 *문제집/ 은 git 제외 |
 | schema.sql | 전체 DB (표, RLS, 함수, 사진 보관함 proofs, 실시간, grant). 이미 실행됨 |
@@ -65,6 +70,8 @@
 - [x] 교재 목차 정리 (2026-12-13): 목차/첫째.txt(7권), 목차/둘째.txt(5권)
   - [ ] 둘째 수학책 목차 (사용자가 사진 추가 예정), 둘째 국어 1단원 2차 제목·6단원 확인 (사용자가 알려 줄 예정)
 - [x] 셋째 놀이 학습·색칠 놀이 코드 (2026-12-13, 2단계에서 앞당김). 실제 기기 확인 전
+- [x] 아이별 테마(블록 세상·레이싱·하트 요정) + 가족이 만든 캐릭터 그림 3세트 + 티니핑풍 색칠 그림 24장 (2026-12-13). 실제 기기 확인 전
+  - [ ] update_theme.sql 실행 (부모 화면에서 테마 바꾸기용)
   - [ ] update_play.sql 실행, 셋째 탭에서 소리·터치 확인
 - [ ] 2단계: 사진 인증(비공개 proofs, GPS 제거·축소, 승인 시 삭제, 미승인 7일 뒤 삭제), 보상 상점, 셋째 놀이 학습 모드
   - 놀이 학습: 기본은 완료. 더 할 것: 그림·단어 늘리기, 색칠 그림 추가, 스티커 모으기 등

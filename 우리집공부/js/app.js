@@ -33,9 +33,43 @@ function showLogin() {
   };
 }
 
+// 아이별 테마 (css/themes.css). 부모가 정하지 않았으면 나이로 기본값
+const THEME_FONT = {
+  block: 'https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css',
+  racing: 'https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap',
+  ping: 'https://fonts.googleapis.com/css2?family=Jua&display=swap',
+};
+export const themeOf = p => p.theme || (p.level_type === 'KINDER' ? 'ping' : p.grade >= 6 ? 'block' : 'racing');
+function applyTheme(p) {
+  const t = p.role === 'CHILD' && themeOf(p) !== 'plain' ? themeOf(p) : '';
+  document.body.dataset.theme = t;
+  if (THEME_FONT[t]) document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="${THEME_FONT[t]}">`);
+  themeImages(t);
+}
+
+// 가족이 img/theme/<테마>/ 에 넣은 그림(PNG)이 있으면 data-img 자리의 이모지 대신 보여 줌. 없으면 이모지 그대로
+const IMG_SLOTS = ['avatar', 'play', 'color', 'start', 'party', 'hangul', 'number', 'english', 'think', 'mix',
+  'subj-kor', 'subj-math', 'subj-eng', 'subj-sci', 'subj-soc', 'subj-art', 'subj-etc'];
+const TILE = ['play', 'color', 'hangul', 'number', 'english', 'think', 'mix']; // 셋째 큰 버튼은 그림도 크게
+function themeImages(t) {
+  document.getElementById('theme-img')?.remove();
+  if (!t) return;
+  const st = Object.assign(document.createElement('style'), { id: 'theme-img' });
+  document.head.append(st);
+  for (const n of IMG_SLOTS) {
+    const url = `img/theme/${t}/${n}.png`, img = new Image(), big = n === 'party', size = big ? 'min(60vw,260px)' : n.startsWith('subj-') ? '2.4em' : TILE.includes(n) ? '2.6em' : '1.8em';
+    img.onload = () => st.textContent += `[data-img="${n}"] .ico{display:none}
+      [data-img="${n}"]::before{content:"";display:${big ? 'block' : 'inline-block'};width:${size};
+      aspect-ratio:1;vertical-align:middle;margin:0 auto;background:url(${url}) center/contain no-repeat}`;
+    img.src = url;
+  }
+}
+
 export async function logout() {
   await sb.auth.signOut();
   me.profile = null;
+  document.body.dataset.theme = '';
+  themeImages('');
   go('home');
 }
 
@@ -51,6 +85,7 @@ async function start() {
   }
   me.profile = p;
   document.body.dataset.level = p.level_type; // 유치원은 글씨를 더 크게
+  applyTheme(p);
   await sb.rpc('daily_rollover'); // 하루 한 번 이월·연속 학습일 처리
   go('home');
 }
