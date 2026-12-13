@@ -8,7 +8,7 @@ let fam = null;  // 우리 가족 설정
 route('parent', async () => {
   const p = me.profile;
   fam = await sb.from('families').select('*').eq('id', p.family_id).single().then(check);
-  const kids = await sb.from('profiles').select('id,nickname,avatar')
+  const kids = await sb.from('profiles').select('*')
     .eq('family_id', p.family_id).eq('role', 'CHILD').order('grade', { ascending: false }).then(check);
 
   $app().innerHTML = `
@@ -47,7 +47,18 @@ route('parent', async () => {
     <div class="card row">
       <span>승인할 때 기본 별</span>
       <input type="number" id="star" min="0" value="${fam.star_per_task ?? 1}" style="width:90px">
-    </div>`;
+    </div>
+    ${kids.filter(k => k.level_type === 'KINDER').map(k => `
+      <div class="card">
+        <b>${esc(k.avatar)} ${esc(k.nickname)} 놀이 학습</b>
+        <div class="row"><span>하루 문제 수</span>
+          <input type="number" min="1" max="50" data-pd="${k.id}" value="${k.play_daily ?? 10}" style="width:90px"></div>
+        <div class="row"><span>난이도</span>
+          <select data-pl="${k.id}" style="width:auto">${['쉬움', '보통', '어려움'].map((t, i) =>
+            `<option value="${i + 1}" ${(k.play_level ?? 1) === i + 1 ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+        <p class="muted small">쉬움: 듣고 그림 찾기·5까지 세기 / 보통: 첫 글자 찾기·10까지 세기·다음 그림 찾기 /
+          어려움: 낱말 읽기·덧셈. 아이 기기에서 앱을 다시 열면 적용돼요. 목표를 채운 뒤에도 아이는 계속 더 할 수 있어요.</p>
+      </div>`).join('')}`;
 
   document.getElementById('out').onclick = () => { stopListen(); logout(); };
   $app().querySelectorAll('[data-go]').forEach(b => b.onclick = () => { stopListen(); go(b.dataset.go); });
@@ -61,6 +72,14 @@ route('parent', async () => {
     fam.star_per_task = v;
     toast(`기본 별을 ${v}개로 바꿨어요`);
   };
+  const setPlay = async (id, col, v) => {
+    await sb.from('profiles').update({ [col]: v }).eq('id', id).then(check);
+    toast('놀이 학습 설정을 바꿨어요');
+  };
+  $app().querySelectorAll('[data-pd]').forEach(el => el.onchange = () =>
+    setPlay(el.dataset.pd, 'play_daily', Math.min(50, Math.max(1, parseInt(el.value) || 10))));
+  $app().querySelectorAll('[data-pl]').forEach(el => el.onchange = () =>
+    setPlay(el.dataset.pl, 'play_level', +el.value));
 
   await Promise.all([refresh(), drawRests()]);
   listen();

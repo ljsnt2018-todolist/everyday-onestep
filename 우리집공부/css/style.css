@@ -63,6 +63,29 @@ label.f { display: flex; align-items: center; font-size: 14px; color: #4B5563; m
   background: #111827; color: #fff; padding: 10px 18px; border-radius: 999px; z-index: 9;
 }
 
+/* 셋째 놀이 학습·색칠 */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.btn.tile { padding: 22px 8px; font-size: 22px; margin: 0; }
+.btn.small { flex: 0 0 auto; padding: 8px 12px; font-size: 20px; }
+.stars { font-size: 26px; letter-spacing: 2px; word-break: break-all; }
+.stars.small { font-size: 16px; margin-left: auto; }
+.prompt { display: block; width: 100%; border: 0; background: #fff; border-radius: 20px; margin: 10px 0;
+  min-height: 160px; font-size: 56px; line-height: 1.3; padding: 16px; cursor: pointer; word-break: break-all; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.choice { font-size: 56px; padding: 18px 4px; border: 3px solid #E5E7EB; border-radius: 20px; background: #fff; cursor: pointer; }
+.choice.right { border-color: #22C55E; background: #DCFCE7; transform: scale(1.06); }
+.choice.wrong { opacity: .35; animation: shake .3s; }
+@keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.party { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 9;
+  font-size: 44px; font-weight: 700; background: rgba(255,255,255,.9); text-align: center; }
+.pic-tile { border: 0; cursor: pointer; font: inherit; font-size: 18px; }
+.pic .f { fill: #fff; stroke: #222; stroke-width: 3; stroke-linejoin: round; }
+.pic.big { display: block; width: 100%; max-height: 60vh; background: #fff; border-radius: 16px; touch-action: manipulation; }
+.palette { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 12px 0; }
+.dot { width: 52px; height: 52px; border-radius: 50%; border: 3px solid #D1D5DB; cursor: pointer; }
+.dot.on { border: 5px solid #111827; transform: scale(1.12); }
+.canvas { display: block; width: 100%; background: #fff; border-radius: 16px; touch-action: none; }
+
 /* 유치원(태블릿): 더 크게 */
 body[data-level="KINDER"] { font-size: 20px; }
 body[data-level="KINDER"] #app { max-width: 760px; }

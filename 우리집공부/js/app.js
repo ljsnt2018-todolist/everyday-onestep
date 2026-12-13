@@ -6,6 +6,8 @@ import './parent.js';
 import './workbook.js';
 import './activity.js';
 import './backup.js';
+import './play.js';
+import './color.js';
 
 route('home', () => {
   if (!me.profile) return showLogin();

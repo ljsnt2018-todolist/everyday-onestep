@@ -12,6 +12,8 @@ route('today', async () => {
   // 나를 다시 불러와 별·연속일을 최신으로
   const fresh = await sb.from('profiles').select('streak_days,total_points').eq('id', p.id).single().then(check);
   const fam = await sb.from('families').select('carryover_limit').eq('id', p.family_id).single().then(check);
+  const kinder = p.level_type === 'KINDER';
+  if (kinder) await sb.rpc('ensure_play_task'); // 매일 오늘의 놀이 학습 만들기 (SQL 이 없으면 그냥 넘어감)
 
   const tasks = await sb.from('study_tasks')
     .select('*, workbooks(has_lecture,site_url), subjects(name,color_hex)')
@@ -36,6 +38,10 @@ route('today', async () => {
       <div class="row"><b>오늘 ${doneCnt}/${todays.length}</b><span class="muted">${pct}%</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
     </div>
+    ${kinder ? `<div class="grid2">
+      <button class="btn tile" id="play">🎈 놀이 학습</button>
+      <button class="btn tile ghost" id="color">🎨 색칠 놀이</button>
+    </div>` : ''}
     ${late.length ? `
       <details class="card late">
         <summary>📦 밀린 학습 ${late.length}개</summary>
@@ -46,8 +52,14 @@ route('today', async () => {
   `;
 
   document.getElementById('out').onclick = logout;
-  $app().querySelectorAll('[data-start]').forEach(b =>
-    b.onclick = () => go('timer', tasks.find(t => t.id === b.dataset.start)));
+  if (kinder) {
+    document.getElementById('play').onclick = () => go('play');
+    document.getElementById('color').onclick = () => go('color');
+  }
+  $app().querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
+    const t = tasks.find(x => x.id === b.dataset.start);
+    go(t.task_type === 'KINDER_PLAY' ? 'play' : 'timer', t);
+  });
 });
 
 function card(t) {
