@@ -112,12 +112,14 @@ route('parent', async () => {
   listen();
 });
 
+const STAT = { PENDING: '아직', SUBMITTED: '⏳ 확인 대기', APPROVED: '✅ 완료', REJECTED: '↩️ 다시' };
+
 // 아이 현황 + 승인 대기 목록 다시 그리기
 async function refresh() {
   if (!document.getElementById('inbox')) return stopListen(); // 다른 화면으로 갔으면 그만
   const fid = me.profile.family_id, d = today();
   const [kids, tasks] = await Promise.all([
-    sb.from('profiles').select('id,nickname,avatar,streak_days,total_points')
+    sb.from('profiles').select('id,nickname,avatar,streak_days,total_points,level_type,grade')
       .eq('family_id', fid).eq('role', 'CHILD').then(check).then(byOrder),
     sb.from('study_tasks')
       .select('id,child_id,title,status,due_date,active_seconds,away_seconds,child_note,submitted_at,subjects(name,color_hex)')
@@ -131,10 +133,13 @@ async function refresh() {
   document.getElementById('kids').innerHTML = kids.map(k => {
     const mine = tasks.filter(t => t.child_id === k.id && t.due_date === d);
     const done = mine.filter(t => ['SUBMITTED', 'APPROVED'].includes(t.status)).length;
-    return `<div class="card row">
+    // 누르면 오늘 할 일 목록과 상태가 펼쳐짐
+    return `<details class="card kid-today"><summary class="row">
       <span><span class="avatar">${esc(k.avatar)}</span> <b>${esc(k.nickname)}</b></span>
-      <span class="small">오늘 ${done}/${mine.length} · 🔥${k.streak_days} · ⭐${k.total_points}</span>
-    </div>`;
+      <span class="small">오늘 ${done}/${mine.length} · 🔥${k.streak_days} · ⭐${k.total_points}</span></summary>
+      ${mine.map(t => `<div class="row small"><span>${esc(t.subjects?.name || '')} · ${esc(t.title)}</span>
+        <span class="muted">${STAT[t.status] || ''}</span></div>`).join('') || '<p class="muted small">오늘 할 일이 없어요</p>'}
+    </details>`;
   }).join('');
 
   const wait = tasks.filter(t => t.status === 'SUBMITTED');
