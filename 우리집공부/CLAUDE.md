@@ -53,6 +53,9 @@
 | js/color-img.js | 셋째: 그림 파일 색칠(img/color/tp01~24.png, 누르면 칸 채우기·되돌리기·기기 저장). 그림 늘리면 COUNT 수정 |
 | js/voice.js | 부모: 기기별 읽기 방법 시험·고르기(localStorage tts_ko·tts_en, play-gen.js say 가 따름). 부모 설정 셋째 카드의 버튼 |
 | js/book.js, js/books.js | 셋째: 그림 동화책(책장·쪽 넘기기·문장마다 읽기·다 읽으면 ⭐ 기기 저장). 내용은 books.js, 그림은 img/book/<id>/1.jpg… (없으면 이모지). 그림 설명은 ../동화책/그림설명.md |
+| js/money.js | 아이: 내 용돈(남은 돈·목표·집안일 했어요 report_chore·기입장). 홈의 💰 버튼은 profiles.money_enabled 일 때만 |
+| js/money-parent.js | 부모: 용돈 관리(집안일 승인 review_chore, 아이별 설정, 쓴 돈/더 주기 money_record, 기록 지우기 money_delete, 집안일 목록) |
+| update_money.sql | 추가분: 용돈(chores, chore_logs, money_ledger, 함수 5개). 원래 claude.ai 채팅에서 만든 money.sql 을 여러 번 실행해도 되게 고침. app.js 가 시작 때 pay_due_allowances() 부름 |
 | img/color/ | 부모가 준 티니핑풍 선 그림 24장 (6장을 4칸씩 잘라 흑백 정리) |
 | css/themes.css | 아이별 테마: block(블록 세상)·racing(레이싱)·ping(하트 요정). 실제 캐릭터·로고는 저작권 때문에 안 씀, 느낌만 직접 그림 |
 | img/theme/<block·racing·ping>/ | 가족이 직접 넣는 그림: bg.jpg(배경), mascot.png(오른쪽 아래), PNG 아이콘 avatar·play·color·start·party·hangul·number·english·think·mix·subj-(kor·math·eng·sci·soc·art·etc, today.js SUBJ 가 과목 이름으로 고름) (app.js IMG_SLOTS, data-img 자리의 이모지 대신). 없으면 무늬만. Claude 는 캐릭터 그림을 그리거나 받아 오지 않음 |
@@ -80,11 +83,13 @@
   - [x] 놀이 문제에 읽는 말 글자로도 표시. 안드로이드 음성: 기기 안 목소리 우선, cancel 직후 지연, 1.8초 무음이면 기본 목소리로 재시도
   - [x] 셋째 탭(SM-T380) 무음 원인: 기기 TTS 기본 엔진이 삼성 TTS → Google 로 바꾸니 소리 남 (2026-12-14). 다른 기기도 무음이면 먼저 이것 확인
   - [x] 동화책 4권(금도끼 은도끼, 토끼와 거북이, 소소의 무지개 소풍, 개미와 베짱이) 2026-12-14. [ ] 부모가 내용 확인
+  - [x] 동화책 6권 글 추가(흥부와 놀부, 시골 쥐와 서울 쥐, 아기 돼지 삼 형제, 사자와 생쥐, 해님과 바람, 소소의 치카치카) 2026-12-14. [ ] 부모 확인, 그림·음성 아직(그림 없으면 이모지로 보임)
   - [x] 그림 4권 36장 모두 완료 (2026-12-14). 1024px JPG, 쪽당 약 0.2MB, 합계 8.4MB
     - 만드는 법(새 책): Claude Code 의 flow MCP(C:\Users\lhs19\flow-mcp, 구글 Flow 를 전용 크롬으로 조작, 그림은 크레딧 0). 1쪽 먼저, 2쪽부터 1쪽 그림을 참고로 붙여 캐릭터 맞춤. PNG 2048px → 1024px JPG 로 줄여 넣기
     - 예전 방법 agy(`node 동화책/그림만들기.mjs`)는 하루 그림 한도가 작아 예비용
   - [ ] 셋째 탭에서 동화책 그림 확인
-  - [x] 동화책 녹음 재생(book.js): audio/book/<id>/<쪽>.mp3 있으면 재생(글자 수 비율로 문장 색칠), 없거나 실패하면 기기 목소리. [ ] 녹음 파일 36개 넣기
+  - [x] 동화책 녹음 재생(book.js): audio/book/<id>/<쪽>.mp3 있으면 재생(글자 수 비율로 문장 색칠), 없거나 실패하면 기기 목소리. [ ] 녹음 파일 13/36 (axe 전부, race 1~4). 나머지는 무료 한도(하루 약 10회) 때문에 날마다 `node 동화책/음성만들기.mjs`
+- [x] 용돈 화면 (2026-12-14): 아이 💰 내 용돈, 부모 💰 용돈 관리. [ ] 사용자가 update_money.sql 실행, 실제 확인
 - [ ] 2단계: 사진 인증(비공개 proofs, GPS 제거·축소, 승인 시 삭제, 미승인 7일 뒤 삭제), 보상 상점, 셋째 놀이 학습 모드
   - 놀이 학습: 기본은 완료. 더 할 것: 그림·단어 늘리기, 색칠 그림 추가, 스티커 모으기 등
 - [ ] 3단계: 간격 반복 복습 퀴즈, 단원 이해도, 방학 모드

@@ -112,3 +112,7 @@ body[data-level="KINDER"] .avatar { font-size: 40px; }
 .book-text span.on { color: #DB2777; background: #FCE7F3; border-radius: 8px; }
 .book-nav { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 10px; }
 .book-nav .btn { margin: 0; font-size: 22px; }
+.money-big { font-size: 40px; font-weight: 800; margin: 4px 0; }
+.money-mid { font-size: 20px; }
+.plus { color: #16A34A; } .minus { color: #DC2626; }
+.btn.chore { line-height: 1.4; margin: 0; }

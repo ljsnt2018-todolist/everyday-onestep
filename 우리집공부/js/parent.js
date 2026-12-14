@@ -21,6 +21,7 @@ route('parent', async () => {
     <div class="nav">
       <button class="btn ghost" data-go="workbook">📚 교재 등록</button>
       <button class="btn ghost" data-go="activity">🧸 집안 활동</button>
+      <button class="btn ghost" data-go="moneyp" id="moneyBtn">💰 용돈</button>
       <button class="btn ghost" data-go="backup">💾 백업</button>
     </div>
     <h2>아이들 오늘</h2><div id="kids"></div>
@@ -74,6 +75,11 @@ route('parent', async () => {
   document.getElementById('out').onclick = () => { stopListen(); logout(); };
   $app().querySelectorAll('[data-go]').forEach(b => b.onclick = () => { stopListen(); go(b.dataset.go); });
   document.getElementById('inbox').onclick = onInbox;
+  // 집안일 확인할 것이 있으면 용돈 버튼에 숫자 (용돈 SQL 이 없으면 그냥 넘어감)
+  sb.from('chore_logs').select('id', { count: 'exact', head: true }).eq('status', 'SUBMITTED').then(({ count }) => {
+    const b = document.getElementById('moneyBtn');
+    if (b && count) b.textContent = `💰 용돈 (${count})`;
+  });
   document.getElementById('push').onclick = onPush;
   document.getElementById('restAdd').onclick = onRestAdd;
   document.getElementById('rests').onclick = onRestDel;

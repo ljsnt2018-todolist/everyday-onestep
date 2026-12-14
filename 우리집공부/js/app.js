@@ -10,6 +10,8 @@ import './play.js';
 import './color.js';
 import './book.js';
 import './voice.js';
+import './money.js';
+import './money-parent.js';
 
 route('home', () => {
   if (!me.profile) return showLogin();
@@ -111,6 +113,7 @@ async function start() {
   document.body.dataset.level = p.level_type; // 유치원은 글씨를 더 크게
   applyTheme(p);
   await sb.rpc('daily_rollover'); // 하루 한 번 이월·연속 학습일 처리
+  await sb.rpc('pay_due_allowances'); // 지급일 지난 이번 달 기본 용돈 기록 (SQL 이 없으면 그냥 넘어감)
   go('home');
 }
 

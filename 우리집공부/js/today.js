@@ -42,6 +42,7 @@ route('today', async () => {
       <div class="row"><b>오늘 ${doneCnt}/${todays.length}</b><span class="muted">${pct}%</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
     </div>
+    ${p.money_enabled ? '<button class="btn ghost big" id="money" data-img="money"><i class="ico">💰</i> 내 용돈</button>' : ''}
     ${todays.length && doneCnt === todays.length
       ? '<div class="card center" data-img="party"><i class="ico" style="font-size:48px">🎉</i><div><b>오늘 할 일 끝! 최고예요</b></div></div>' : ''}
     ${kinder ? `<div class="grid2">
@@ -59,6 +60,7 @@ route('today', async () => {
   `;
 
   document.getElementById('out').onclick = logout;
+  document.getElementById('money')?.addEventListener('click', () => go('money'));
   if (kinder) {
     document.getElementById('play').onclick = () => go('play');
     document.getElementById('color').onclick = () => go('color');
