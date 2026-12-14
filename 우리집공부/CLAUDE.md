@@ -15,7 +15,14 @@
 - 날짜는 항상 한국 시간 (db.js today(), SQL kst_today())
 - SQL 을 바꾸면 사용자가 Supabase SQL Editor 에서 실행할 "추가분 SQL"만 따로 준다 (schema.sql 재실행 금지)
 
-## 구성
+## 데이터 지키기 (꼭 지킬 것, 2026-12-14 사용자 요청)
+- 가족이 넣은 기록은 모두 Supabase DB 에 있음. 코드 배포(push)는 DB 를 건드리지 않음
+- 추가분 SQL 은 여러 번 실행해도 안전하게: if not exists, drop policy if exists, 기본값은 "비어 있을 때만" 넣기. 가족 데이터 delete·update 금지
+- schema.sql, setup_family.sql 은 다시 실행 금지 (표가 새로 생기거나 가족이 둘이 됨)
+- 새 표를 만들면 js/backup.js 의 ALL(내보내기)에 꼭 추가
+- 기기에만 저장(localStorage, 같은 사이트 주소일 때만 남음): 놀이 진도, 색칠 그림, 동화책 ⭐, 타이머 진행, 목소리 고른 것. 사이트 주소를 바꾸면 사라짐
+- 코드 안의 내용(동화책 글, 놀이 단어, 그림·녹음 파일)은 코드를 고치면 바뀌는 것이 정상
+
 - 화면: 이 폴더 → Cloudflare Workers 정적 배포. **GitHub main 에 push 하면 자동 배포(약 40초)**. 손으로 업로드하지 않음
   - https://lively-disk-4a82.lhs1945.workers.dev
   - 저장소: github.com/ljsnt2018-todolist/everyday-onestep (비공개). 설정: 상위 폴더 wrangler.jsonc
@@ -55,6 +62,7 @@
 | js/book.js, js/books.js | 셋째: 그림 동화책(책장·쪽 넘기기·문장마다 읽기·다 읽으면 ⭐ 기기 저장). 내용은 books.js, 그림은 img/book/<id>/1.jpg… (없으면 이모지). 그림 설명은 ../동화책/그림설명.md |
 | js/money.js | 아이: 내 용돈(남은 돈·목표·집안일 했어요 report_chore·기입장). 홈의 💰 버튼은 profiles.money_enabled 일 때만 |
 | js/money-parent.js | 부모: 용돈 관리(집안일 승인 review_chore, 아이별 설정, 쓴 돈/더 주기 money_record, 기록 지우기 money_delete, 집안일 목록) |
+| update_security.sql | 추가분: 로그인 안 한 사람(anon)의 함수 실행·표 접근 막기 (데이터 안 바꿈) |
 | update_money.sql | 추가분: 용돈(chores, chore_logs, money_ledger, 함수 5개). 원래 claude.ai 채팅에서 만든 money.sql 을 여러 번 실행해도 되게 고침. app.js 가 시작 때 pay_due_allowances() 부름 |
 | img/color/ | 부모가 준 티니핑풍 선 그림 24장 (6장을 4칸씩 잘라 흑백 정리) |
 | css/themes.css | 아이별 테마: block(블록 세상)·racing(레이싱)·ping(하트 요정). 실제 캐릭터·로고는 저작권 때문에 안 씀, 느낌만 직접 그림 |
@@ -90,6 +98,8 @@
   - [ ] 셋째 탭에서 동화책 그림 확인
   - [x] 동화책 녹음 재생(book.js): audio/book/<id>/<쪽>.mp3 있으면 재생(글자 수 비율로 문장 색칠), 없거나 실패하면 기기 목소리. [ ] 녹음 파일 13/36 (axe 전부, race 1~4). 나머지는 무료 한도(하루 약 10회) 때문에 날마다 `node 동화책/음성만들기.mjs`
 - [x] 용돈 화면 (2026-12-14): 아이 💰 내 용돈, 부모 💰 용돈 관리. [ ] 사용자가 update_money.sql 실행, 실제 확인
+- [x] 검수 (2026-12-14): 아이 순서 db.js byOrder(초등 학년순, 유치원 맨 뒤), 백업에 용돈 표 추가. [ ] update_security.sql 실행
+  - 검수 제안(아직 안 함): 셋째 하루 화면 시간 상한(부모 설정), 별은 칭찬 말과 함께·노력 기준, 최소 학습 시간은 화면에서만 검사(아이가 우회 가능, 부모 승인으로 보완)
 - [ ] 2단계: 사진 인증(비공개 proofs, GPS 제거·축소, 승인 시 삭제, 미승인 7일 뒤 삭제), 보상 상점, 셋째 놀이 학습 모드
   - 놀이 학습: 기본은 완료. 더 할 것: 그림·단어 늘리기, 색칠 그림 추가, 스티커 모으기 등
 - [ ] 3단계: 간격 반복 복습 퀴즈, 단원 이해도, 방학 모드

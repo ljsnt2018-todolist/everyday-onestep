@@ -1,5 +1,5 @@
 // 부모: 교재 등록 → 목차대로 일정 자동 만들기
-import { sb, me, $app, esc, check, toast, today, route, go } from './db.js';
+import { sb, byOrder, me, $app, esc, check, toast, today, route, go } from './db.js';
 
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const UNIT = { LECTURE: '강', DAY: '일차', UNIT: '단원', PAGE: '쪽' };
@@ -40,8 +40,8 @@ function parseToc(text) {
 route('workbook', async () => {
   const fid = me.profile.family_id;
   const [kids, subs, rest] = await Promise.all([
-    sb.from('profiles').select('id,nickname,avatar').eq('family_id', fid).eq('role', 'CHILD')
-      .order('grade', { ascending: false }).then(check),
+    sb.from('profiles').select('id,nickname,avatar,level_type,grade').eq('family_id', fid).eq('role', 'CHILD')
+      .then(check).then(byOrder),
     sb.from('subjects').select('id,name').eq('family_id', fid).eq('is_active', true).then(check),
     restSet(),
   ]);

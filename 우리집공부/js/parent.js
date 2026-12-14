@@ -1,5 +1,5 @@
 // 부모 홈: 아이별 오늘 현황, 승인 대기함(실시간), 일정 밀기·쉬는 날, 설정
-import { sb, me, $app, esc, check, toast, today, route, go } from './db.js';
+import { sb, byOrder, me, $app, esc, check, toast, today, route, go } from './db.js';
 import { logout, themeOf, preview } from './app.js';
 
 const THEMES = { block: '⛏️ 블록 세상', racing: '🏁 레이싱', ping: '💖 하트 요정', plain: '기본' };
@@ -11,7 +11,7 @@ route('parent', async () => {
   const p = me.profile;
   fam = await sb.from('families').select('*').eq('id', p.family_id).single().then(check);
   const kids = await sb.from('profiles').select('*')
-    .eq('family_id', p.family_id).eq('role', 'CHILD').order('grade', { ascending: false }).then(check);
+    .eq('family_id', p.family_id).eq('role', 'CHILD').then(check).then(byOrder);
 
   $app().innerHTML = `
     <header class="top">
@@ -118,7 +118,7 @@ async function refresh() {
   const fid = me.profile.family_id, d = today();
   const [kids, tasks] = await Promise.all([
     sb.from('profiles').select('id,nickname,avatar,streak_days,total_points')
-      .eq('family_id', fid).eq('role', 'CHILD').order('grade', { ascending: false }).then(check),
+      .eq('family_id', fid).eq('role', 'CHILD').then(check).then(byOrder),
     sb.from('study_tasks')
       .select('id,child_id,title,status,due_date,active_seconds,away_seconds,child_note,submitted_at,subjects(name,color_hex)')
       .eq('family_id', fid).or(`due_date.eq.${d},status.eq.SUBMITTED`)

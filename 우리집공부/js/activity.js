@@ -1,12 +1,12 @@
 // 부모: 집안 활동(HOME_ACTIVITY) 등록 — 주로 셋째용 (장난감 정리, 양치 등)
-import { sb, me, $app, esc, check, toast, today, route, go } from './db.js';
+import { sb, byOrder, me, $app, esc, check, toast, today, route, go } from './db.js';
 import { planDates, dayPicker, pickedDays, restSet } from './workbook.js';
 
 route('activity', async () => {
   const fid = me.profile.family_id;
   const [kids, rest] = await Promise.all([
-    sb.from('profiles').select('id,nickname,avatar,level_type').eq('family_id', fid).eq('role', 'CHILD')
-      .order('grade').then(check),
+    sb.from('profiles').select('id,nickname,avatar,level_type,grade').eq('family_id', fid).eq('role', 'CHILD')
+      .then(check).then(byOrder),
     restSet(),
   ]);
 

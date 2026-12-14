@@ -1,12 +1,12 @@
 // 부모: 용돈 관리 (집안일 승인, 아이별 설정·쓴 돈/더 준 돈 기록·기입장, 집안일 목록)
 // 기입장·승인은 SQL 함수(review_chore, money_record, money_delete)로만. 설정·집안일 목록은 부모 권한으로 직접
-import { sb, me, $app, esc, check, toast, route, go } from './db.js';
+import { sb, byOrder, me, $app, esc, check, toast, route, go } from './db.js';
 import { won, KIND } from './money.js';
 
 route('moneyp', async () => {
   const fid = me.profile.family_id;
   const [kids, led, chores, logs] = await Promise.all([
-    sb.from('profiles').select('*').eq('family_id', fid).eq('role', 'CHILD').order('grade', { ascending: false }),
+    sb.from('profiles').select('*').eq('family_id', fid).eq('role', 'CHILD'),
     sb.from('money_ledger').select('*').order('created_at', { ascending: false }),
     sb.from('chores').select('*').eq('is_active', true).order('amount', { ascending: false }),
     sb.from('chore_logs').select('*').eq('status', 'SUBMITTED').order('created_at'),
@@ -19,7 +19,7 @@ route('moneyp', async () => {
     document.getElementById('back').onclick = () => go('parent');
     return;
   }
-  const K = kids.data, nick = id => { const k = K.find(x => x.id === id); return k ? `${k.avatar} ${k.nickname}` : ''; };
+  const K = byOrder(kids.data || []), nick = id => { const k = K.find(x => x.id === id); return k ? `${k.avatar} ${k.nickname}` : ''; };
   const sum = id => led.data.filter(r => r.child_id === id).reduce((n, r) => n + r.delta, 0);
 
   $app().innerHTML = `

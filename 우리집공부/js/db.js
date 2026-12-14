@@ -39,6 +39,10 @@ export function check({ data, error }) {
   return data;
 }
 
+// 아이 순서: 초등은 학년 높은 순(첫째·둘째), 유치원(셋째)은 맨 뒤. 유치원 grade 는 나이라서 학년과 섞으면 안 됨
+export const byOrder = list => list.sort((a, b) =>
+  (a.level_type === 'KINDER') - (b.level_type === 'KINDER') || (b.grade ?? 0) - (a.grade ?? 0));
+
 // 같은 탭에서 화면 이동
 const routes = {};
 export function route(name, fn) { routes[name] = fn; }
