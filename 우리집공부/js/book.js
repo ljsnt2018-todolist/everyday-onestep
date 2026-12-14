@@ -2,11 +2,13 @@
 import { me, $app, esc, route, go } from './db.js';
 import { say, hush } from './play-gen.js';
 import { BOOKS } from './books.js';
+import { sfx } from './sfx.js';
 
 const readKey = id => `book_${me.profile.id}_${id}`; // 다 읽은 횟수 (기기 저장)
 // 쪽마다 녹음된 음성(audio/book/<id>/<쪽>.mp3)이 있으면 그걸 틀고, 없으면 기기 목소리로 문장마다 읽음
-let snd = null;
-const quiet = () => { hush(); if (snd) { snd.pause(); snd = null; } };
+// 역할로 나눈 쪽(s)은 조각마다 audio/book/<id>/<쪽>-<조각>.mp3 와 효과음을 차례로
+let snd = null, seq = 0; // seq: 읽기를 멈추거나 다시 시작하면 늘어남 → 지난 읽기 이어 가기 중단
+const quiet = () => { seq++; hush(); if (snd) { snd.pause(); snd = null; } };
 const reads = id => +(localStorage.getItem(readKey(id)) || 0);
 let auto = true; // true: 읽어 주고 저절로 넘김 / false: 혼자 보기 (소리 없음)
 let view = 0;     // 화면이 바뀌면 늘어남 → 지난 쪽의 읽기·넘기기 예약은 무시
@@ -37,7 +39,9 @@ route('book', ({ id, page }) => {
   quiet();
   const v = ++view, alive = () => v === view;
   const b = BOOKS.find(x => x.id === id), last = b.pages.length - 1, pg = b.pages[page];
-  const lines = pg.t.match(/[^.!?]+[.!?]+["”]?\s*|[^.!?]+$/g) || [pg.t];
+  const parts = pg.s; // [역할, 글] / ['fx', 효과음]
+  const lines = parts ? parts.filter(p => p[0] !== 'fx').map(p => p[1] + ' ')
+    : pg.t.match(/[^.!?]+[.!?]+["”]?\s*|[^.!?]+$/g) || [pg.t];
   $app().innerHTML = `
     <header class="top">
       <button class="btn ghost small" id="shelf" aria-label="책장">⬅️</button>
@@ -68,9 +72,26 @@ route('book', ({ id, page }) => {
     mark(i);
     say(lines[i], 'ko-KR', () => tts(i + 1));
   };
+  // 조각 k 번째(글 조각으로는 n 번째)부터 차례로: 녹음 → 없으면 기기 목소리, 효과음은 끝날 때까지 기다림
+  const play = (my, k = 0, n = 0) => {
+    if (!alive() || my !== seq) return;
+    if (k >= parts.length) return done();
+    const [who, x] = parts[k], next = () => play(my, k + 1, n + (who === 'fx' ? 0 : 1));
+    if (who === 'fx') return sfx(x).then(next);
+    mark(n);
+    const a = new Audio(`audio/book/${id}/${page + 1}-${n + 1}.mp3`);
+    snd = a;
+    let over = false;
+    const end = () => { if (!over && snd === a) { over = true; snd = null; next(); } };
+    const fallback = () => { if (!over && snd === a) { over = true; snd = null; say(x, 'ko-KR', next); } };
+    a.onended = end;
+    a.onerror = fallback;
+    a.play().catch(fallback);
+  };
   const read = () => {
     if (!alive()) return;
     quiet();
+    if (parts) return play(seq);
     const a = new Audio(`audio/book/${id}/${page + 1}.mp3`);
     snd = a;
     const fallback = () => { if (snd === a) { snd = null; tts(); } }; // 파일이 없거나 못 틀면 기기 목소리
