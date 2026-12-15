@@ -66,11 +66,13 @@ route('book', ({ id, page }) => {
   };
   const mark = i => $app().querySelectorAll('[data-l]').forEach(s => s.classList.toggle('on', +s.dataset.l === i));
   const done = () => { mark(-1); if (auto) setTimeout(() => alive() && auto && turn(1), 1200); };
-  const tts = (i = 0) => {
-    if (!alive()) return; // 다른 쪽·화면으로 갔음
+  // 문장·조각 사이 쉬기: 같은 사람 0.5초, 말하는 역할이 바뀌면 0.8초 (효과음 앞뒤는 안 쉼)
+  const GAP = 500, GAP_WHO = 800;
+  const tts = (i = 0, my = seq) => {
+    if (!alive() || my !== seq) return; // 다른 쪽·화면으로 갔거나 다시 읽기 시작함
     if (i >= lines.length) return done();
     mark(i);
-    say(lines[i], 'ko-KR', () => tts(i + 1));
+    say(lines[i], 'ko-KR', () => setTimeout(() => tts(i + 1, my), i + 1 < lines.length ? GAP : 0));
   };
   // 조각 k 번째(글 조각으로는 n 번째)부터 차례로: 녹음 → 없으면 기기 목소리, 효과음은 끝날 때까지 기다림
   const play = (my, k = 0, n = 0) => {
@@ -78,6 +80,13 @@ route('book', ({ id, page }) => {
     if (k >= parts.length) return done();
     const [who, x] = parts[k], next = () => play(my, k + 1, n + (who === 'fx' ? 0 : 1));
     if (who === 'fx') return sfx(x).then(next);
+    const before = parts[k - 1]?.[0];
+    const gap = !before || before === 'fx' ? 0 : before === who ? GAP : GAP_WHO;
+    if (gap) return setTimeout(() => speak(my, who, x, n, next), gap);
+    speak(my, who, x, n, next);
+  };
+  const speak = (my, who, x, n, next) => {
+    if (!alive() || my !== seq) return;
     mark(n);
     const a = new Audio(`audio/book/${id}/${page + 1}-${n + 1}.mp3`);
     snd = a;
