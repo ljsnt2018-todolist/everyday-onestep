@@ -1,6 +1,6 @@
 // 셋째: 놀이 학습. 하루 목표(부모가 정한 문제 수)를 채우면 승인함으로 가고, 그 뒤로도 끝없이 더 할 수 있음
 import { sb, me, $app, esc, today, route, go } from './db.js';
-import { makeProblem, KINDS, say } from './play-gen.js';
+import { makeProblem, KINDS, WORDS, say, hush } from './play-gen.js';
 
 const key = () => `play_${me.profile.id}_${today()}`;
 const load = () => JSON.parse(localStorage.getItem(key()) || 'null') || { done: 0, right: 0, sec: 0, sent: false, by: {} };
@@ -38,36 +38,128 @@ let last = 0; // 마지막으로 맞힌 시각 (놀이 시간 어림용)
 
 route('playgame', kind => next(kind));
 
+// 녹음: audio/play/<ko·en·say>/<이름>.mp3 (영어 단어의 띄어쓰기는 -). 없으면 기기 목소리
+// 그림: img/word/<영어단어>.png. 없으면 이모지
+const BY = new Map(WORDS.map(w => [w.emoji, w])), BYKO = new Map(WORDS.map(w => [w.ko, w]));
+const file = en => en.replace(/ /g, '-');
+const pics = new Map(); // 영어단어 → true(그림 있음) / false(없음). 한 번 알면 다시 안 기다림
+const PRAISE = ['잘했어요!', '맞았어요!', '최고예요!'];
+const recent = []; // 최근 10문제의 정답 단어 (반복 줄이기)
+let view = 0, snd = null, talk = 0; // view: 문제가 바뀜, talk: 읽던 소리를 멈춤
+
+function quiet() { talk++; snd?.pause(); snd = null; hush(); }
+
+// 조각 하나: 녹음을 틀고, 없거나 못 틀면 기기 목소리. 끝 알림이 안 오는 기기 대비로 시간 상한
+function one(a, text, lang) {
+  return new Promise(done => {
+    let over = false, fell = false, t = setTimeout(() => end(), a ? 8000 : 4000);
+    const end = () => { if (!over) { over = true; clearTimeout(t); done(); } };
+    const tts = () => {
+      if (fell || over) return;
+      fell = true; snd = null;
+      clearTimeout(t); t = setTimeout(end, 4000);
+      say(text, lang, end);
+    };
+    if (!a) return tts();
+    snd = a;
+    a.onended = end;
+    a.onerror = tts;
+    a.play().catch(tts);
+  });
+}
+
+// 조각들을 차례로 이어 읽기 [경로, 기기 목소리 말, 앞에 쉴 ms, 언어]. 미리 다 받아 두어 사이가 덜 끊김
+// 끝까지 읽으면 true, 중간에 멈추면(다른 걸 누름) false
+function speak(parts) {
+  quiet();
+  const t = talk;
+  const auds = parts.map(([path]) => {
+    if (!path) return null;
+    const a = new Audio(`audio/play/${path}.mp3`);
+    a.preload = 'auto';
+    return a;
+  });
+  return new Promise(done => {
+    const step = i => {
+      if (t !== talk) return done(false);
+      if (i >= parts.length) return done(true);
+      const [, text, gap = 0, lang = 'ko-KR'] = parts[i];
+      setTimeout(() => { if (t !== talk) return done(false); one(auds[i], text, lang).then(() => step(i + 1)); }, gap);
+    };
+    step(0);
+  });
+}
+
+const ask = p => speak(p.voice || [['', p.say, 0, p.lang]]);
+const dice = n => 1 + Math.floor(Math.random() * n);
+
+// 단어 그림이면 그림 카드(받는 동안 빈칸), 아니면 글자 그대로
+function face(t) {
+  const w = BY.get(t);
+  if (!w || pics.get(w.en) === false) return esc(t);
+  if (pics.get(w.en)) return `<img class="wimg" src="img/word/${esc(file(w.en))}.png" alt="${esc(w.ko)}">`;
+  return `<span class="wcard" data-en="${esc(w.en)}"></span>`;
+}
+function loadPics() {
+  $app().querySelectorAll('.wcard').forEach(el => {
+    const w = WORDS.find(x => x.en === el.dataset.en), img = new Image();
+    img.className = 'wimg';
+    img.alt = w.ko;
+    img.onload = () => { pics.set(w.en, true); el.replaceWith(img); };
+    img.onerror = () => { pics.set(w.en, false); el.replaceWith(w.emoji); };
+    img.src = `img/word/${file(w.en)}.png`;
+  });
+}
+
 function next(kind) {
+  const my = ++view;
+  quiet();
   const k = kind === 'mix' ? rand(Object.keys(KINDS)) : kind;
-  const p = makeProblem(k, level());
-  let firstTry = true;
+  const p = makeProblem(k, level(), Math.random, new Set(recent));
+  recent.push(p.word ?? null);
+  recent.splice(0, recent.length - 10);
+  let firstTry = true, armed = null;
   const st = load();
   $app().innerHTML = `
     <header class="top">
       <button class="btn ghost small" id="back" aria-label="놀이 고르기">⬅️</button>
       <span class="stars small">${stars(st.done, goal())}</span>
     </header>
-    <button class="prompt" id="again" aria-label="다시 듣기">${esc(p.prompt)}<span class="say-text">🔊 ${esc(p.say)}</span></button>
+    <button class="prompt" id="again" aria-label="다시 듣기">${p.prompt.split(' ').map(face).join(' ')}<span class="say-text">🔊 ${esc(p.say)}</span></button>
     <div class="choices">
-      ${p.choices.map((c, i) => `<button class="choice" data-i="${i}">${esc(c)}</button>`).join('')}
+      ${p.choices.map((c, i) => `<button class="choice${p.fx?.[0] === i ? ' fx-' + p.fx[1] : ''}" data-i="${i}"><span class="in">${face(c)}</span></button>`).join('')}
     </div>`;
-  say(p.say, p.lang);
-  document.getElementById('again').onclick = () => say(p.say, p.lang);
-  document.getElementById('back').onclick = () => go('play');
+  loadPics();
+  ask(p);
+  document.getElementById('again').onclick = () => ask(p);
+  document.getElementById('back').onclick = () => { view++; quiet(); go('play'); };
   $app().querySelector('.choices').onclick = e => {
     const b = e.target.closest('.choice');
     if (!b || b.disabled) return;
+    const c = p.choices[+b.dataset.i];
+    // 글자 답: 처음 누르면 읽어 주고, 같은 칸을 한 번 더 누르면 고르기
+    if (p.read && armed !== b) {
+      armed?.classList.remove('armed');
+      armed = b;
+      b.classList.add('armed');
+      const w = BYKO.get(c);
+      return speak([[w ? `ko/${file(w.en)}` : '', c]]);
+    }
+    armed?.classList.remove('armed');
+    armed = null;
+    quiet(); // "다시 해 볼까?"를 읽는 중에 눌러도 바로 멈추고 그 답을 봄
     if (+b.dataset.i !== p.answer) {
       b.classList.add('wrong');
       b.disabled = true;
       firstTry = false;
+      speak([[`say/wrong${dice(2)}`, '다시 해 볼까?']]).then(ok => { if (ok && my === view) ask(p); });
       return;
     }
     b.classList.add('right');
     $app().querySelectorAll('.choice').forEach(x => x.disabled = true);
     record(k, firstTry);
-    setTimeout(() => { if (document.getElementById('again')) next(kind); }, 1300);
+    // right1 은 딩동댕 소리, right2·3 은 칭찬 말
+    speak([[`say/right${dice(3)}`, rand(PRAISE)]]).then(() => { if (my === view) setTimeout(() => my === view && next(kind), 300); });
   };
 }
 

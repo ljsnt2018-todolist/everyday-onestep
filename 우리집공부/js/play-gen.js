@@ -1,17 +1,47 @@
 // 셋째 놀이 학습: 문제 재료와 문제 만들기. 화면·DB 없이 순수 함수라 끝없이 새 문제를 만들 수 있음
 // 단어를 늘리려면 WORDS 에 [그림, 한글, 영어, 묶음] 한 줄을 더하면 됨
+// 영어 이름은 녹음·그림 파일 이름으로도 씀 (audio/play/ko·en/<영어>.mp3, img/word/<영어>.png, 띄어쓰기는 -)
+// 같은 한글·같은 영어가 두 번 나오면 안 됨 (예: 과일 '배'와 탈것 '배'). 목록 원본: 학습 컨텐츠 제작\셋째\단어목록.md
 export const WORDS = [
   ['🍎', '사과', 'apple', '과일'], ['🍌', '바나나', 'banana', '과일'], ['🍇', '포도', 'grapes', '과일'],
   ['🍓', '딸기', 'strawberry', '과일'], ['🍉', '수박', 'watermelon', '과일'], ['🍊', '귤', 'orange', '과일'],
+  ['🍑', '복숭아', 'peach', '과일'], ['🍒', '체리', 'cherry', '과일'], ['🍍', '파인애플', 'pineapple', '과일'],
+  ['🥝', '키위', 'kiwi', '과일'],
+  ['🥕', '당근', 'carrot', '채소'], ['🌽', '옥수수', 'corn', '채소'], ['🍅', '토마토', 'tomato', '채소'],
+  ['🥔', '감자', 'potato', '채소'], ['🥒', '오이', 'cucumber', '채소'], ['🥦', '브로콜리', 'broccoli', '채소'],
+  ['🍞', '빵', 'bread', '음식'], ['🍚', '밥', 'rice', '음식'], ['🥛', '우유', 'milk', '음식'],
+  ['🥚', '달걀', 'egg', '음식'], ['🍦', '아이스크림', 'ice-cream', '음식'], ['🍪', '과자', 'cookie', '음식'],
+  ['🍰', '케이크', 'cake', '음식'], ['🍬', '사탕', 'candy', '음식'], ['🍕', '피자', 'pizza', '음식'],
   ['🐶', '강아지', 'dog', '동물'], ['🐱', '고양이', 'cat', '동물'], ['🐰', '토끼', 'rabbit', '동물'],
   ['🐻', '곰', 'bear', '동물'], ['🐷', '돼지', 'pig', '동물'], ['🐘', '코끼리', 'elephant', '동물'],
   ['🦁', '사자', 'lion', '동물'], ['🐟', '물고기', 'fish', '동물'], ['🐥', '병아리', 'chick', '동물'],
+  ['🐮', '소', 'cow', '동물'], ['🐵', '원숭이', 'monkey', '동물'], ['🐸', '개구리', 'frog', '동물'],
+  ['🐢', '거북이', 'turtle', '동물'], ['🐯', '호랑이', 'tiger', '동물'], ['🐧', '펭귄', 'penguin', '동물'],
+  ['🦋', '나비', 'butterfly', '동물'], ['🦆', '오리', 'duck', '동물'],
   ['🚗', '자동차', 'car', '탈것'], ['🚌', '버스', 'bus', '탈것'], ['✈️', '비행기', 'airplane', '탈것'],
   ['🚲', '자전거', 'bike', '탈것'], ['🚂', '기차', 'train', '탈것'], ['🚢', '배', 'ship', '탈것'],
+  ['🚑', '구급차', 'ambulance', '탈것'], ['🚒', '소방차', 'fire-truck', '탈것'], ['🚓', '경찰차', 'police-car', '탈것'],
+  ['🚁', '헬리콥터', 'helicopter', '탈것'], ['🚕', '택시', 'taxi', '탈것'],
+  ['🎩', '모자', 'hat', '옷'], ['👟', '신발', 'shoes', '옷'], ['👕', '티셔츠', 't-shirt', '옷'],
+  ['👖', '바지', 'pants', '옷'], ['👗', '원피스', 'dress', '옷'], ['🧤', '장갑', 'gloves', '옷'],
+  ['🧦', '양말', 'socks', '옷'],
   ['⚽', '공', 'ball', '물건'], ['📕', '책', 'book', '물건'], ['✏️', '연필', 'pencil', '물건'],
-  ['🎩', '모자', 'hat', '물건'], ['👟', '신발', 'shoes', '물건'], ['☂️', '우산', 'umbrella', '물건'],
+  ['☂️', '우산', 'umbrella', '물건'], ['🎒', '가방', 'bag', '물건'], ['🧸', '곰 인형', 'teddy-bear', '물건'],
+  ['🎈', '풍선', 'balloon', '물건'], ['🖍️', '크레파스', 'crayon', '물건'], ['✂️', '가위', 'scissors', '물건'],
+  ['🛏️', '침대', 'bed', '집'], ['🪑', '의자', 'chair', '집'], ['🚪', '문', 'door', '집'],
+  ['🪥', '칫솔', 'toothbrush', '집'], ['🥄', '숟가락', 'spoon', '집'], ['🥢', '젓가락', 'chopsticks', '집'],
+  ['📺', '텔레비전', 'tv', '집'], ['🕰️', '시계', 'clock', '집'], ['🧼', '비누', 'soap', '집'],
+  ['👂', '귀', 'ear', '몸'], ['👃', '코', 'nose', '몸'], ['👄', '입', 'mouth', '몸'],
+  ['✋', '손', 'hand', '몸'], ['🦶', '발', 'foot', '몸'], ['🦵', '다리', 'leg', '몸'], ['🦷', '이빨', 'tooth', '몸'],
+  ['👶', '아기', 'baby', '가족'], ['👩', '엄마', 'mom', '가족'], ['👨', '아빠', 'dad', '가족'],
+  ['👵', '할머니', 'grandma', '가족'], ['👴', '할아버지', 'grandpa', '가족'],
+  ['🔴', '빨강', 'red', '색깔'], ['🟡', '노랑', 'yellow', '색깔'], ['🔵', '파랑', 'blue', '색깔'],
+  ['🟢', '초록', 'green', '색깔'], ['🟣', '보라', 'purple', '색깔'], ['⚫', '검정', 'black', '색깔'],
+  ['⚪', '하양', 'white', '색깔'],
   ['🌞', '해', 'sun', '자연'], ['🌙', '달', 'moon', '자연'], ['⭐', '별', 'star', '자연'],
   ['🌸', '꽃', 'flower', '자연'], ['🌳', '나무', 'tree', '자연'], ['🌧️', '비', 'rain', '자연'],
+  ['☁️', '구름', 'cloud', '자연'], ['❄️', '눈', 'snow', '자연'], ['🌈', '무지개', 'rainbow', '자연'],
+  ['🌊', '바다', 'sea', '자연'], ['🍃', '나뭇잎', 'leaf', '자연'],
 ].map(([emoji, ko, en, group]) => ({ emoji, ko, en, group }));
 
 export const KINDS = {
@@ -32,18 +62,25 @@ function choices(correct, pool, n, rnd) {
   return { choices: list, answer: list.indexOf(correct) };
 }
 
-// 문제 하나: { kind, say(읽어 줄 말), lang, prompt(크게 보일 것), choices[], answer(정답 번호) }
-export function makeProblem(kind, level = 1, rnd = Math.random) {
+// 문제 하나: { kind, say(읽어 줄 말), lang, prompt(크게 보일 것), choices[], answer(정답 번호),
+//   word(정답 단어 영어, 반복 줄이기용), voice(읽을 조각 [녹음 audio/play/<경로>.mp3, 없을 때 기기 목소리로 읽을 말, 앞에 쉴 ms, 언어]),
+//   read(글자 답: 처음 누르면 읽어 주기), fx([칸 번호, small·tint·turn] 그 칸만 다르게 보이기) }
+// avoid: 최근에 정답이었던 영어 단어들 → 정답으로 안 냄
+const ROUND = new Set(['ball', 'flower', 'sun', 'snow', 'cookie']); // 뒤집어도 똑같아 보이는 것 (색깔 동그라미도)
+// 낱말을 두 번(0.7초 쉬고) 읽음: 셋째에게 녹음이 빨라서
+const twice = (w, dir, lang) => [[`${dir}/${w.en.replace(/ /g, '-')}`, dir === 'en' ? w.en : w.ko, 0, lang], [`${dir}/${w.en.replace(/ /g, '-')}`, dir === 'en' ? w.en : w.ko, 700, lang]];
+export function makeProblem(kind, level = 1, rnd = Math.random, avoid = new Set()) {
   const n = level === 1 ? 3 : 4;
-  const w = pick(WORDS, rnd);
+  const fresh = WORDS.filter(x => !avoid.has(x.en));
+  const w = pick(fresh.length ? fresh : WORDS, rnd);
   const others = WORDS.filter(x => x !== w);
 
   if (kind === 'hangul') {
-    if (level === 1) return { kind, say: `${w.ko}! ${w.ko} 어디 있지?`, lang: 'ko-KR', prompt: '🔊',
-      ...choices(w.emoji, others.map(x => x.emoji), n, rnd) };
-    if (level === 2) return { kind, say: `${w.ko}. 첫 글자는 뭘까?`, lang: 'ko-KR', prompt: w.emoji,
-      ...choices(w.ko[0], others.map(x => x.ko[0]), n, rnd) };
-    return { kind, say: '이 그림의 이름을 찾아요', lang: 'ko-KR', prompt: w.emoji,
+    if (level === 1) return { kind, say: `${w.ko}! ${w.ko} 어디 있지?`, lang: 'ko-KR', prompt: '🔊', word: w.en,
+      voice: [...twice(w, 'ko'), ['say/q-where', '어디 있지?']], ...choices(w.emoji, others.map(x => x.emoji), n, rnd) };
+    if (level === 2) return { kind, say: `${w.ko}. 첫 글자는 뭘까?`, lang: 'ko-KR', prompt: w.emoji, word: w.en, read: true,
+      voice: [...twice(w, 'ko'), ['say/q-first', '첫 글자는 뭘까?']], ...choices(w.ko[0], others.map(x => x.ko[0]), n, rnd) };
+    return { kind, say: '이 그림의 이름을 찾아요', lang: 'ko-KR', prompt: w.emoji, word: w.en, read: true, voice: [['say/q-name', '이 그림의 이름을 찾아요']],
       ...choices(w.ko, others.map(x => x.ko), n, rnd) };
   }
 
@@ -52,27 +89,40 @@ export function makeProblem(kind, level = 1, rnd = Math.random) {
     const nums = max => Array.from({ length: max }, (_, i) => String(i + 1));
     if (level === 3) {
       const a = 1 + Math.floor(rnd() * 5), b = 1 + Math.floor(rnd() * 5);
+      // 녹음 numq-(1~5) = "○는?". b 는 1~5 라 항상 있음
       return { kind, say: `${a} 더하기 ${b}는?`, lang: 'ko-KR', prompt: `${e.repeat(a)} ➕ ${e.repeat(b)}`,
+        voice: [[`say/num-${a}`, String(a)], ['say/q-plus', '더하기'], [`say/numq-${b}`, `${b}는?`]],
         ...choices(String(a + b), nums(10), n, rnd) };
     }
     const max = level === 1 ? 5 : 10;
     const c = 1 + Math.floor(rnd() * max);
-    return { kind, say: '몇 개일까?', lang: 'ko-KR', prompt: e.repeat(c), ...choices(String(c), nums(max), n, rnd) };
+    return { kind, say: '몇 개일까?', lang: 'ko-KR', prompt: e.repeat(c), voice: [['say/q-count', '몇 개일까?']], ...choices(String(c), nums(max), n, rnd) };
   }
 
   if (kind === 'english') {
-    return { kind, say: w.en, lang: 'en-US', prompt: level === 3 ? w.en : '🔊',
+    return { kind, say: w.en, lang: 'en-US', prompt: level === 3 ? w.en : '🔊', word: w.en, voice: twice(w, 'en', 'en-US'),
       ...choices(w.emoji, others.map(x => x.emoji), n, rnd) };
   }
 
-  // think: 다른 하나 찾기, 다음에 올 것 찾기(2단계부터)
-  if (level === 1 || rnd() < 0.5) {
-    const groups = [...new Set(WORDS.map(x => x.group))];
-    const g = pick(groups, rnd);
-    const same = sample(WORDS.filter(x => x.group === g), n - 1, rnd).map(x => x.emoji);
-    const odd = pick(WORDS.filter(x => x.group !== g), rnd).emoji;
-    const list = sample([...same, odd], n, rnd);
-    return { kind, say: '다른 친구 하나를 찾아요', lang: 'ko-KR', prompt: '🤔', choices: list, answer: list.indexOf(odd) };
+  // think: 다른 하나 찾기(1단계 다른 그림, 2단계 크기·색·방향, 3단계 묶음), 다음에 올 것(2단계부터)
+  const odd = { kind, say: '다른 친구 하나를 찾아요', lang: 'ko-KR', prompt: '🤔', word: w.en, voice: [['say/q-odd', '다른 친구 하나를 찾아요']] };
+  const at = Math.floor(rnd() * 4);
+  if (level === 1) {
+    const list = Array(4).fill(pick(others, rnd).emoji);
+    list[at] = w.emoji;
+    return { ...odd, choices: list, answer: at };
+  }
+  if (rnd() < 0.5) {
+    if (level === 2) {
+      let fx = pick(['small', 'tint', 'turn'], rnd);
+      if (fx === 'turn' && (ROUND.has(w.en) || w.group === '색깔')) fx = 'small';
+      return { ...odd, choices: Array(4).fill(w.emoji), answer: at, fx: [at, fx] };
+    }
+    const groups = [...new Set(WORDS.map(x => x.group))]
+      .filter(g => g !== w.group && WORDS.filter(x => x.group === g).length >= 3);
+    const same = sample(WORDS.filter(x => x.group === pick(groups, rnd)), 3, rnd).map(x => x.emoji);
+    const list = sample([...same, w.emoji], 4, rnd);
+    return { ...odd, choices: list, answer: list.indexOf(w.emoji) };
   }
   const len = level === 2 ? 2 : 3;
   const unit = sample(WORDS, len, rnd).map(x => x.emoji);
@@ -82,7 +132,8 @@ export function makeProblem(kind, level = 1, rnd = Math.random) {
   const wrong = [...unit.filter(x => x !== next), ...sample(WORDS.map(x => x.emoji).filter(x => !unit.includes(x)), n, rnd)]
     .slice(0, n - 1);
   const list = sample([next, ...wrong], n, rnd);
-  return { kind, say: '다음에 올 것은 뭘까?', lang: 'ko-KR', prompt: seq.join(' ') + ' ❓', choices: list, answer: list.indexOf(next) };
+  return { kind, say: '다음에 올 것은 뭘까?', lang: 'ko-KR', prompt: seq.join(' ') + ' ❓', choices: list, answer: list.indexOf(next),
+    voice: [['say/q-next', '다음에 올 것은 뭘까?']], word: WORDS.find(x => x.emoji === next)?.en };
 }
 
 // 읽어 주기 (브라우저·기기의 기본 음성 기능, 무료)
