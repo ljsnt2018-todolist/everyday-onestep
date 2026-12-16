@@ -46,6 +46,7 @@ export const WORDS = [
 
 export const KINDS = {
   hangul: '🔤 한글', number: '🔢 숫자', english: '🔠 영어', think: '🧩 생각',
+  tens: '🔟 십 더하기', write: '✏️ 글자 만들기', // 문제는 play-gen2.js
 };
 const COUNT_EMOJI = ['🍎', '⭐', '🐥', '🚗', '🌸', '⚽'];
 

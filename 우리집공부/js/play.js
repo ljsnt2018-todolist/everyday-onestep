@@ -1,6 +1,8 @@
 // 셋째: 놀이 학습. 하루 목표(부모가 정한 문제 수)를 채우면 승인함으로 가고, 그 뒤로도 끝없이 더 할 수 있음
 import { sb, me, $app, esc, today, route, go } from './db.js';
 import { makeProblem, KINDS, WORDS, say, hush } from './play-gen.js';
+import { makeTens, makeWrite } from './play-gen2.js';
+import { writeScreen } from './play-write.js';
 
 const key = () => `play_${me.profile.id}_${today()}`;
 const load = () => JSON.parse(localStorage.getItem(key()) || 'null') || { done: 0, right: 0, sec: 0, sent: false, by: {} };
@@ -115,16 +117,25 @@ function next(kind) {
   const my = ++view;
   quiet();
   const k = kind === 'mix' ? rand(Object.keys(KINDS)) : kind;
-  const p = makeProblem(k, level(), Math.random, new Set(recent));
+  const avoid = new Set(recent);
+  const p = k === 'tens' ? makeTens(level()) : k === 'write' ? makeWrite(level(), Math.random, avoid) : makeProblem(k, level(), Math.random, avoid);
   recent.push(p.word ?? null);
   recent.splice(0, recent.length - 10);
   let firstTry = true, armed = null;
   const st = load();
-  $app().innerHTML = `
+  const head = `
     <header class="top">
       <button class="btn ghost small" id="back" aria-label="놀이 고르기">⬅️</button>
       <span class="stars small">${stars(st.done, goal())}</span>
-    </header>
+    </header>`;
+  // 맞힘: 별 기록, 칭찬(right1 은 딩동댕 소리, right2·3 은 칭찬 말) 뒤 다음 문제
+  const win = ft => {
+    if (my !== view) return;
+    record(k, ft);
+    speak([[`say/right${dice(3)}`, rand(PRAISE)]]).then(() => { if (my === view) setTimeout(() => my === view && next(kind), 300); });
+  };
+  if (p.kind === 'write') writeScreen(p, { head, face, speak, win });
+  else $app().innerHTML = `${head}
     <button class="prompt" id="again" aria-label="다시 듣기">${p.prompt.split(' ').map(face).join(' ')}<span class="say-text">🔊 ${esc(p.say)}</span></button>
     <div class="choices">
       ${p.choices.map((c, i) => `<button class="choice${p.fx?.[0] === i ? ' fx-' + p.fx[1] : ''}" data-i="${i}"><span class="in">${face(c)}</span></button>`).join('')}
@@ -133,6 +144,7 @@ function next(kind) {
   ask(p);
   document.getElementById('again').onclick = () => ask(p);
   document.getElementById('back').onclick = () => { view++; quiet(); go('play'); };
+  if (p.kind === 'write') return;
   $app().querySelector('.choices').onclick = e => {
     const b = e.target.closest('.choice');
     if (!b || b.disabled) return;
@@ -157,9 +169,7 @@ function next(kind) {
     }
     b.classList.add('right');
     $app().querySelectorAll('.choice').forEach(x => x.disabled = true);
-    record(k, firstTry);
-    // right1 은 딩동댕 소리, right2·3 은 칭찬 말
-    speak([[`say/right${dice(3)}`, rand(PRAISE)]]).then(() => { if (my === view) setTimeout(() => my === view && next(kind), 300); });
+    win(firstTry);
   };
 }
 

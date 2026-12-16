@@ -134,3 +134,10 @@ body[data-level="KINDER"] .avatar { font-size: 40px; }
 .kid-today summary { cursor: pointer; list-style: none; }
 .kid-today summary::-webkit-details-marker { display: none; }
 .kid-today[open] summary { margin-bottom: 8px; }
+/* 글자 만들기: 단어 글자 칸 */
+.wslots { display: flex; justify-content: center; gap: 10px; margin: 6px 0 12px; }
+.wslot { width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; font-size: 64px; font-weight: 700;
+  background: #fff; border: 3px dashed #CBD5E1; border-radius: 18px; color: #111827; }
+.wslot.given { border-style: solid; color: #6B7280; }
+.wslot.on { border-color: #6366F1; box-shadow: 0 0 0 4px #C7D2FE; }
+.wslots.done .wslot { border: 3px solid #22C55E; background: #DCFCE7; color: #111827; }
