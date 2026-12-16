@@ -12,6 +12,7 @@ import './book.js';
 import './voice.js';
 import './money.js';
 import './money-parent.js';
+import './jp.js';
 
 route('home', () => {
   if (!me.profile) return showLogin();

@@ -18,6 +18,7 @@ route('today', async () => {
   const fam = await sb.from('families').select('carryover_limit').eq('id', p.family_id).single().then(check);
   const kinder = p.level_type === 'KINDER';
   if (kinder) await sb.rpc('ensure_play_task'); // 매일 오늘의 놀이 학습 만들기 (SQL 이 없으면 그냥 넘어감)
+  if (p.jp_enabled) await sb.rpc('ensure_jp_task'); // 일본어 켠 아이: 오늘의 일본어 할 일
 
   const tasks = await sb.from('study_tasks')
     .select('*, workbooks(has_lecture,site_url), subjects(name,color_hex)')
@@ -43,6 +44,7 @@ route('today', async () => {
       <div class="bar"><i style="width:${pct}%"></i></div>
     </div>
     ${p.money_enabled ? '<button class="btn ghost big" id="money" data-img="money"><i class="ico">💰</i> 내 용돈</button>' : ''}
+    ${p.jp_enabled ? '<button class="btn ghost big" id="jp" data-img="jp"><i class="ico">🇯🇵</i> 일본어</button>' : ''}
     ${todays.length && doneCnt === todays.length
       ? '<div class="card center" data-img="party"><i class="ico" style="font-size:48px">🎉</i><div><b>오늘 할 일 끝! 최고예요</b></div></div>' : ''}
     ${kinder ? `<div class="grid2">
@@ -61,6 +63,7 @@ route('today', async () => {
 
   document.getElementById('out').onclick = logout;
   document.getElementById('money')?.addEventListener('click', () => go('money'));
+  document.getElementById('jp')?.addEventListener('click', () => go('jp'));
   if (kinder) {
     document.getElementById('play').onclick = () => go('play');
     document.getElementById('color').onclick = () => go('color');
@@ -68,7 +71,7 @@ route('today', async () => {
   }
   $app().querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
     const t = tasks.find(x => x.id === b.dataset.start);
-    go(t.task_type === 'KINDER_PLAY' ? 'play' : 'timer', t);
+    go(t.task_type === 'KINDER_PLAY' ? 'play' : t.task_type === 'JAPANESE' ? 'jp' : 'timer', t);
   });
 });
 

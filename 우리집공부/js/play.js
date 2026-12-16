@@ -1,6 +1,7 @@
 // 셋째: 놀이 학습. 하루 목표(부모가 정한 문제 수)를 채우면 승인함으로 가고, 그 뒤로도 끝없이 더 할 수 있음
 import { sb, me, $app, esc, today, route, go } from './db.js';
-import { makeProblem, KINDS, WORDS, say, hush } from './play-gen.js';
+import { makeProblem, KINDS, WORDS } from './play-gen.js';
+import { speak, quiet } from './sound.js';
 import { makeTens, makeWrite } from './play-gen2.js';
 import { writeScreen } from './play-write.js';
 
@@ -47,50 +48,7 @@ const file = en => en.replace(/ /g, '-');
 const pics = new Map(); // 영어단어 → true(그림 있음) / false(없음). 한 번 알면 다시 안 기다림
 const PRAISE = ['잘했어요!', '맞았어요!', '최고예요!'];
 const recent = []; // 최근 10문제의 정답 단어 (반복 줄이기)
-let view = 0, snd = null, talk = 0; // view: 문제가 바뀜, talk: 읽던 소리를 멈춤
-
-function quiet() { talk++; snd?.pause(); snd = null; hush(); }
-
-// 조각 하나: 녹음을 틀고, 없거나 못 틀면 기기 목소리. 끝 알림이 안 오는 기기 대비로 시간 상한
-function one(a, text, lang) {
-  return new Promise(done => {
-    let over = false, fell = false, t = setTimeout(() => end(), a ? 8000 : 4000);
-    const end = () => { if (!over) { over = true; clearTimeout(t); done(); } };
-    const tts = () => {
-      if (fell || over) return;
-      fell = true; snd = null;
-      clearTimeout(t); t = setTimeout(end, 4000);
-      say(text, lang, end);
-    };
-    if (!a) return tts();
-    snd = a;
-    a.onended = end;
-    a.onerror = tts;
-    a.play().catch(tts);
-  });
-}
-
-// 조각들을 차례로 이어 읽기 [경로, 기기 목소리 말, 앞에 쉴 ms, 언어]. 미리 다 받아 두어 사이가 덜 끊김
-// 끝까지 읽으면 true, 중간에 멈추면(다른 걸 누름) false
-function speak(parts) {
-  quiet();
-  const t = talk;
-  const auds = parts.map(([path]) => {
-    if (!path) return null;
-    const a = new Audio(`audio/play/${path}.mp3`);
-    a.preload = 'auto';
-    return a;
-  });
-  return new Promise(done => {
-    const step = i => {
-      if (t !== talk) return done(false);
-      if (i >= parts.length) return done(true);
-      const [, text, gap = 0, lang = 'ko-KR'] = parts[i];
-      setTimeout(() => { if (t !== talk) return done(false); one(auds[i], text, lang).then(() => step(i + 1)); }, gap);
-    };
-    step(0);
-  });
-}
+let view = 0; // 문제가 바뀌면 늘어남
 
 const ask = p => speak(p.voice || [['', p.say, 0, p.lang]]);
 const dice = n => 1 + Math.floor(Math.random() * n);

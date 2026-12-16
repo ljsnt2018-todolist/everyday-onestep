@@ -141,3 +141,20 @@ body[data-level="KINDER"] .avatar { font-size: 40px; }
 .wslot.given { border-style: solid; color: #6B7280; }
 .wslot.on { border-color: #6366F1; box-shadow: 0 0 0 4px #C7D2FE; }
 .wslots.done .wslot { border: 3px solid #22C55E; background: #DCFCE7; color: #111827; }
+/* 일본어 회화 놀이 (jp.js) */
+.jface { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; flex: none; font-size: 44px; border-radius: 50%; overflow: hidden; background: #F3F4F6; }
+.jface img { width: 100%; height: 100%; object-fit: cover; }
+.jface.big { width: min(70vw, 320px); height: min(70vw, 320px); font-size: 160px; }
+.jline { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; border: 2px solid transparent; cursor: pointer; font: inherit; }
+.jline.me { background: #EEF2FF; flex-direction: row-reverse; text-align: right; }
+.jline.on { border-color: #6366F1; box-shadow: 0 0 0 3px #C7D2FE; }
+.jtxt { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.jjp { font-size: 22px; } .jhira { color: #6B7280; } .jko { color: #4338CA; font-weight: 700; }
+.jhint { color: #B45309; font-size: 14px; }
+.jbig { display: block; margin: 10px auto; border: 0; background: none; cursor: pointer; }
+.jbig.on .jface { box-shadow: 0 0 0 6px #F9A8D4; }
+.jrec { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
+.jrec .btn { font-size: 20px; }
+.jopts { display: grid; gap: 10px; margin: 10px 0; }
+.jopt { font-size: 22px; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.jkana b { font-size: 56px; display: block; } .jkana { display: flex; flex-direction: column; border: 0; cursor: pointer; font: inherit; }

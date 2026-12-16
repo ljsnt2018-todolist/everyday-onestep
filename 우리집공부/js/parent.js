@@ -59,6 +59,12 @@ route('parent', async () => {
         <button class="btn ghost small" data-pv="${k.id}" aria-label="미리보기">👀</button></div>`).join('')}
       <p class="muted small">👀 를 누르면 그 아이 화면을 여기서 볼 수 있어요. 아이 기기에서는 앱을 다시 열면 바뀌어요.</p>
     </div>
+    <div class="card">
+      <b>🇯🇵 일본어 회화 놀이</b>
+      ${kids.map(k => `<label class="row"><span>${esc(k.avatar)} ${esc(k.nickname)}</span>
+        <input type="checkbox" data-jp="${k.id}" ${k.jp_enabled ? 'checked' : ''}></label>`).join('')}
+      <p class="muted small">켜면 아이 홈에 🇯🇵 버튼과 "오늘의 일본어" 할 일이 생겨요. 다 하면 승인함으로 와요. 따라 말하기 녹음은 아이 기기 안에만 있고 어디에도 올라가지 않아요.</p>
+    </div>
     ${kids.filter(k => k.level_type === 'KINDER').map(k => `
       <div class="card">
         <b>${esc(k.avatar)} ${esc(k.nickname)} 놀이 학습</b>
@@ -95,6 +101,10 @@ route('parent', async () => {
   };
   $app().querySelectorAll('[data-pd]').forEach(el => el.onchange = () =>
     setPlay(el.dataset.pd, 'play_daily', Math.min(50, Math.max(1, parseInt(el.value) || 10))));
+  $app().querySelectorAll('[data-jp]').forEach(el => el.onchange = async () => {
+    await sb.from('profiles').update({ jp_enabled: el.checked }).eq('id', el.dataset.jp).then(check);
+    toast(el.checked ? '일본어를 켰어요. 아이 기기에서 앱을 다시 열면 보여요' : '일본어를 껐어요');
+  });
   $app().querySelectorAll('[data-voice]').forEach(b => b.onclick = () => { stopListen(); go('voice'); });
   $app().querySelectorAll('[data-pl]').forEach(el => el.onchange = () =>
     setPlay(el.dataset.pl, 'play_level', +el.value));
