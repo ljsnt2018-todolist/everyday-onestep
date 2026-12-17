@@ -169,13 +169,15 @@ let seq = 0;
 export function hush() { seq++; window.speechSynthesis?.cancel(); }
 
 // onEnd: 다 읽으면 부름 (동화책 문장 넘기기용)
-export function say(text, lang = 'ko-KR', onEnd) {
+// rate: 천천히 읽기 배수 (일본어 🐢 = 0.7)
+export function say(text, lang = 'ko-KR', onEnd, rate = 1) {
   const s = window.speechSynthesis;
   if (!s) return;
   const id = ++seq;
   if (!voices.length) loadVoices(); // 기기에 따라 목소리 목록이 늦게 채워짐
   const how = localStorage.getItem('tts_' + lang.slice(0, 2));
   const u = utter(text, lang, how);
+  u.rate *= rate;
   u.onend = () => { if (id === seq && onEnd) onEnd(); };
   if (s.speaking || s.pending) {
     s.cancel();

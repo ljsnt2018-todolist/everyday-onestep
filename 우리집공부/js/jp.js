@@ -1,5 +1,6 @@
 // 아이: 🇯🇵 일본어 회화 놀이. 회 고르기 → 대화 듣기 → 따라 말하기(마이크, 기기 안에만) → 대답 고르기 → 히라가나 → 완료
-// 셋째: 글자 없이 큰 포포 그림 + 듣기 + 따라 하기. 대본은 jp-data.js
+// 회 처음과 끝에 "오늘의 표현" 카드. 모든 칸은 일본어 + 한글 발음 + 뜻 세 줄. 🐢 = 같은 녹음을 0.7배로
+// 셋째: 큰 포포 그림 + 세 줄(옆의 부모가 읽어 줌) + 듣기 + 따라 하기. 대본은 jp-data.js
 import { sb, me, $app, esc, today, toast, route, go } from './db.js';
 import { EPS, WHO, WORLD, spoken } from './jp-data.js';
 import { speak, quiet } from './sound.js';
@@ -8,6 +9,7 @@ const kidKey = p => p.level_type === 'KINDER' ? 'c' : p.grade >= 6 ? 'a' : 'b'; 
 const doneKey = n => `jp_${me.profile.id}_${n}`; // 다 한 회 (기기 저장)
 const JA = 'ja-JP', BASE = 'audio/jp/';
 const W = ms => new Promise(r => setTimeout(r, ms));
+const SLOW = 0.7;
 let view = 0;
 
 // 캐릭터 그림: img/jp/<이름>.jpg, 받는 동안 빈칸, 없으면 이모지
@@ -48,8 +50,16 @@ route('jpep', n => {
   const ep = EPS.find(e => e.n === n), k = kidKey(me.profile), d = ep[k], t0 = Date.now();
   const lines = k === 'c' ? [d.line] : d.lines;
   const path = i => `${n}-${k}-${i}`;
-  const say1 = i => speak([[path(i + 1), spoken(lines[i][1]), 0, JA]], BASE);
-  const steps = k === 'c' ? ['repeat', 'done'] : ['listen', 'repeat', 'answer', 'kana', 'done'];
+  const say1 = (i, rate = 1) => speak([[path(i + 1), spoken(lines[i][1]), 0, JA]], BASE, rate);
+  // 오늘의 표현: d.key = [일본어, 히라가나, 한글 발음, 뜻], 녹음 <회>-<아이>-key.mp3. 없으면 첫 줄로 (임시)
+  const K = d.key ? { l: [lines[0][0], ...d.key], path: `${n}-${k}-key` } : { l: lines[0], path: path(1) };
+  const sayKey = (rate = 1) => speak([[K.path, spoken(K.l[1]), 0, JA]], BASE, rate);
+  const three = (jp, hira, ko, mean) => `<b class="jjp">${esc(named(jp))}</b>
+        ${k === 'a' && hira && hira !== jp ? `<span class="jhira">${esc(named(hira))}</span>` : ''}
+        <span class="jko">${esc(named(ko))}</span><span class="jmean">${esc(named(mean))}</span>`;
+  const keyCard = title => `<div class="card center jkey"><div class="muted">${title}</div>${three(...K.l.slice(1))}
+      <div class="jrec"><button class="btn ghost" id="ksay">🔊 듣기</button><button class="btn ghost" id="kslow">🐢 천천히</button></div></div>`;
+  const steps = k === 'c' ? ['repeat', 'done'] : ['key', 'listen', 'repeat', 'answer', 'kana', 'done'];
   const mine = lines.map((l, i) => i).filter(i => k === 'c' || lines[i][0] === 'me'); // 따라 말할 줄
   let s = 0, r = 0, drawn = 0; // 지금 단계, 따라 말하기 몇 번째 줄, 화면을 다시 그린 횟수(읽기 예약 취소용)
   let rec = null, myUrl = null; // 마이크 녹음 (기기 메모리에만, 화면을 떠나면 지움)
@@ -63,9 +73,7 @@ route('jpep', n => {
   const lineCard = (l, i, opt = {}) => `
     <button class="card jline${l[0] === 'me' ? ' me' : ''}" data-l="${i}">
       ${face(l[0])}<span class="jtxt">
-        <b class="jjp">${esc(named(l[1]))}</b>
-        ${k === 'a' && l[2] && l[2] !== l[1] ? `<span class="jhira">${esc(named(l[2]))}</span>` : ''}
-        <span class="jko">${esc(named(l[3]))}</span><span class="muted small">${esc(named(l[4]))}</span>
+        ${three(l[1], l[2], l[3], l[4])}
         ${l[1].includes('○○') && !opt.noHint ? '<span class="jhint">✋ 여기는 내 이름을 넣어 말해요</span>' : ''}
       </span></button>`;
 
@@ -74,16 +82,18 @@ route('jpep', n => {
     drawn++;
     const st = steps[s];
     let body = '';
+    if (st === 'key') body = keyCard('오늘의 표현') + '<p class="muted center">이 말을 오늘 배워요. 🔊 로 듣고 🐢 로 천천히 들어 봐요</p>';
     if (st === 'listen') body = `<p class="muted">${esc(d.scene)} — 줄을 누르면 읽어 줘요</p>
       ${d.tip ? `<p class="card small">💡 ${esc(d.tip)}</p>` : ''}
       ${lines.map((l, i) => lineCard(l, i)).join('')}
       <button class="btn ghost big" id="all">▶️ 처음부터 모두 듣기</button>`;
     if (st === 'repeat') {
       const i = mine[r], l = lines[i];
-      body = k === 'c' ? `<button class="jbig" data-l="${i}">${face(l[0], true)}</button>`
+      body = k === 'c' ? `<button class="jbig" data-l="${i}">${face(l[0], true)}</button><div class="card center jkey">${three(l[1], l[2], l[3], l[4])}</div>`
         : `<p class="muted">따라 말하기 ${r + 1} / ${mine.length} — 듣고, 녹음하고, 번갈아 들어 봐요</p>${lineCard(l, i)}`;
       body += `<div class="jrec">
         <button class="btn ghost" id="orig" aria-label="원래 소리">🔊${k === 'c' ? '' : ' 듣기'}</button>
+        <button class="btn ghost" id="slow" aria-label="천천히">🐢${k === 'c' ? '' : ' 천천히'}</button>
         <button class="btn" id="mic" aria-label="녹음">${rec?.state === 'recording' ? '⏹' : '🎤'}${k === 'c' ? '' : rec?.state === 'recording' ? ' 그만' : ' 녹음'}</button>
         <button class="btn ghost" id="mine" aria-label="내 목소리" ${myUrl ? '' : 'disabled'}>🙂${k === 'c' ? '' : ' 내 목소리'}</button>
         <button class="btn ghost" id="both" aria-label="번갈아 듣기" ${myUrl ? '' : 'disabled'}>🔁${k === 'c' ? '' : ' 번갈아'}</button>
@@ -91,13 +101,14 @@ route('jpep', n => {
     }
     if (st === 'answer') body = `<p class="muted">${esc(d.q[2] || '알맞은 대답은? (한 번 누르면 듣기, 한 번 더 누르면 고르기)')}</p>
       ${lineCard(lines[d.q[0] - 1], d.q[0] - 1, { noHint: true })}
-      <div class="jopts">${order.map(o => `<button class="choice jopt" data-o="${o}"><b>${esc(named(d.q[1][o][0]))}</b>
-        <span class="muted small">${esc(named(d.q[1][o][1]))} · ${esc(named(d.q[1][o][2]))}</span></button>`).join('')}</div>`;
+      <div class="jopts">${order.map(o => `<button class="choice jopt" data-o="${o}">${three(d.q[1][o][0], '', d.q[1][o][1], d.q[1][o][2])}</button>`).join('')}</div>
+      <button class="btn ghost" id="qslow">🐢 천천히 다시 듣기</button>`;
     if (st === 'kana') body = `<p class="muted">히라가나 — 누르면 읽어 줘요</p><div class="grid2">
-      ${d.w.map((w, i) => `<button class="card center jkana" data-w="${i}"><b>${esc(w[0])}</b><span>${esc(w[1])}</span>
-        <span class="muted small">${esc(w[2])}</span></button>`).join('')}</div>`;
+      ${d.w.map((w, i) => `<button class="card center jkana" data-w="${i}">${three(w[0], '', w[1], w[2])}</button>`).join('')}</div>
+      <button class="btn ghost" id="wslow">🐢 천천히 모두 듣기</button>`;
     if (st === 'done') body = `<div class="card center" data-img="party"><i class="ico" style="font-size:56px">🎉</i>
       <div><b>${k === 'c' ? '' : '오늘 일본어 끝! '}おつかれさま!</b></div></div>
+      ${keyCard('오늘 배운 표현')}
       <button class="btn big" id="list">${k === 'c' ? '🇯🇵' : '다른 회 고르기'}</button>`;
     $app().innerHTML = head() + body + (st === 'done' ? '' : `<button class="btn big" id="next">${k === 'c' ? '▶️' : '다음 ▶️'}</button>`);
     loadFaces();
@@ -105,6 +116,12 @@ route('jpep', n => {
     document.getElementById('next')?.addEventListener('click', onNext);
     document.getElementById('list')?.addEventListener('click', () => go('jp'));
     $app().querySelectorAll('[data-l]').forEach(b => b.onclick = () => mark(+b.dataset.l, say1(+b.dataset.l)));
+    document.getElementById('ksay')?.addEventListener('click', () => sayKey());
+    document.getElementById('kslow')?.addEventListener('click', () => sayKey(SLOW));
+    document.getElementById('qslow')?.addEventListener('click', () => mark(d.q[0] - 1, say1(d.q[0] - 1, SLOW)));
+    document.getElementById('wslow')?.addEventListener('click', () =>
+      speak(d.w.map((w, i) => [`${n}-${k}-w${i + 1}`, w[0], i ? 600 : 0, JA]), BASE, SLOW));
+    if (st === 'key') sayKey();
     if (st === 'listen') document.getElementById('all').onclick = playAll;
     if (st === 'repeat') bindRec(mine[r]);
     if (st === 'answer') bindAnswer();
@@ -134,6 +151,7 @@ route('jpep', n => {
 
   const bindRec = i => {
     document.getElementById('orig').onclick = () => say1(i);
+    document.getElementById('slow').onclick = () => say1(i, SLOW);
     document.getElementById('mine').onclick = playMine;
     document.getElementById('both').onclick = async () => { if (await say1(i) && alive()) { await W(400); playMine(); } };
     document.getElementById('mic').onclick = async () => {

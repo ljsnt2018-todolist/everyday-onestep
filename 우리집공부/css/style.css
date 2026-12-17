@@ -149,7 +149,10 @@ body[data-level="KINDER"] .avatar { font-size: 40px; }
 .jline.me { background: #EEF2FF; flex-direction: row-reverse; text-align: right; }
 .jline.on { border-color: #6366F1; box-shadow: 0 0 0 3px #C7D2FE; }
 .jtxt { display: flex; flex-direction: column; gap: 2px; flex: 1; }
-.jjp { font-size: 22px; } .jhira { color: #6B7280; } .jko { color: #4338CA; font-weight: 700; }
+.jjp { font-size: 24px; } .jhira { color: #6B7280; } .jko { color: #4338CA; font-weight: 700; font-size: 19px; } .jmean { color: #374151; font-size: 17px; }
+/* 오늘의 표현 카드·셋째 그림 아래 글자 */
+.jkey { display: flex; flex-direction: column; gap: 4px; }
+.jkey .jjp { font-size: 40px; } .jkey .jko { font-size: 24px; } .jkey .jmean { font-size: 20px; }
 .jhint { color: #B45309; font-size: 14px; }
 .jbig { display: block; margin: 10px auto; border: 0; background: none; cursor: pointer; }
 .jbig.on .jface { box-shadow: 0 0 0 6px #F9A8D4; }
@@ -157,4 +160,5 @@ body[data-level="KINDER"] .avatar { font-size: 40px; }
 .jrec .btn { font-size: 20px; }
 .jopts { display: grid; gap: 10px; margin: 10px 0; }
 .jopt { font-size: 22px; display: flex; flex-direction: column; gap: 4px; align-items: center; }
-.jkana b { font-size: 56px; display: block; } .jkana { display: flex; flex-direction: column; border: 0; cursor: pointer; font: inherit; }
+.jopt .jjp { font-size: 26px; }
+.jkana .jjp { font-size: 56px; display: block; } .jkana { display: flex; flex-direction: column; border: 0; cursor: pointer; font: inherit; }
