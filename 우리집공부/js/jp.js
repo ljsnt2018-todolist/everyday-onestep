@@ -1,6 +1,6 @@
 // 아이: 🇯🇵 일본어 회화 놀이. 회 고르기 → 대화 듣기 → 따라 말하기(마이크, 기기 안에만) → 대답 고르기 → 히라가나 → 완료
 // 회 처음과 끝에 "오늘의 표현" 카드. 모든 칸은 일본어 + 한글 발음 + 뜻 세 줄. 🐢 = 같은 녹음을 0.7배로
-// 셋째: 큰 포포 그림 + 세 줄(옆의 부모가 읽어 줌) + 듣기 + 따라 하기. 대본은 jp-data.js
+// 셋째: 큰 포포 그림(회 데이터 c.img 가 있으면 img/jp/<img>.jpg) + 세 줄(옆의 부모가 읽어 줌) + 듣기 + 따라 하기. 대본은 jp-data.js
 import { sb, me, $app, esc, today, toast, route, go } from './db.js';
 import { EPS, WHO, WORLD, spoken } from './jp-data.js';
 import { speak, quiet } from './sound.js';
@@ -12,11 +12,11 @@ const W = ms => new Promise(r => setTimeout(r, ms));
 const SLOW = 0.7;
 let view = 0;
 
-// 캐릭터 그림: img/jp/<이름>.jpg, 받는 동안 빈칸, 없으면 이모지
-function face(who, big) {
+// 캐릭터 그림: img/jp/<이름>.jpg (file 을 주면 그 파일), 받는 동안 빈칸, 없으면 이모지
+function face(who, big, file) {
   const emoji = who === 'me' ? me.profile.avatar : WHO[who][1];
   return who === 'me' ? `<span class="jface${big ? ' big' : ''}">${esc(emoji)}</span>`
-    : `<span class="jface${big ? ' big' : ''}" data-pic="${who}" data-e="${esc(emoji)}"></span>`;
+    : `<span class="jface${big ? ' big' : ''}" data-pic="${esc(file || who)}" data-e="${esc(emoji)}"></span>`;
 }
 function loadFaces() {
   $app().querySelectorAll('[data-pic]').forEach(el => {
@@ -86,10 +86,11 @@ route('jpep', n => {
     if (st === 'listen') body = `<p class="muted">${esc(d.scene)} — 줄을 누르면 읽어 줘요</p>
       ${d.tip ? `<p class="card small">💡 ${esc(d.tip)}</p>` : ''}
       ${lines.map((l, i) => lineCard(l, i)).join('')}
-      <button class="btn ghost big" id="all">▶️ 처음부터 모두 듣기</button>`;
+      <div class="jrec"><button class="btn ghost" id="all">▶️ 처음부터 모두 듣기</button>
+        <button class="btn ghost" id="allslow">🐢 천천히 모두 듣기</button></div>`;
     if (st === 'repeat') {
       const i = mine[r], l = lines[i];
-      body = k === 'c' ? `<button class="jbig" data-l="${i}">${face(l[0], true)}</button><div class="card center jkey">${three(l[1], l[2], l[3], l[4])}</div>`
+      body = k === 'c' ? `<button class="jbig" data-l="${i}">${face(l[0], true, d.img)}</button><div class="card center jkey">${three(l[1], l[2], l[3], l[4])}</div>`
         : `<p class="muted">따라 말하기 ${r + 1} / ${mine.length} — 듣고, 녹음하고, 번갈아 들어 봐요</p>${lineCard(l, i)}`;
       body += `<div class="jrec">
         <button class="btn ghost" id="orig" aria-label="원래 소리">🔊${k === 'c' ? '' : ' 듣기'}</button>
@@ -104,7 +105,7 @@ route('jpep', n => {
       <div class="jopts">${order.map(o => `<button class="choice jopt" data-o="${o}">${three(d.q[1][o][0], '', d.q[1][o][1], d.q[1][o][2])}</button>`).join('')}</div>
       <button class="btn ghost" id="qslow">🐢 천천히 다시 듣기</button>`;
     if (st === 'kana') body = `<p class="muted">히라가나 — 누르면 읽어 줘요</p><div class="grid2">
-      ${d.w.map((w, i) => `<button class="card center jkana" data-w="${i}">${three(w[0], '', w[1], w[2])}</button>`).join('')}</div>
+      ${(d.w || []).map((w, i) => `<button class="card center jkana" data-w="${i}">${three(w[0], '', w[1], w[2])}</button>`).join('')}</div>
       <button class="btn ghost" id="wslow">🐢 천천히 모두 듣기</button>`;
     if (st === 'done') body = `<div class="card center" data-img="party"><i class="ico" style="font-size:56px">🎉</i>
       <div><b>${k === 'c' ? '' : '오늘 일본어 끝! '}おつかれさま!</b></div></div>
@@ -120,9 +121,12 @@ route('jpep', n => {
     document.getElementById('kslow')?.addEventListener('click', () => sayKey(SLOW));
     document.getElementById('qslow')?.addEventListener('click', () => mark(d.q[0] - 1, say1(d.q[0] - 1, SLOW)));
     document.getElementById('wslow')?.addEventListener('click', () =>
-      speak(d.w.map((w, i) => [`${n}-${k}-w${i + 1}`, w[0], i ? 600 : 0, JA]), BASE, SLOW));
+      speak((d.w || []).map((w, i) => [`${n}-${k}-w${i + 1}`, w[0], i ? 600 : 0, JA]), BASE, SLOW));
     if (st === 'key') sayKey();
-    if (st === 'listen') document.getElementById('all').onclick = playAll;
+    if (st === 'listen') {
+      document.getElementById('all').onclick = () => playAll();
+      document.getElementById('allslow').onclick = () => playAll(SLOW);
+    }
     if (st === 'repeat') bindRec(mine[r]);
     if (st === 'answer') bindAnswer();
     $app().querySelectorAll('[data-w]').forEach(b => b.onclick = () =>
@@ -134,10 +138,10 @@ route('jpep', n => {
     $app().querySelectorAll('[data-l]').forEach(b => b.classList.toggle('on', +b.dataset.l === i));
     return p.then(ok => { if (alive()) $app().querySelector(`[data-l="${i}"]`)?.classList.remove('on'); return ok; });
   };
-  const playAll = async () => {
+  const playAll = async (rate = 1) => {
     const d0 = drawn; // 다음 단계로 가면 멈춤
     for (let i = 0; i < lines.length; i++) {
-      if (drawn !== d0 || !await mark(i, say1(i)) || drawn !== d0) return;
+      if (drawn !== d0 || !await mark(i, say1(i, rate)) || drawn !== d0) return;
       await W(lines[i + 1]?.[0] !== lines[i][0] ? 800 : 500); // 말하는 사람이 바뀌면 조금 더 쉬기
     }
   };
