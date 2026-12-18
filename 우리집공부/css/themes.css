@@ -1,6 +1,9 @@
 /* 아이별 테마 (body[data-theme]). 모두 직접 그린 원래 디자인이고, 실제 캐릭터·로고는 쓰지 않음
    block = 블록 세상(마인크래프트풍), racing = 레이싱(레츠앤고풍), ping = 하트 요정(티니핑풍) */
 
+/* 테마 글꼴(Jua·Black Han Sans 등)은 보통 두께 하나뿐이라, 브라우저가 가짜 굵게·기울임을 만들면 획 많은 글자 속이 메워짐 */
+body[data-theme] { font-synthesis: none; }
+
 /* ───────── 블록 세상 ───────── */
 body[data-theme="block"] {
   font-family: Galmuri11, "Malgun Gothic", sans-serif; color: #F5F5F5;
@@ -133,11 +136,11 @@ body[data-theme="ping"]::after { background-image: url("../img/theme/ping/mascot
 
 /* 블록 세상: 가족이 넣은 풍경은 또렷하게 */
 body[data-theme="block"]::before { opacity: 1; }
-[data-theme="block"] h2 { text-shadow: 2px 2px 0 #2B2B2B, 0 0 6px #000; }
+[data-theme="block"] h2 { text-shadow: 2px 2px 0 #2B2B2B; }
 
 /* 레이싱: 가족이 넣은 경기장 그림은 또렷하게 */
 body[data-theme="racing"]::before { opacity: .9; }
-[data-theme="racing"] h2 { text-shadow: 2px 2px 0 #111, 0 0 6px #000; }
+[data-theme="racing"] h2 { text-shadow: 2px 2px 0 #111; }
 
 /* 하트 요정: 가족이 넣은 성 그림은 또렷하게 */
 body[data-theme="ping"]::before { opacity: .9; }

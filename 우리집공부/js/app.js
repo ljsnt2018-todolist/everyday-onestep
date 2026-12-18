@@ -40,7 +40,7 @@ function showLogin() {
 
 // 아이별 테마 (css/themes.css). 부모가 정하지 않았으면 나이로 기본값
 const THEME_FONT = {
-  block: 'https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css',
+  block: 'https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css',
   racing: 'https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap',
   ping: 'https://fonts.googleapis.com/css2?family=Jua&display=swap',
 };
