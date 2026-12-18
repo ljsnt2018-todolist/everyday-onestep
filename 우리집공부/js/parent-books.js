@@ -2,6 +2,7 @@
 // 다시 짤 때 PENDING·REJECTED 만 바꿈 (끝낸 기록·별은 그대로). 계산은 plan.js planSchedule
 import { sb, me, esc, check, toast, today } from './db.js';
 import { planSchedule } from './plan.js';
+import { who } from './face.js';
 import { dayPicker, pickedDays, restSet } from './workbook.js';
 
 const UNIT = { LECTURE: '강', DAY: '일차', UNIT: '단원', PAGE: '쪽' };
@@ -30,11 +31,12 @@ export async function drawBooks(el, ctx) {
     .eq('family_id', fid).eq('is_done', false).order('created_at', { ascending: false }).then(check);
   const left = await sb.from('study_tasks').select(`workbook_id,unit_no,due_date${ok ? ',page_from' : ''}`)
     .eq('family_id', fid).not('workbook_id', 'is', null).in('status', ['PENDING', 'REJECTED']).order('due_date').then(check);
-  el.innerHTML = (ok ? '' : SQL_NOTE) + (wbs.length ? wbs.map(w => {
+  const list = ctx.who ? wbs.filter(w => w.child_id === ctx.who) : wbs; // 일정 탭에서 고른 아이만
+  el.innerHTML = (ok ? '' : SQL_NOTE) + (list.length ? list.map(w => {
     const mine = left.filter(t => t.workbook_id === w.id).sort((x, y) => x.due_date.localeCompare(y.due_date) || x.unit_no - y.unit_no), now = mine[0];
     const pos = now ? (now.page_from ? `p.${now.page_from}` : `${now.unit_no}${UNIT[w.unit_label_type] || '회차'}`) : '다 했어요 🎉';
     return `<div class="card task wb" data-wb="${w.id}" style="border-left-color:${esc(w.subjects?.color_hex || '#999')}">
-      <div class="row"><span class="muted small">${esc(kid[w.child_id]?.avatar)} ${esc(kid[w.child_id]?.nickname)} · ${esc(w.subjects?.name || '')}${w.has_lecture ? ' · 🎬' : ''}</span>
+      <div class="row"><span class="muted small">${who(kid[w.child_id], ctx.kids)} · ${esc(w.subjects?.name || '')}${w.has_lecture ? ' · 🎬' : ''}</span>
         <button class="link" data-del="${w.id}">지우기</button></div>
       <b>${esc(w.title)}</b>
       <div class="small">지금 ${pos} · 남은 ${mine.length}개${mine.length ? ` · 끝 ${md(mine.at(-1).due_date)}` : ''}${w.end_date ? ` (목표 ${md(w.end_date)})` : ''}</div>

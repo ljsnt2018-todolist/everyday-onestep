@@ -21,7 +21,7 @@ export async function restSet() {
   return new Set(rows.map(r => r.day));
 }
 
-route('workbook', async () => {
+route('workbook', async pick => { // pick: 일정 탭에서 고른 아이 (미리 골라 둠)
   const fid = me.profile.family_id;
   const [kids, subs, rest, ok] = await Promise.all([
     sb.from('profiles').select('id,nickname,avatar,level_type,grade').eq('family_id', fid).eq('role', 'CHILD')
@@ -36,7 +36,7 @@ route('workbook', async () => {
     ${ok ? '' : SQL_NOTE}
     <div class="card" id="form">
       <label class="f">아이</label>
-      <select id="kid">${kids.map(k => `<option value="${k.id}">${esc(k.avatar)} ${esc(k.nickname)}</option>`).join('')}</select>
+      <select id="kid">${kids.map(k => `<option value="${k.id}" ${k.id === pick ? 'selected' : ''}>${esc(k.nickname)}</option>`).join('')}</select>
       <label class="f">과목</label>
       <select id="sub">${subs.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>
       <label class="f">교재 이름</label>

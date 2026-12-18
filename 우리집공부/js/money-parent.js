@@ -2,6 +2,7 @@
 // 기입장·승인은 SQL 함수(review_chore, money_record, money_delete)로만. 설정·집안일 목록은 부모 권한으로 직접
 import { sb, byOrder, me, $app, esc, check, toast, route, go } from './db.js';
 import { won, KIND } from './money.js';
+import { who } from './face.js';
 
 route('moneyp', async () => {
   const fid = me.profile.family_id;
@@ -19,7 +20,7 @@ route('moneyp', async () => {
     document.getElementById('back').onclick = () => go('parent');
     return;
   }
-  const K = byOrder(kids.data || []), nick = id => { const k = K.find(x => x.id === id); return k ? `${k.avatar} ${k.nickname}` : ''; };
+  const K = byOrder(kids.data || []), nick = id => { const k = K.find(x => x.id === id); return k ? who(k, K) : ''; };
   const sum = id => led.data.filter(r => r.child_id === id).reduce((n, r) => n + r.delta, 0);
 
   $app().innerHTML = `
@@ -31,7 +32,7 @@ route('moneyp', async () => {
 
     <h2>집안일 확인 ${logs.data.length ? `<span class="muted">${logs.data.length}건</span>` : ''}</h2>
     ${logs.data.map(l => `<div class="card">
-      <div class="row"><b>${esc(nick(l.child_id))} · ${esc(l.chore_name)}</b><span>${won(l.amount)}</span></div>
+      <div class="row"><b>${nick(l.child_id)} · ${esc(l.chore_name)}</b><span>${won(l.amount)}</span></div>
       <div class="muted small">${esc(l.done_date)}${l.child_note ? ' · ' + esc(l.child_note) : ''}</div>
       <div class="actions">
         <button class="btn" data-ok="${l.id}">✅ 승인</button>
@@ -40,7 +41,7 @@ route('moneyp', async () => {
 
     <h2>아이별 용돈</h2>
     ${K.map(k => `<div class="card" data-kid="${k.id}">
-      <div class="row"><b>${esc(k.avatar)} ${esc(k.nickname)}</b><b class="money-mid">${won(sum(k.id))}</b></div>
+      <div class="row"><b>${who(k, K)}</b><b class="money-mid">${won(sum(k.id))}</b></div>
       <label class="row small"><span>용돈 기능 쓰기</span><input type="checkbox" data-f="money_enabled" ${k.money_enabled ? 'checked' : ''}></label>
       <div class="row small"><span>매달 기본 용돈</span><input type="number" min="0" step="1000" data-f="monthly_allowance" value="${k.monthly_allowance}" style="width:120px"></div>
       <div class="row small"><span>지급일 (매달)</span><input type="number" min="1" max="31" data-f="allowance_day" value="${k.allowance_day}" style="width:90px"></div>

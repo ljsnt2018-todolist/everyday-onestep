@@ -1,5 +1,6 @@
 // 부모 ✅ 승인 탭: 아이 칩(전체/아이별), 한 줄 카드 + 바로 [⭐ 승인], 누르면 펼쳐서 별·한마디·다시 하기, 보이는 것 모두 승인
 import { sb, esc, check, toast } from './db.js';
+import { face, who as named } from './face.js';
 
 let who = '';               // 고른 아이 칩 ('' = 전체)
 const open = new Set();     // 펼친 카드 (실시간으로 다시 그려도 유지)
@@ -15,13 +16,13 @@ export function drawInbox(el, ctx, refresh) {
 
   el.innerHTML = `
     <div class="chiprow">${chip('', '전체', all.length)}${ctx.now.map(k =>
-      chip(k.id, `${esc(k.avatar)} ${esc(k.nickname)}`, all.filter(t => t.child_id === k.id).length)).join('')}</div>
+      chip(k.id, named(k, ctx.now), all.filter(t => t.child_id === k.id).length)).join('')}</div>
     ${wait.length > 1 ? `<button class="btn big" id="okAll" data-img="ok"><i class="ico">⭐</i> 보이는 것 모두 승인 (별 ${star}개씩)</button>` : ''}
     ${wait.length ? wait.map(t => {
       const k = kid[t.child_id] || {}, min = Math.round(t.active_seconds / 60), away = Math.round(t.away_seconds / 60);
       return `<div class="card task ap ${open.has(t.id) ? 'open' : ''}" data-card="${t.id}" style="border-left-color:${esc(t.subjects?.color_hex || '#999')}">
         <div class="aprow">
-          <span class="avatar">${esc(k.avatar)}</span>
+          ${face(k, ctx.now)}
           <span class="apt"><span class="muted small">${esc(t.subjects?.name || '')} · ${t.due_date.slice(5)} · ⏱${min}분${t.child_note ? ' · 💬' : ''}</span><br><b>${esc(t.title)}</b></span>
           <button class="btn small" data-act="ok" data-id="${t.id}" data-img="star"><i class="ico">⭐</i> 승인</button>
         </div>

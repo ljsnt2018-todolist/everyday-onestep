@@ -5,6 +5,7 @@ import { navHtml } from './home-path.js';
 import { drawInbox } from './parent-inbox.js';
 import { drawPlan } from './parent-plan.js';
 import { drawSet } from './parent-set.js';
+import { face } from './face.js';
 
 const TABS = [['🏠', '오늘', 'today'], ['✅', '승인', 'approve'], ['📅', '일정', 'plan'], ['⚙️', '설정', 'set']];
 const STAT = { PENDING: '아직', SUBMITTED: '⏳ 확인 대기', APPROVED: '✅ 완료', REJECTED: '↩️ 다시' };
@@ -24,7 +25,7 @@ route('parent', async tab => {
 
   $app().innerHTML = `
     <header class="top">
-      <span class="avatar">${esc(p.avatar)}</span><b class="who">${esc(p.nickname)}</b>
+      ${face(p)}<b class="who">${esc(p.nickname)}</b>
       <span class="muted small" style="margin-left:auto">${TABS.find(t => t[2] === tab)[1]}</span>
     </header>
     <div id="ptab"></div>
@@ -65,7 +66,7 @@ function drawToday(el, kids, tasks, wait) {
     const done = mine.filter(t => ['SUBMITTED', 'APPROVED'].includes(t.status)).length;
     // 누르면 오늘 할 일 목록과 상태가 펼쳐짐
     return `<details class="card kid-today"><summary class="row">
-      <span><span class="avatar">${esc(k.avatar)}</span> <b>${esc(k.nickname)}</b></span>
+      <span>${face(k, kids)} <b>${esc(k.nickname)}</b></span>
       <span class="small">오늘 ${done}/${mine.length} · 🔥${k.streak_days} · ⭐${k.total_points}</span></summary>
       ${mine.map(t => `<div class="row small"><span>${esc(t.subjects?.name || '')} · ${esc(t.title)}</span>
         <span class="muted">${STAT[t.status] || ''}</span></div>`).join('') || '<p class="muted small">오늘 할 일이 없어요</p>'}

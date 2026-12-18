@@ -228,3 +228,6 @@ body[data-level="KINDER"] .grid2 .btn.tile { --img: min(24vw, 180px); }
 .bnav button { position: relative; } .bnav .badge { position: absolute; top: 2px; right: calc(50% - 30px); background: #EF4444; color: #fff; border-radius: 999px; min-width: 20px; padding: 0 6px; font-size: 12px; line-height: 20px; }
 .set summary { cursor: pointer; } .set[open] summary { margin-bottom: 8px; } .set, .wb { --img: 28px; }
 .wb .btn.small { width: auto; margin-top: 6px; } .warn { color: #B91C1C; font-weight: 700; }
+/* 부모 화면 얼굴 그림 (js/face.js). 글씨 크기에 맞춰 커짐, 칩·작은 글 안에서는 작게 */
+.avatar .face { width: 1.3em; height: 1.3em; vertical-align: middle; object-fit: contain; }
+:is(.chip, .small, .wb, .day) .avatar { font-size: 20px; }

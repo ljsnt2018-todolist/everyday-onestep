@@ -1,6 +1,7 @@
 // 부모 ⚙️ 설정 탭: 항목마다 접기(제목만 보이게). 기본 별, 테마, 일본어, 셋째 놀이 학습·목소리, 백업, 로그아웃
 import { sb, me, esc, check, toast } from './db.js';
 import { logout, themeOf, preview } from './app.js';
+import { who } from './face.js';
 
 const THEMES = { block: '⛏️ 블록 세상', racing: '🏁 레이싱', ping: '💖 하트 요정', plain: '기본' };
 const box = (img, ico, title, body) => `<details class="card set"><summary data-img="${img}"><i class="ico">${ico}</i> <b>${title}</b></summary>${body}</details>`;
@@ -10,12 +11,12 @@ export function drawSet(el, ctx) {
   el.innerHTML = `
     ${box('star', '⭐', '승인할 때 기본 별', `<div class="row"><span>별 개수</span>
       <input type="number" id="star" min="0" value="${fam.star_per_task ?? 1}" style="width:90px"></div>`)}
-    ${box('theme', '🎨', '아이 화면 테마', `${kids.map(k => `<div class="row"><span>${esc(k.avatar)} ${esc(k.nickname)}</span>
+    ${box('theme', '🎨', '아이 화면 테마', `${kids.map(k => `<div class="row"><span>${who(k, kids)}</span>
         <select data-th="${k.id}" style="width:auto">${Object.entries(THEMES).map(([v, t]) =>
           `<option value="${v}" ${themeOf(k) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
         <button class="btn ghost small" data-pv="${k.id}" aria-label="미리보기">👀</button></div>`).join('')}
       <p class="muted small">👀 를 누르면 그 아이 화면을 여기서 볼 수 있어요. 아이 기기에서는 앱을 다시 열면 바뀌어요.</p>`)}
-    ${box('jp', '🇯🇵', '일본어 회화 놀이', `${kids.map(k => `<label class="row"><span>${esc(k.avatar)} ${esc(k.nickname)}</span>
+    ${box('jp', '🇯🇵', '일본어 회화 놀이', `${kids.map(k => `<label class="row"><span>${who(k, kids)}</span>
         <input type="checkbox" data-jp="${k.id}" ${k.jp_enabled ? 'checked' : ''}></label>`).join('')}
       <p class="muted small">켜면 아이 홈에 🇯🇵 버튼과 "오늘의 일본어" 할 일이 생겨요. 다 하면 승인함으로 와요. 따라 말하기 녹음은 아이 기기 안에만 있고 어디에도 올라가지 않아요.</p>`)}
     ${kids.filter(k => k.level_type === 'KINDER').map(k => box('play', '🎈', `${esc(k.nickname)} 놀이 학습`, `

@@ -1,6 +1,7 @@
 // 부모: 집안 활동(HOME_ACTIVITY) 등록 — 주로 셋째용 (장난감 정리, 양치 등)
 import { sb, byOrder, me, $app, esc, check, toast, today, route, go } from './db.js';
 import { planDates, dayPicker, pickedDays, restSet } from './workbook.js';
+import { who } from './face.js';
 
 route('activity', async () => {
   const fid = me.profile.family_id;
@@ -15,7 +16,7 @@ route('activity', async () => {
     <h1>🧸 집안 활동</h1>
     <div class="card" id="form">
       <label class="f">아이</label>
-      <select id="kid">${kids.map(k => `<option value="${k.id}" ${k.level_type === 'KINDER' ? 'selected' : ''}>${esc(k.avatar)} ${esc(k.nickname)}</option>`).join('')}</select>
+      <select id="kid">${kids.map(k => `<option value="${k.id}" ${k.level_type === 'KINDER' ? 'selected' : ''}>${esc(k.nickname)}</option>`).join('')}</select>
       <label class="f">활동 이름 (그림 이모지를 앞에 붙이면 셋째가 알아보기 쉬워요)</label>
       <input id="title" placeholder="예: 🧸 장난감 정리하기">
       <label class="f">시작일</label>
@@ -67,7 +68,7 @@ async function drawList(kids) {
   el.innerHTML = gs.length ? gs.map(g => `
     <div class="card row">
       <span>
-        <span class="muted small">${esc(kid[g.child_id]?.avatar)} ${esc(kid[g.child_id]?.nickname)} · ${g.last.slice(5)}까지 ${g.n}번 남음</span><br>
+        <span class="muted small">${who(kid[g.child_id], kids)} · ${g.last.slice(5)}까지 ${g.n}번 남음</span><br>
         <b>${esc(g.title)}</b>
       </span>
       <button class="link" data-kid="${g.child_id}" data-title="${esc(g.title)}">그만하기</button>
