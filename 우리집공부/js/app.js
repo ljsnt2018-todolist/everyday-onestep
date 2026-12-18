@@ -55,8 +55,9 @@ function applyTheme(p) {
 
 // 가족이 img/theme/<테마>/ 에 넣은 그림(PNG)이 있으면 data-img 자리의 이모지 대신 보여 줌. 없으면 이모지 그대로
 const IMG_SLOTS = ['avatar', 'play', 'color', 'book', 'start', 'party', 'hangul', 'number', 'english', 'think', 'mix',
-  'subj-kor', 'subj-math', 'subj-eng', 'subj-sci', 'subj-soc', 'subj-art', 'subj-etc'];
-const TILE = ['play', 'color', 'book', 'hangul', 'number', 'english', 'think', 'mix']; // 셋째 큰 버튼은 그림도 크게
+  'subj-kor', 'subj-math', 'subj-eng', 'subj-sci', 'subj-soc', 'subj-art', 'subj-etc',
+  'gift', 'jp', 'money', 'nav-today', 'nav-more', 'nav-me', 'nav-room', 'streak', 'star', 'door', 'timer', 'tens', 'write', 'book'];
+const TILE = ['play', 'color', 'book', 'hangul', 'number', 'english', 'think', 'mix', 'tens', 'write', 'jp', 'money']; // 셋째 큰 버튼은 그림도 크게
 function themeImages(t) {
   document.getElementById('theme-img')?.remove();
   if (!t) return;
@@ -65,7 +66,7 @@ function themeImages(t) {
   for (const n of IMG_SLOTS) {
     const url = `img/theme/${t}/${n}.png`, img = new Image(), big = n === 'party', size = big ? 'min(60vw,260px)' : n.startsWith('subj-') ? '2.4em' : TILE.includes(n) ? '2.6em' : '1.8em';
     img.onload = () => st.textContent += `[data-img="${n}"] .ico{display:none}
-      [data-img="${n}"]::before{content:"";display:${big ? 'block' : 'inline-block'};width:${size};height:${size};vertical-align:middle;margin:0 auto;background:url(${url}) center/contain no-repeat}`;
+      [data-img="${n}"]::before{content:"";display:${big ? 'block' : 'inline-block'};width:var(--img,${size});height:var(--img,${size});vertical-align:middle;margin:0 auto;background:url(${url}) center/contain no-repeat}`;
     img.src = url;
   }
 }

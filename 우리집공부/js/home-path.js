@@ -46,7 +46,7 @@ export function pathHtml(list, next, allDone) {
   }).join('')}
     <div class="pnode z${list.length % 4}">${allDone
       ? '<div class="pgift open" data-img="party"><i class="ico">🎉</i></div><span class="pname">오늘 끝! 최고예요</span>'
-      : '<div class="pgift"><i class="ico">🎁</i></div><span class="pname">다 하면 열려요</span>'}</div></div>`;
+      : '<div class="pgift" data-img="gift"><i class="ico">🎁</i></div><span class="pname">다 하면 열려요</span>'}</div></div>`;
 }
 
 // 일반 과목 상세 (아래 시트): 강의실 열기·학습 시작, 다시 하기면 부모 말
@@ -75,7 +75,7 @@ export function showMascot(root) {
 export function askOut(logout) {
   document.getElementById('ask-out')?.remove();
   document.body.insertAdjacentHTML('beforeend', `<div class="sheet-bg" id="ask-out"><div class="card center sheet ask">
-    <div class="ask-q"><i class="ico">🚪</i> 나갈까요?</div>
+    <div class="ask-q"><span data-img="door"><i class="ico">🚪</i></span> 나갈까요?</div>
     <div class="actions"><button class="btn" id="out-yes"><i class="ico">✅</i> 네</button>
       <button class="btn ghost" id="out-no"><i class="ico">❌</i> 아니요</button></div></div></div>`);
   const box = document.getElementById('ask-out');
@@ -84,5 +84,6 @@ export function askOut(logout) {
 }
 
 // 아래 메뉴 줄: [그림, 글자, 탭 이름]
+const NAV_IMG = { today: 'nav-today', more: 'nav-more', me: 'nav-me', room: 'nav-room', books: 'book' };
 export const navHtml = (tabs, on) => `<nav class="bnav">${tabs.map(([ico, label, id]) =>
-  `<button class="${id === on ? 'on' : ''}" data-tab="${id}"><i class="ico">${ico}</i><span>${label}</span></button>`).join('')}</nav>`;
+  `<button class="${id === on ? 'on' : ''}" data-tab="${id}"><span data-img="${NAV_IMG[id]}"><i class="ico">${ico}</i></span><span>${label}</span></button>`).join('')}</nav>`;

@@ -37,21 +37,21 @@ route('today', async (tab = 'today') => {
     today: () => mascot(t, say) + pathHtml(list, next, allDone),
     room: () => `<h2>🎈 놀이방</h2><div class="grid2">
       ${big('play', '🎈', 'play', '놀이 학습', '')}${big('color', '🎨', 'color', '색칠 놀이', '')}${p.jp_enabled ? big('jp', '🇯🇵', 'jp', '일본어', '') : ''}
-      </div><button class="btn ghost out" id="out">🚪 나가기</button>`,
+      </div><button class="btn ghost out" id="out" data-img="door"><i class="ico">🚪</i> 나가기</button>`,
     more: () => `<h2>➕ 더 하기</h2>${big('jp', '🇯🇵', 'jp', '일본어 다른 회')}`,
     me: () => `<h2>🏅 내 기록</h2><div class="card center"><div class="recs">
-        <span><i class="ico">🔥</i><b>${fresh.streak_days}일</b><small class="muted">연속</small></span>
-        <span><i class="ico">⭐</i><b>${fresh.total_points}</b><small class="muted">별</small></span></div></div>
+        <span data-img="streak"><i class="ico">🔥</i><b>${fresh.streak_days}일</b><small class="muted">연속</small></span>
+        <span data-img="star"><i class="ico">⭐</i><b>${fresh.total_points}</b><small class="muted">별</small></span></div></div>
       ${p.money_enabled ? big('money', '💰', 'money', '내 용돈') : ''}
-      <button class="btn ghost out" id="out">🚪 나가기</button>`,
+      <button class="btn ghost out" id="out" data-img="door"><i class="ico">🚪</i> 나가기</button>`,
   }[tab];
 
   $app().innerHTML = `
     <header class="top">
       <span class="avatar" data-img="avatar"><i class="ico">${esc(p.avatar)}</i></span>
       <b>${esc(p.nickname)}</b>
-      <span class="chips"><span>🔥 ${fresh.streak_days}일</span><span>⭐ ${fresh.total_points}</span></span>
-      <button class="door" id="door" aria-label="나가기">🚪</button>
+      <span class="chips"><span data-img="streak"><i class="ico">🔥</i> ${fresh.streak_days}일</span><span data-img="star"><i class="ico">⭐</i> ${fresh.total_points}</span></span>
+      <button class="door" id="door" aria-label="나가기" data-img="door"><i class="ico">🚪</i></button>
     </header>
     ${body()}
     ${navHtml(tabs, tab)}`;

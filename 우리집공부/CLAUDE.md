@@ -71,7 +71,7 @@
 | update_money.sql | 추가분: 용돈(chores, chore_logs, money_ledger, 함수 5개). 원래 claude.ai 채팅에서 만든 money.sql 을 여러 번 실행해도 되게 고침. app.js 가 시작 때 pay_due_allowances() 부름 |
 | img/color/ | 부모가 준 티니핑풍 선 그림 24장 (6장을 4칸씩 잘라 흑백 정리) |
 | css/themes.css | 아이별 테마: block(블록 세상)·racing(레이싱)·ping(하트 요정). 실제 캐릭터·로고는 저작권 때문에 안 씀, 느낌만 직접 그림 |
-| img/theme/<block·racing·ping>/ | 가족이 직접 넣는 그림: bg.jpg(배경), mascot.png(오른쪽 아래), PNG 아이콘 avatar·play·color·start·party·hangul·number·english·think·mix·subj-(kor·math·eng·sci·soc·art·etc, today.js SUBJ 가 과목 이름으로 고름) (app.js IMG_SLOTS, data-img 자리의 이모지 대신). 없으면 무늬만. Claude 는 캐릭터 그림을 그리거나 받아 오지 않음 |
+| img/theme/<block·racing·ping>/ | 가족이 직접 넣는 그림: bg.jpg(배경), mascot.png(오른쪽 아래), PNG 아이콘 avatar·play·color·start·party·hangul·number·english·think·mix·tens·write·book·subj-(kor·math·eng·sci·soc·art·etc, home-path.js SUBJ 가 과목 이름으로 고름)·gift(길 끝 🎁)·jp·money·nav-today·nav-more·nav-me·nav-room(아래 메뉴 줄)·streak·star(🔥·⭐)·door(🚪)·timer(자리만, 아직 안 씀). 2026-12-18 새 그림 256px, 색 5비트로 줄여 넣음. 크기는 CSS --img (app.js IMG_SLOTS, data-img 자리의 이모지 대신). 없으면 무늬만. Claude 는 캐릭터 그림을 그리거나 받아 오지 않음 |
 | update_theme.sql | 추가분: profiles.theme (비우면 나이로 자동: 유치원 ping, 6학년+ block, 그 외 racing) |
 | update_play.sql | 추가분: profiles.play_daily·play_level, ensure_play_task() (매일 놀이 할 일 생성) |
 | ../../자료/ | 첫째·둘째 교재 목차(목차/)와 문제집 사진. 앱 기록(git) 밖, 어디에도 안 올림 |
@@ -110,6 +110,7 @@
 - [ ] 2단계: 사진 인증(비공개 proofs, GPS 제거·축소, 승인 시 삭제, 미승인 7일 뒤 삭제), 보상 상점, 셋째 놀이 학습 모드
   - [x] 놀이 학습 고침 (2026-12-15, 배포 전): 녹음 우선(audio/play/ko·en/<영어단어>.mp3, say/wrong1~2·right1~3, 없으면 기기 목소리), 틀림 ✗·흔들림, 맞음 반짝, 최근 10문제 정답 단어 안 냄, 글자 답은 한 번 누르면 읽기·두 번 고르기, 그림 카드 img/word/<영어단어>.png, 생각 다른 것 찾기 1·2·3단계. (2026-12-15 마무리) 문제 낱말 녹음은 두 번(0.7초 쉬고), 뒷말·숫자·칭찬도 say/ 녹음 이어 틀기(미리 받아 둠), "다시 해 볼까?" 중에도 바로 누르기, 뒤집기 대상에서 동그라미 색깔·눈 등 뺌. 미리보기(가로 800)에서 녹음 이어짐·틀린 뒤 바로 정답·칭찬 뒤 다음 문제·그림 카드·2단계 효과 확인. [ ] 셋째 탭 확인
   - [x] 십 더하기·글자 만들기 과목 (2026-12-16): 1~3단계, 미리보기(가로 800)에서 세 단계 모두 풀어 봄. 받침 유무는 글자에서 계산. [ ] 컨텐츠 채팅 녹음(num-20~90, numq-6~80, ja-·mo-·char-, q-write) 넣은 뒤 셋째 탭 확인
+- [x] 새 테마 아이콘 60개 (2026-12-18): 세 테마 20개씩, 합계 약 2MB(색 5비트, 투명 그대로). 길·메뉴 줄·칩·🚪·놀이방 그림 크게. 미리보기 세 테마 확인
 - [x] 나가기·블록 글씨 (2026-12-18): 아이 홈 맨 위 🚪 + 확인 창(✅ 네·❌ 아니요, home-path.js askOut), 내 기록·놀이방 나가기는 테두리 버튼. 블록 테마 글씨는 12의 배수만(themes.css 끝, Galmuri11 점 글꼴이 PC 에서 번지지 않게)
 - [x] 아이 첫 화면 정리 (2026-12-18): 길 모양 진도 + 아래 메뉴 줄, 겹치던 큰 버튼·진도 막대 뺌. 미리보기(폭 360·800, 세 테마, 할 일 0·일부·다·밀린 것) 확인. [ ] 실제 기기 확인
 - [x] 일본어 2판 배포 (2026-12-18, 버전 12-18): 대본 다시 씀, 녹음 139개를 voicebox 「일본어-선생님」(구글 Sulafat 약 20초 견본 복제, 원어민 확인)으로 다시, 늘리기 없음(늘리면 소리 깨짐). 예전 아이 목소리 녹음은 학습 컨텐츠 제작/공통/일본어-목소리/예전녹음-아이목소리
