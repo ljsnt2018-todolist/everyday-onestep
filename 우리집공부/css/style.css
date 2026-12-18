@@ -188,7 +188,12 @@ body[data-level="KINDER"] .avatar { font-size: 40px; }
 .sheet-bg { position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; justify-content: center; }
 .sheet { width: 100%; max-width: 560px; margin: 0 0 86px; border-radius: 18px; }
 .recs { display: flex; justify-content: space-around; } .recs span { display: flex; flex-direction: column; align-items: center; } .recs .ico { font-size: 36px; } .recs b { font-size: 22px; }
-.out { display: block; margin: 30px auto 0; opacity: .7; }
+.out { display: block; width: auto; margin: 30px auto 0; padding: 10px 24px; border: 2px solid currentColor; }
+/* 맨 위 줄 🚪: 어느 테마 배경에서도 보이게 흰 바탕·진한 테두리 */
+.door { flex: none; width: 40px; height: 40px; padding: 0; border: 2px solid #374151; border-radius: 10px; background: #fff; font-size: 22px; line-height: 1; cursor: pointer; text-shadow: none; }
+.ask-q { font-size: 22px; font-weight: 700; margin: 6px 0 4px; } .ask .actions { justify-content: center; } .ask .actions .btn { flex: 1; }
+body[data-level="KINDER"] .door { width: 52px; height: 52px; font-size: 30px; }
+body[data-level="KINDER"] .ask-q { font-size: 30px; } body[data-level="KINDER"] .ask .ico { font-size: 48px; display: block; }
 #app:has(.bnav) { padding-bottom: 100px; }
 body:has(.bnav)::after { display: none; }
 .preview-back { bottom: 90px; }

@@ -71,6 +71,18 @@ export function showMascot(root) {
   if (img) img.onload = () => { img.hidden = false; img.previousElementSibling.remove(); };
 }
 
+// 나가기 확인 창: 아이가 실수로 눌러도 한 번 더 묻기 (셋째도 알게 ✅·❌ 그림을 크게)
+export function askOut(logout) {
+  document.getElementById('ask-out')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `<div class="sheet-bg" id="ask-out"><div class="card center sheet ask">
+    <div class="ask-q"><i class="ico">🚪</i> 나갈까요?</div>
+    <div class="actions"><button class="btn" id="out-yes"><i class="ico">✅</i> 네</button>
+      <button class="btn ghost" id="out-no"><i class="ico">❌</i> 아니요</button></div></div></div>`);
+  const box = document.getElementById('ask-out');
+  box.onclick = e => (e.target === box || e.target.closest('#out-no')) && box.remove();
+  document.getElementById('out-yes').onclick = () => { box.remove(); logout(); };
+}
+
 // 아래 메뉴 줄: [그림, 글자, 탭 이름]
 export const navHtml = (tabs, on) => `<nav class="bnav">${tabs.map(([ico, label, id]) =>
   `<button class="${id === on ? 'on' : ''}" data-tab="${id}"><i class="ico">${ico}</i><span>${label}</span></button>`).join('')}</nav>`;

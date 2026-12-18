@@ -144,3 +144,13 @@ body[data-theme="racing"]::before { opacity: .9; }
 
 /* 하트 요정: 가족이 넣은 성 그림은 또렷하게 */
 body[data-theme="ping"]::before { opacity: .9; }
+
+/* 블록 세상 글씨 크기: Galmuri11 은 점 글꼴이라 12의 배수(12·24·36·48·72px)에서만 PC 에서도 또렷함 */
+body[data-theme="block"] { font-size: 12px; }
+[data-theme="block"] :is(.small, .muted.small, .chips span, .status, .note, .link, label.f, .ver, .jhint, .jhira, .jmean, .pname, .pmark.redo, .bnav button, .stars.small) { font-size: 12px; }
+[data-theme="block"] :is(h1, h2, .focus h1, .task .title, .btn, .btn.big, .btn.tile, .btn.small, .nav .btn, .book-nav .btn, .bubble, .ask-q,
+  .say-text, .book-text, .pic-tile, .money-mid, .jjp, .jko, .jopt, .jopt .jjp, .jkey .jko, .jkey .jmean, .stars, .pmark, .door) { font-size: 24px; }
+[data-theme="block"] .choice.right::after, [data-theme="block"] :is(.choice, .jkey .jjp, .jkana .jjp, .money-big) { font-size: 48px; }
+[data-theme="block"] :is(.clock, .wslot) { font-size: 72px; }
+[data-theme="block"] .top::before, [data-theme="block"] .top > b { font-size: 24px; }
+[data-theme="block"] #app .jrec .btn { font-size: 12px; } /* 한 줄에 버튼 4~5개라 작게 */

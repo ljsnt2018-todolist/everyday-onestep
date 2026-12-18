@@ -3,7 +3,7 @@
 import { sb, me, $app, esc, check, today, route, go } from './db.js';
 import { logout, themeOf } from './app.js';
 import { speak } from './sound.js';
-import { isDone, bubbleText, mascot, showMascot, pathHtml, sheetHtml, navHtml } from './home-path.js';
+import { isDone, bubbleText, mascot, showMascot, pathHtml, sheetHtml, navHtml, askOut } from './home-path.js';
 
 route('today', async (tab = 'today') => {
   const p = me.profile;
@@ -37,13 +37,13 @@ route('today', async (tab = 'today') => {
     today: () => mascot(t, say) + pathHtml(list, next, allDone),
     room: () => `<h2>🎈 놀이방</h2><div class="grid2">
       ${big('play', '🎈', 'play', '놀이 학습', '')}${big('color', '🎨', 'color', '색칠 놀이', '')}${p.jp_enabled ? big('jp', '🇯🇵', 'jp', '일본어', '') : ''}
-      </div><button class="link small out" id="out">나가기</button>`,
+      </div><button class="btn ghost out" id="out">🚪 나가기</button>`,
     more: () => `<h2>➕ 더 하기</h2>${big('jp', '🇯🇵', 'jp', '일본어 다른 회')}`,
     me: () => `<h2>🏅 내 기록</h2><div class="card center"><div class="recs">
         <span><i class="ico">🔥</i><b>${fresh.streak_days}일</b><small class="muted">연속</small></span>
         <span><i class="ico">⭐</i><b>${fresh.total_points}</b><small class="muted">별</small></span></div></div>
       ${p.money_enabled ? big('money', '💰', 'money', '내 용돈') : ''}
-      <button class="link small out" id="out">나가기</button>`,
+      <button class="btn ghost out" id="out">🚪 나가기</button>`,
   }[tab];
 
   $app().innerHTML = `
@@ -51,13 +51,15 @@ route('today', async (tab = 'today') => {
       <span class="avatar" data-img="avatar"><i class="ico">${esc(p.avatar)}</i></span>
       <b>${esc(p.nickname)}</b>
       <span class="chips"><span>🔥 ${fresh.streak_days}일</span><span>⭐ ${fresh.total_points}</span></span>
+      <button class="door" id="door" aria-label="나가기">🚪</button>
     </header>
     ${body()}
     ${navHtml(tabs, tab)}`;
 
   showMascot($app());
   const on = (id, fn) => document.getElementById(id)?.addEventListener('click', fn);
-  on('out', logout);
+  on('door', () => askOut(logout));
+  on('out', () => askOut(logout));
   on('money', () => go('money'));
   on('jp', () => go('jp'));
   on('play', () => go('play'));
