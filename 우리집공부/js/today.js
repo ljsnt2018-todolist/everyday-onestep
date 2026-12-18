@@ -1,16 +1,11 @@
-// 아이: 오늘의 학습 (홈)
+// 아이: 오늘의 학습 (홈). 맨 위 줄 → 캐릭터 말풍선 → 할 일 길(오늘 + 밀린 학습, 이월 상한) → 아래 메뉴 줄
+// 메뉴: 첫째·둘째 [오늘][더 하기][내 기록], 셋째 [오늘][놀이방][동화책]. 길·시트·메뉴 그림은 home-path.js
 import { sb, me, $app, esc, check, today, route, go } from './db.js';
-import { logout } from './app.js';
+import { logout, themeOf } from './app.js';
+import { speak } from './sound.js';
+import { isDone, bubbleText, mascot, showMascot, pathHtml, sheetHtml, navHtml } from './home-path.js';
 
-// 과목 이름 → 과목 그림 자리 (img/theme/<테마>/subj-*.png). 목록에 없으면 etc
-const SUBJ = [['국어', 'kor'], ['수학', 'math'], ['영어', 'eng'], ['과학', 'sci'], ['사회', 'soc'], ['역사', 'soc'], ['한국사', 'soc'], ['미술', 'art']];
-const subjKey = n => (SUBJ.find(([k]) => (n || '').includes(k)) || [, 'etc'])[1];
-
-const STATUS = {
-  PENDING: '', SUBMITTED: '⏳ 확인 기다리는 중', APPROVED: '✅ 완료', REJECTED: '↩️ 다시 해볼까요?',
-};
-
-route('today', async () => {
+route('today', async (tab = 'today') => {
   const p = me.profile;
   const d = today();
   // 나를 다시 불러와 별·연속일을 최신으로
@@ -29,65 +24,55 @@ route('today', async () => {
 
   const todays = tasks.filter(t => t.due_date === d);
   const late = tasks.filter(t => t.due_date < d).slice(0, fam.carryover_limit);
-  const doneCnt = todays.filter(t => ['SUBMITTED', 'APPROVED'].includes(t.status)).length;
-  const pct = todays.length ? Math.round(doneCnt / todays.length * 100) : 0;
+  const list = [...todays, ...late];
+  const next = list.find(t => !isDone(t)); // 지금 할 것 (순서는 강제하지 않음)
+  const allDone = todays.length > 0 && todays.every(isDone);
+  const t = themeOf(p) !== 'plain' ? themeOf(p) : '';
+  const say = bubbleText(todays, next);
+  const tabs = kinder ? [['🏠', '오늘', 'today'], ['🎈', '놀이방', 'room'], ['📖', '동화책', 'books']]
+    : [['🏠', '오늘', 'today'], ...(p.jp_enabled ? [['➕', '더 하기', 'more']] : []), ['🏅', '내 기록', 'me']];
+
+  const big = (id, ico, img, label, w = ' wide') => `<button class="btn tile ghost${w}" id="${id}" data-img="${img}"><i class="ico">${ico}</i> ${label}</button>`;
+  const body = {
+    today: () => mascot(t, say) + pathHtml(list, next, allDone),
+    room: () => `<h2>🎈 놀이방</h2><div class="grid2">
+      ${big('play', '🎈', 'play', '놀이 학습', '')}${big('color', '🎨', 'color', '색칠 놀이', '')}${p.jp_enabled ? big('jp', '🇯🇵', 'jp', '일본어', '') : ''}
+      </div><button class="link small out" id="out">나가기</button>`,
+    more: () => `<h2>➕ 더 하기</h2>${big('jp', '🇯🇵', 'jp', '일본어 다른 회')}`,
+    me: () => `<h2>🏅 내 기록</h2><div class="card center"><div class="recs">
+        <span><i class="ico">🔥</i><b>${fresh.streak_days}일</b><small class="muted">연속</small></span>
+        <span><i class="ico">⭐</i><b>${fresh.total_points}</b><small class="muted">별</small></span></div></div>
+      ${p.money_enabled ? big('money', '💰', 'money', '내 용돈') : ''}
+      <button class="link small out" id="out">나가기</button>`,
+  }[tab];
 
   $app().innerHTML = `
     <header class="top">
       <span class="avatar" data-img="avatar"><i class="ico">${esc(p.avatar)}</i></span>
       <b>${esc(p.nickname)}</b>
       <span class="chips"><span>🔥 ${fresh.streak_days}일</span><span>⭐ ${fresh.total_points}</span></span>
-      <button class="link" id="out">나가기</button>
     </header>
-    <div class="card">
-      <div class="row"><b>오늘 ${doneCnt}/${todays.length}</b><span class="muted">${pct}%</span></div>
-      <div class="bar"><i style="width:${pct}%"></i></div>
-    </div>
-    ${p.money_enabled ? '<button class="btn ghost big" id="money" data-img="money"><i class="ico">💰</i> 내 용돈</button>' : ''}
-    ${p.jp_enabled ? '<button class="btn ghost big" id="jp" data-img="jp"><i class="ico">🇯🇵</i> 일본어</button>' : ''}
-    ${todays.length && doneCnt === todays.length
-      ? '<div class="card center" data-img="party"><i class="ico" style="font-size:48px">🎉</i><div><b>오늘 할 일 끝! 최고예요</b></div></div>' : ''}
-    ${kinder ? `<div class="grid2">
-      <button class="btn tile" id="play" data-img="play"><i class="ico">🎈</i> 놀이 학습</button>
-      <button class="btn tile ghost" id="color" data-img="color"><i class="ico">🎨</i> 색칠 놀이</button>
-      <button class="btn tile ghost wide" id="book" data-img="book"><i class="ico">📖</i> 동화책</button>
-    </div>` : ''}
-    ${late.length ? `
-      <details class="card late">
-        <summary>📦 밀린 학습 ${late.length}개</summary>
-        ${late.map(card).join('')}
-      </details>` : ''}
-    <h2>오늘 할 일</h2>
-    ${todays.length ? todays.map(card).join('') : '<p class="card center muted">오늘은 할 일이 없어요 🎉</p>'}
-  `;
+    ${body()}
+    ${navHtml(tabs, tab)}`;
 
-  document.getElementById('out').onclick = logout;
-  document.getElementById('money')?.addEventListener('click', () => go('money'));
-  document.getElementById('jp')?.addEventListener('click', () => go('jp'));
-  if (kinder) {
-    document.getElementById('play').onclick = () => go('play');
-    document.getElementById('color').onclick = () => go('color');
-    document.getElementById('book').onclick = () => go('books');
-  }
-  $app().querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
-    const t = tasks.find(x => x.id === b.dataset.start);
-    go(t.task_type === 'KINDER_PLAY' ? 'play' : t.task_type === 'JAPANESE' ? 'jp' : 'timer', t);
+  showMascot($app());
+  const on = (id, fn) => document.getElementById(id)?.addEventListener('click', fn);
+  on('out', logout);
+  on('money', () => go('money'));
+  on('jp', () => go('jp'));
+  on('play', () => go('play'));
+  on('color', () => go('color'));
+  on('bubble', () => kinder && speak([[null, say]]));
+  if (kinder && tab === 'today') speak([[null, say]]); // 셋째: 처음 열릴 때 읽어 줌
+  $app().querySelectorAll('[data-tab]').forEach(b => b.onclick = () =>
+    b.dataset.tab === 'books' ? go('books') : go('today', b.dataset.tab));
+  $app().querySelectorAll('[data-task]').forEach(b => b.onclick = () => {
+    const task = tasks.find(x => x.id === b.dataset.task);
+    if (task.task_type === 'KINDER_PLAY') return go('play', task);
+    if (task.task_type === 'JAPANESE') return go('jp', task);
+    $app().insertAdjacentHTML('beforeend', sheetHtml(task));
+    const sheet = document.getElementById('sheet');
+    sheet.onclick = e => (e.target === sheet || e.target.id === 'close') && sheet.remove();
+    document.getElementById('go')?.addEventListener('click', () => go('timer', task));
   });
 });
-
-function card(t) {
-  const color = t.subjects?.color_hex || '#999';
-  const canDo = ['PENDING', 'REJECTED'].includes(t.status);
-  const lecture = t.workbooks?.has_lecture && t.workbooks?.site_url;
-  return `
-    <div class="card task" style="border-left-color:${esc(color)}">
-      <div class="muted small" data-img="subj-${subjKey(t.subjects?.name)}">${esc(t.subjects?.name || '')}${t.due_date < today() ? ' · ' + t.due_date.slice(5) : ''}</div>
-      <div class="title">${esc(t.title)}</div>
-      ${t.status === 'REJECTED' && t.parent_note ? `<div class="note">💬 ${esc(t.parent_note)}</div>` : ''}
-      ${STATUS[t.status] ? `<div class="status">${STATUS[t.status]}</div>` : ''}
-      ${canDo ? `<div class="actions">
-        ${lecture ? `<a class="btn ghost" href="${esc(t.workbooks.site_url)}" target="_blank" rel="noopener">🎬 강의실 열기</a>` : ''}
-        <button class="btn" data-start="${t.id}" data-img="start">${me.profile.level_type === 'KINDER' ? '<i class="ico">▶️</i> 시작' : '학습 시작'}</button>
-      </div>` : ''}
-    </div>`;
-}
