@@ -217,3 +217,14 @@ body[data-level="KINDER"] .grid2 .btn.tile { --img: min(24vw, 180px); }
 .pgift.open { --img: 150px; } body[data-level="KINDER"] .pgift.open { --img: 200px; }
 .chips span { white-space: nowrap; }
 .top > .who { font-size: 22px; }
+/* 부모 탭 (2026-12-18): 승인 칩·한 줄 카드(누르면 펼침)·배지·설정 접기 */
+.chiprow { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; }
+.chip { flex: 0 0 auto; border: 1px solid #D1D5DB; background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
+.chip.on { background: #4338CA; border-color: #4338CA; color: #fff; }
+.ap .aprow { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.ap .apt { flex: 1; min-width: 0; } .ap .apt b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap .aprow .btn { flex: 0 0 auto; width: auto; margin: 0; white-space: nowrap; }
+.ap .apmore { display: none; margin-top: 8px; } .ap.open .apmore { display: block; } .ap.open .apt b { white-space: normal; }
+.bnav button { position: relative; } .bnav .badge { position: absolute; top: 2px; right: calc(50% - 30px); background: #EF4444; color: #fff; border-radius: 999px; min-width: 20px; padding: 0 6px; font-size: 12px; line-height: 20px; }
+.set summary { cursor: pointer; } .set[open] summary { margin-bottom: 8px; } .set, .wb { --img: 28px; }
+.wb .btn.small { width: auto; margin-top: 6px; } .warn { color: #B91C1C; font-weight: 700; }

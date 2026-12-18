@@ -1,0 +1,120 @@
+// 교재 일정 계산 (화면·DB 없음). 목차 줄 "3강 | 분수의 덧셈 | 25" = 25쪽부터 (셋째 칸 쪽수는 선택)
+// planSchedule: 남은 회차를 공부하는 날에 나눔. 쪽수를 알면 하루 쪽 수를 맞춰 짧은 회차는 묶고 긴 회차는 나눔
+
+const md = s => s.slice(5).replace('-', '/');
+const addDay = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+// 시작일부터 고른 요일마다 perDay 개씩, 모두 n 개의 날짜 (쉬는 날 건너뜀)
+export function planDates(start, days, n, perDay = 1, rest = new Set()) {
+  const out = [];
+  if (!start || !days.length || n < 1 || perDay < 1) return out;
+  const d = new Date(start + 'T00:00:00Z');
+  for (let guard = 0; out.length < n && guard < 3660; guard++) {
+    const s = d.toISOString().slice(0, 10);
+    if (days.includes(d.getUTCDay()) && !rest.has(s))
+      for (let i = 0; i < perDay && out.length < n; i++) out.push(s);
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  return out;
+}
+
+// start~end 사이 공부하는 날 수
+export function countDays(start, end, days, rest = new Set()) {
+  let n = 0;
+  for (let s = start, g = 0; s <= end && g < 3660; s = addDay(s, 1), g++)
+    if (days.includes(new Date(s + 'T00:00:00Z').getUTCDay()) && !rest.has(s)) n++;
+  return n;
+}
+
+// 목차 → [{ name, p(시작 쪽 또는 null) }]
+export function parseToc(text) {
+  return text.split('\n').map(l => l.split('|').map(s => s.trim()).filter(Boolean)).filter(c => c.length)
+    .map(c => c.length >= 3 && /^\d+$/.test(c.at(-1)) ? { name: c.slice(0, -1).join(' '), p: +c.at(-1) } : { name: c.join(' '), p: null });
+}
+
+const pages = x => x.b - x.a + 1;
+const sum = c => c.reduce((s, x) => s + pages(x), 0);
+function chunkTitle(c, known) {
+  if (!known) return c[0].name;
+  const pg = `p.${c[0].a}~${c.at(-1).b}`;
+  if (c.length === 1 && c[0].part) return `${c[0].name} (${c[0].part[0]}/${c[0].part[1]}, ${pg})`;
+  return `${c.map(x => x.name).join(' · ')} (${pg})`;
+}
+
+// o: { units:[{name,p}], totalPages?, from?: {unit: 0부터 번호} | {page: 이 쪽부터}, start, days, rest?, perDay?, endDate? }
+// 반환: { items:[{unit_no, title, page_from, page_to, due}], first, last, daily, warn, note }
+export function planSchedule(o) {
+  const U = o.units || [], rest = o.rest || new Set(), per = Math.max(1, o.perDay || 1);
+  const known = o.totalPages > 0 && U.length > 0 && U.every(u => u.p > 0);
+  let pieces = U.map((u, i) => ({ i, name: u.name, a: u.p, b: Math.max(u.p, (U[i + 1]?.p ?? o.totalPages + 1) - 1) }));
+  if (o.from?.page && !known) return { items: [], warn: '쪽으로 정하려면 목차 셋째 칸(시작 쪽)과 총 쪽수가 있어야 해요' };
+  if (known && o.from?.page) pieces = pieces.filter(x => x.b >= o.from.page).map(x => x.a < o.from.page ? { ...x, a: o.from.page } : x);
+  else pieces = pieces.slice(Math.max(0, o.from?.unit || 0));
+  if (!pieces.length) return { items: [], warn: '남은 회차가 없어요' };
+  if (!o.days?.length) return { items: [], warn: '공부하는 요일을 골라 주세요' };
+  const D = o.endDate ? countDays(o.start, o.endDate, o.days, rest) : 0;
+  if (o.endDate && !D) return { items: [], warn: '끝낼 날까지 공부하는 날이 없어요' };
+
+  let chunks, dates, daily, warn = '';
+  if (known) {
+    const avg = (o.totalPages - U[0].p + 1) / U.length, total = pieces.reduce((s, x) => s + pages(x), 0);
+    const target = Math.max(1, D ? total / D : per * avg);
+    const split = [];
+    for (const x of pieces) {
+      if (pages(x) <= target * 1.5) { split.push(x); continue; }
+      const size = Math.ceil(pages(x) / Math.round(pages(x) / target)), n = Math.ceil(pages(x) / size);
+      for (let k = 0; k < n; k++) split.push({ ...x, a: x.a + k * size, b: Math.min(x.b, x.a + (k + 1) * size - 1), part: [k + 1, n] });
+    }
+    chunks = [];
+    for (const x of split) { // 목표의 절반보다 짧으면 다음 회차와 같은 날에
+      const c = chunks.at(-1);
+      if (c && !x.part && !c.at(-1).part && sum(c) < target * 0.5 && sum(c) + pages(x) <= target * 1.5) c.push(x);
+      else chunks.push([x]);
+    }
+    const c2 = chunks.at(-1), c1 = chunks.at(-2); // 마지막 날이 너무 짧으면 앞날에 붙임
+    if (c1 && sum(c2) < target * 0.5 && !c2[0].part && !c1.at(-1).part && sum(c1) + sum(c2) <= target * 1.5) chunks.splice(-2, 2, [...c1, ...c2]);
+    dates = planDates(o.start, o.days, chunks.length, 1, rest);
+    daily = `하루 약 ${Math.round(target)}쪽`;
+    if (target > 2 * per * avg) warn = `하루 ${Math.round(target)}쪽이 돼요. 끝낼 날을 늦출까요?`;
+  } else {
+    const perDate = D ? Math.ceil(pieces.length / D) : per;
+    chunks = pieces.map(x => [x]);
+    dates = planDates(o.start, o.days, chunks.length, perDate, rest);
+    daily = `하루 ${perDate}회차`;
+    if (perDate > 2 * per) warn = `하루 ${perDate}회차가 돼요. 끝낼 날을 늦출까요?`;
+  }
+  if (dates.length < chunks.length) return { items: [], warn: '날짜를 만들 수 없어요. 요일·시작일을 확인해 주세요' };
+  const items = chunks.map((c, k) => ({ unit_no: c[0].i + 1, title: chunkTitle(c, known),
+    page_from: known ? c[0].a : null, page_to: known ? c.at(-1).b : null, due: dates[k] }));
+  const first = dates[0], last = dates.at(-1);
+  let note = '';
+  if (o.endDate && last > o.endDate) warn = warn || `끝낼 날(${md(o.endDate)})보다 늦은 ${md(last)}에 끝나요`;
+  else if (o.endDate && addDay(last, 7) < o.endDate) note = `${md(last)}에 끝나요 (끝낼 날보다 일찍)`;
+  return { items, first, last, daily, warn, note };
+}
+
+// 자체 검사: node 로 import('./plan.js').then(m => m.selfTest()) → 'ok'
+export function selfTest() {
+  const ok = (c, m) => { if (!c) throw new Error('plan.js 검사 실패: ' + m); };
+  const days = [1, 2, 3, 4, 5], start = '2026-12-21'; // 월요일
+  ok(planDates(start, days, 6).at(-1) === '2026-12-28', '주말 건너뛰기');
+  ok(countDays(start, '2026-12-27', days) === 5, '공부 날 세기');
+  const toc = parseToc('1강 | 덧셈 | 1\n2강 | 뺄셈 | 3\n3강 | 곱셈 | 5\n4강 | 나눗셈 | 21');
+  ok(toc[1].p === 3 && toc[3].name === '4강 나눗셈', '목차 쪽수');
+  ok(parseToc('1강 | 덧셈')[0].p === null, '쪽수 없는 목차');
+  // 하루 4쪽: 1·2강(2쪽씩) 묶고, 3강(16쪽) 나누기
+  const r = planSchedule({ units: toc, totalPages: 24, start, days, perDay: 1, endDate: '2026-12-25' });
+  ok(r.items[0].title === '1강 덧셈 · 2강 뺄셈 (p.1~4)', '묶기 ' + r.items[0].title);
+  ok(r.items.some(x => x.title.startsWith('3강 곱셈 (1/')), '나누기');
+  ok(r.items.at(-1).page_to === 24, '끝 쪽');
+  // 13쪽부터 (3강 중간)
+  const r2 = planSchedule({ units: toc, totalPages: 24, from: { page: 13 }, start, days, perDay: 1 });
+  ok(r2.items[0].page_from === 13 && r2.items[0].unit_no === 3, '쪽 위치');
+  // 쪽수 모름: 회차로만, 끝낼 날 맞추기 (10회차 ÷ 5일 = 하루 2)
+  const u = Array.from({ length: 10 }, (_, i) => ({ name: `${i + 1}일차`, p: null }));
+  const r3 = planSchedule({ units: u, from: { unit: 0 }, start, days, perDay: 1, endDate: '2026-12-25' });
+  ok(r3.daily === '하루 2회차' && r3.last === '2026-12-25' && !r3.warn, '회차 나누기');
+  ok(planSchedule({ units: u, start, days, endDate: '2026-12-23' }).warn.startsWith('하루 4회차'), '많으면 경고');
+  ok(planSchedule({ units: u, from: { unit: 4 }, start, days }).items[0].unit_no === 5, '회차 위치');
+  return 'ok';
+}

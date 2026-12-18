@@ -163,3 +163,9 @@ body[data-theme][data-level="KINDER"] .btn { font-family: var(--tf); font-weight
 :is(.jtxt, .jkey, .jopt, .jkana) :is(.jjp, .jhira, .jko, .jmean) { word-break: keep-all; overflow-wrap: anywhere; }
 /* 카드 밖 안내 글(배경 그림 위)도 읽히게 흰 띠 */
 [data-theme] #app > p.muted { background: rgba(255,255,255,.85); border-radius: 10px; padding: 4px 10px; color: #374151; }
+
+/* 부모 화면 (2026-12-18): 그림 배경 고정, 흰 카드, 기본 글꼴만 (꾸밈 글꼴 없음) */
+body[data-theme="parent"] { --tf: var(--bf); background: #F5F3FF url("../img/theme/parent/bg.jpg") center / cover fixed; }
+[data-theme="parent"] :is(h1, h2, .top > .who, .btn.big, .btn.tile) { font-weight: 800; }
+[data-theme="parent"] .card { background: rgba(255,255,255,.94); }
+[data-theme="parent"] h2 { background: rgba(255,255,255,.85); border-radius: 10px; padding: 4px 10px; display: inline-block; }

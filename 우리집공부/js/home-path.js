@@ -84,6 +84,6 @@ export function askOut(logout) {
 }
 
 // 아래 메뉴 줄: [그림, 글자, 탭 이름]
-const NAV_IMG = { today: 'nav-today', more: 'nav-more', me: 'nav-me', room: 'nav-room', books: 'book' };
+const NAV_IMG = { today: 'nav-today', more: 'nav-more', me: 'nav-me', room: 'nav-room', books: 'book', approve: 'nav-approve', plan: 'nav-plan', set: 'nav-set' };
 export const navHtml = (tabs, on) => `<nav class="bnav">${tabs.map(([ico, label, id]) =>
   `<button class="${id === on ? 'on' : ''}" data-tab="${id}"><span data-img="${NAV_IMG[id]}"><i class="ico">${ico}</i></span><span>${label}</span></button>`).join('')}</nav>`;

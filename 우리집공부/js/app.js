@@ -47,7 +47,7 @@ const THEME_FONT = {
 // 예전에 저장된 모르는 이름(pixel 등)은 무시하고 나이로
 export const themeOf = p => (['block', 'racing', 'ping', 'plain'].includes(p.theme) && p.theme) || (p.level_type === 'KINDER' ? 'ping' : p.grade >= 6 ? 'block' : 'racing');
 function applyTheme(p) {
-  const t = p.role !== 'PARENT' && themeOf(p) !== 'plain' ? themeOf(p) : '';
+  const t = p.role === 'PARENT' ? 'parent' : themeOf(p) !== 'plain' ? themeOf(p) : ''; // 부모는 그림 테마 parent (꾸밈 글꼴 없음)
   document.body.dataset.theme = t;
   if (THEME_FONT[t]) document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="${THEME_FONT[t]}">`);
   themeImages(t);
@@ -56,7 +56,8 @@ function applyTheme(p) {
 // 가족이 img/theme/<테마>/ 에 넣은 그림(PNG)이 있으면 data-img 자리의 이모지 대신 보여 줌. 없으면 이모지 그대로
 const IMG_SLOTS = ['avatar', 'play', 'color', 'book', 'start', 'party', 'hangul', 'number', 'english', 'think', 'mix',
   'subj-kor', 'subj-math', 'subj-eng', 'subj-sci', 'subj-soc', 'subj-art', 'subj-etc',
-  'gift', 'jp', 'money', 'nav-today', 'nav-more', 'nav-me', 'nav-room', 'streak', 'star', 'door', 'timer', 'tens', 'write', 'book'];
+  'gift', 'jp', 'money', 'nav-today', 'nav-more', 'nav-me', 'nav-room', 'streak', 'star', 'door', 'timer', 'tens', 'write', 'book',
+  'nav-approve', 'nav-plan', 'nav-set', 'workbook', 'activity', 'backup', 'ok', 'redo', 'push', 'rest', 'pin', 'deadline', 'theme', 'voice'];
 const TILE = ['play', 'color', 'book', 'hangul', 'number', 'english', 'think', 'mix', 'tens', 'write', 'jp', 'money']; // 셋째 큰 버튼은 그림도 크게
 function themeImages(t) {
   document.getElementById('theme-img')?.remove();

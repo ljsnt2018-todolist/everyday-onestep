@@ -1,0 +1,126 @@
+// 부모 📅 일정 탭의 교재 목록: "지금 12회차 · 남은 18개 · 끝 3/15" + [📍 위치 바꾸기] → 남은 일정 다시 짜기
+// 다시 짤 때 PENDING·REJECTED 만 바꿈 (끝낸 기록·별은 그대로). 계산은 plan.js planSchedule
+import { sb, me, esc, check, toast, today } from './db.js';
+import { planSchedule } from './plan.js';
+import { dayPicker, pickedDays, restSet } from './workbook.js';
+
+const UNIT = { LECTURE: '강', DAY: '일차', UNIT: '단원', PAGE: '쪽' };
+const md = s => s ? s.slice(5).replace('-', '/') : '';
+let cols = null; // update_workbook2.sql 을 실행했는지 (새 칸이 있는지)
+
+export async function hasCols() {
+  if (cols === null) cols = !(await sb.from('workbooks').select('end_date,toc').limit(1)).error;
+  return cols;
+}
+export const SQL_NOTE = '<p class="card note small">📍 위치 바꾸기·쪽수·끝낼 날을 쓰려면 Supabase SQL Editor 에서 <b>update_workbook2.sql</b> 을 먼저 실행해 주세요.</p>';
+
+// 미리보기 글 (등록 화면도 같이 씀)
+export function planText(r) {
+  if (!r.items.length) return `<span class="warn">${esc(r.warn || '목차나 총 회차, 요일을 넣으면 일정이 미리 보여요')}</span>`;
+  return `총 ${r.items.length}번 · ${md(r.first)} ~ ${md(r.last)} · ${r.daily}
+    ${r.warn ? `<br><span class="warn">⚠️ ${esc(r.warn)}</span>` : ''}${r.note ? `<br>✅ ${esc(r.note)}` : ''}
+    <br><span class="muted">${r.items.slice(0, 3).map(i => `${md(i.due)} ${esc(i.title)}`).join('<br>')}${r.items.length > 3 ? '<br>…' : ''}</span>`;
+}
+
+export async function drawBooks(el, ctx) {
+  const ok = await hasCols();
+  const kid = Object.fromEntries(ctx.kids.map(k => [k.id, k]));
+  const fid = me.profile.family_id;
+  const wbs = await sb.from('workbooks').select(`*,subjects(name,color_hex)`)
+    .eq('family_id', fid).eq('is_done', false).order('created_at', { ascending: false }).then(check);
+  const left = await sb.from('study_tasks').select(`workbook_id,unit_no,due_date${ok ? ',page_from' : ''}`)
+    .eq('family_id', fid).not('workbook_id', 'is', null).in('status', ['PENDING', 'REJECTED']).order('due_date').then(check);
+  el.innerHTML = (ok ? '' : SQL_NOTE) + (wbs.length ? wbs.map(w => {
+    const mine = left.filter(t => t.workbook_id === w.id).sort((x, y) => x.due_date.localeCompare(y.due_date) || x.unit_no - y.unit_no), now = mine[0];
+    const pos = now ? (now.page_from ? `p.${now.page_from}` : `${now.unit_no}${UNIT[w.unit_label_type] || '회차'}`) : '다 했어요 🎉';
+    return `<div class="card task wb" data-wb="${w.id}" style="border-left-color:${esc(w.subjects?.color_hex || '#999')}">
+      <div class="row"><span class="muted small">${esc(kid[w.child_id]?.avatar)} ${esc(kid[w.child_id]?.nickname)} · ${esc(w.subjects?.name || '')}${w.has_lecture ? ' · 🎬' : ''}</span>
+        <button class="link" data-del="${w.id}">지우기</button></div>
+      <b>${esc(w.title)}</b>
+      <div class="small">지금 ${pos} · 남은 ${mine.length}개${mine.length ? ` · 끝 ${md(mine.at(-1).due_date)}` : ''}${w.end_date ? ` (목표 ${md(w.end_date)})` : ''}</div>
+      ${ok ? `<button class="btn ghost small" data-pos="${w.id}" data-img="pin"><i class="ico">📍</i> 위치 바꾸기</button>` : ''}
+      <div class="repos"></div>
+    </div>`;
+  }).join('') : '<p class="card center muted">아직 없어요</p>');
+
+  el.onclick = async e => {
+    const d = e.target.closest('[data-del]'), p = e.target.closest('[data-pos]');
+    if (d) return onDelete(wbs.find(w => w.id === d.dataset.del), ctx);
+    if (p) return openRepos(p.closest('.wb').querySelector('.repos'), wbs.find(w => w.id === p.dataset.pos), ctx);
+  };
+}
+
+async function onDelete(w, ctx) {
+  if (!confirm(`'${w.title}' 교재와 아직 안 한 일정을 지울까요?\n(이미 한 공부 기록과 별은 남아요)`)) return;
+  await sb.from('study_tasks').delete().eq('workbook_id', w.id).in('status', ['PENDING', 'REJECTED']).then(check);
+  await sb.from('workbooks').delete().eq('id', w.id).then(check);
+  toast('지웠어요');
+  ctx.redraw();
+}
+
+// 교재 회차 목록: 저장된 목차(toc), 없으면(예전 교재) 일정 제목에서 찾기
+function unitsOf(w, tasks) {
+  if (Array.isArray(w.toc) && w.toc.length) return w.toc;
+  const name = {};
+  for (const t of tasks) if (t.unit_no && !name[t.unit_no]) name[t.unit_no] = t.title.replace(`${w.title} - `, '').replace(/ \(p\..*$/, '');
+  return Array.from({ length: w.total_units }, (_, i) => ({ name: name[i + 1] || `${i + 1}${UNIT[w.unit_label_type] || ''}`, p: null }));
+}
+
+async function openRepos(box, w, ctx) {
+  if (box.innerHTML) { box.innerHTML = ''; return; }
+  const [tasks, rest] = await Promise.all([
+    sb.from('study_tasks').select('id,unit_no,title,status,due_date').eq('workbook_id', w.id).order('due_date').then(check),
+    restSet(),
+  ]);
+  const units = unitsOf(w, tasks), todo = tasks.filter(t => ['PENDING', 'REJECTED'].includes(t.status));
+  const pages = w.total_pages > 0 && units.every(u => u.p > 0);
+  // 예전 교재는 요일·하루 회차가 비어 있음 → 남은 일정 날짜에서 짐작 (부모가 고칠 수 있음)
+  const days = w.study_days?.length ? w.study_days : [...new Set(todo.map(t => new Date(t.due_date + 'T00:00:00Z').getUTCDay()))];
+  const per = w.per_day || Math.max(1, ...Object.values(todo.reduce((m, t) => (m[t.due_date] = (m[t.due_date] || 0) + 1, m), {})));
+  box.innerHTML = `
+    <div class="actions">
+      <select class="rmode" style="flex:0 0 auto;width:auto">
+        <option value="unit">지금 몇 회차부터</option>${pages ? '<option value="page">어디까지 했나요 (쪽)</option>' : ''}</select>
+      <input type="number" class="rn" min="1" value="${todo[0]?.unit_no || 1}">
+    </div>
+    <label class="f">끝낼 날 (선택)</label><input type="date" class="rend" value="${w.end_date || ''}">
+    <label class="f">다시 시작할 날</label><input type="date" class="rstart" value="${today()}">
+    <label class="f">공부하는 요일</label>${dayPicker(days.length ? days : [1, 2, 3, 4, 5])}
+    <label class="f">하루에 몇 회차 (끝낼 날이 없을 때)</label><input type="number" class="rper" min="1" value="${per}">
+    <p class="small rprev"></p>
+    <button class="btn big rsave">이대로 남은 일정 다시 짜기</button>`;
+  const q = s => box.querySelector(s);
+  const plan = () => {
+    const n = parseInt(q('.rn').value) || 1, page = q('.rmode').value === 'page';
+    return planSchedule({ units, totalPages: w.total_pages, start: q('.rstart').value, days: pickedDays(box), rest,
+      perDay: parseInt(q('.rper').value) || 1, endDate: q('.rend').value || null,
+      from: page ? { page: n + 1 } : { unit: n - 1 } });
+  };
+  const show = () => { q('.rprev').innerHTML = planText(plan()); };
+  q('.rmode').onchange = () => { q('.rn').value = q('.rmode').value === 'page' ? (units[(todo[0]?.unit_no || 1) - 1]?.p || 1) - 1 : todo[0]?.unit_no || 1; show(); };
+  box.oninput = show;
+  show();
+  q('.rsave').onclick = async e => {
+    const r = plan();
+    if (!r.items.length) return toast(r.warn || '일정을 만들 수 없어요');
+    if (!confirm(`남은 일정 ${todo.length}개를 지우고 ${r.items.length}개로 다시 짤까요?\n(끝낸 기록과 별은 그대로예요)`)) return;
+    e.target.disabled = true;
+    try {
+      await replan(w, todo.map(t => t.id), r.items, { end_date: q('.rend').value || null, study_days: pickedDays(box), per_day: parseInt(q('.rper').value) || 1 });
+      toast(`다시 짰어요: ${r.items.length}개, 마지막 ${md(r.last)}`);
+      ctx.redraw();
+    } finally { e.target.disabled = false; }
+  };
+}
+
+// 새 일정을 먼저 넣고, 그다음 예전 남은 일정을 지움 (중간에 실패해도 일정이 사라지지 않게)
+export async function replan(w, oldIds, items, wbPatch) {
+  await sb.from('study_tasks').insert(items.map(it => ({
+    family_id: w.family_id, child_id: w.child_id, workbook_id: w.id, subject_id: w.subject_id,
+    title: `${w.title} - ${it.title}`, unit_no: it.unit_no, task_type: 'MAIN_STUDY', due_date: it.due,
+    page_from: it.page_from, page_to: it.page_to,
+  }))).then(check);
+  for (let i = 0; i < oldIds.length; i += 100)
+    await sb.from('study_tasks').delete().in('id', oldIds.slice(i, i + 100)).in('status', ['PENDING', 'REJECTED']).then(check);
+  if (Object.keys(wbPatch).length) await sb.from('workbooks').update(wbPatch).eq('id', w.id).then(check);
+}
