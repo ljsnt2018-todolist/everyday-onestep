@@ -37,7 +37,7 @@ route('today', async (tab = 'today') => {
     room: () => `<h2>🎈 놀이방</h2><div class="grid2">
       ${big('play', '🎈', 'play', '놀이 학습', '')}${big('color', '🎨', 'color', '색칠 놀이', '')}${p.jp_enabled ? big('jp', '🇯🇵', 'jp', '일본어', '') : ''}
       </div><button class="btn ghost out" id="out" data-img="door"><i class="ico">🚪</i> 나가기</button>`,
-    more: () => `<h2>➕ 더 하기</h2>${big('jp', '🇯🇵', 'jp', '일본어 다른 회')}`,
+    more: () => `<h2>➕ 더 하기</h2>${big('jp', '🇯🇵', 'jp', '일본어 회화')}`,
     me: () => `<h2>🏅 내 기록</h2><div class="card center"><div class="recs">
         <span data-img="streak"><i class="ico">🔥</i><b>${fresh.streak_days}일</b><small class="muted">연속</small></span>
         <span data-img="star"><i class="ico">⭐</i><b>${fresh.total_points}</b><small class="muted">별</small></span></div></div>
