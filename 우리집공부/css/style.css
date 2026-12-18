@@ -157,7 +157,8 @@ body[data-level="KINDER"] .avatar { font-size: 40px; }
 .jbig { display: block; margin: 10px auto; border: 0; background: none; cursor: pointer; }
 .jbig.on .jface { box-shadow: 0 0 0 6px #F9A8D4; }
 .jrec { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
-.jrec .btn { font-size: 20px; }
+.jrec .btn { font-size: 16px; flex: 1 1 auto; min-width: 72px; width: auto; padding: 10px 8px; margin: 0; word-break: keep-all; white-space: nowrap; }
+body[data-level="KINDER"] .jrec .btn { font-size: 30px; }
 .jopts { display: grid; gap: 10px; margin: 10px 0; }
 .jopt { font-size: 22px; display: flex; flex-direction: column; gap: 4px; align-items: center; }
 .jopt .jjp { font-size: 26px; }
@@ -166,6 +167,7 @@ body[data-level="KINDER"] .avatar { font-size: 40px; }
 /* 아이 홈: 캐릭터 말풍선, 할 일 길(지그재그), 🎁, 상세 시트, 아래 메뉴 줄 */
 .mascot { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; padding: 4px; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .mascot img, .mascot > .ico { width: 72px; height: 72px; flex: none; object-fit: contain; font-size: 52px; line-height: 72px; text-align: center; }
+.bubble { font-size: 20px; }
 .bubble { position: relative; background: #fff; color: #1F2937; border-radius: 16px; padding: 10px 14px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,.1); word-break: keep-all; }
 .bubble::before { content: ""; position: absolute; left: -8px; top: 50%; margin-top: -8px; border: 8px solid transparent; border-left: 0; border-right-color: #fff; }
 .path { position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 10px 0 20px; }
@@ -214,3 +216,4 @@ body[data-level="KINDER"] .bnav { --img: 56px; } body[data-level="KINDER"] .door
 body[data-level="KINDER"] .grid2 .btn.tile { --img: min(24vw, 180px); }
 .pgift.open { --img: 150px; } body[data-level="KINDER"] .pgift.open { --img: 200px; }
 .chips span { white-space: nowrap; }
+.top > .who { font-size: 22px; }

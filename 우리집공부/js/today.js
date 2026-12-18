@@ -2,7 +2,6 @@
 // 메뉴: 첫째·둘째 [오늘][더 하기][내 기록], 셋째 [오늘][놀이방][동화책]. 길·시트·메뉴 그림은 home-path.js
 import { sb, me, $app, esc, check, today, route, go } from './db.js';
 import { logout, themeOf } from './app.js';
-import { speak } from './sound.js';
 import { isDone, bubbleText, mascot, showMascot, pathHtml, sheetHtml, navHtml, askOut } from './home-path.js';
 
 route('today', async (tab = 'today') => {
@@ -49,7 +48,7 @@ route('today', async (tab = 'today') => {
   $app().innerHTML = `
     <header class="top">
       <span class="avatar" data-img="avatar"><i class="ico">${esc(p.avatar)}</i></span>
-      <b>${esc(p.nickname)}</b>
+      <b class="who">${esc(p.nickname)}</b>
       <span class="chips"><span data-img="streak"><i class="ico">🔥</i> ${fresh.streak_days}일</span><span data-img="star"><i class="ico">⭐</i> ${fresh.total_points}</span></span>
       <button class="door" id="door" aria-label="나가기" data-img="door"><i class="ico">🚪</i></button>
     </header>
@@ -64,8 +63,7 @@ route('today', async (tab = 'today') => {
   on('jp', () => go('jp'));
   on('play', () => go('play'));
   on('color', () => go('color'));
-  on('bubble', () => kinder && speak([[null, say]]));
-  if (kinder && tab === 'today') speak([[null, say]]); // 셋째: 처음 열릴 때 읽어 줌
+  // 말풍선 소리는 뺌(기기 목소리가 딱딱함, 2026-12-18). 나중에 voicebox 나레이션 녹음을 넣으면 여기서 speak 로 틀기
   $app().querySelectorAll('[data-tab]').forEach(b => b.onclick = () =>
     b.dataset.tab === 'books' ? go('books') : go('today', b.dataset.tab));
   $app().querySelectorAll('[data-task]').forEach(b => b.onclick = () => {

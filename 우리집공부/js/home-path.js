@@ -21,7 +21,7 @@ export function bubbleText(todays, next) {
 }
 
 export const mascot = (t, text) => `
-  <button class="mascot" id="bubble" aria-label="말 듣기">
+  <button class="mascot" id="bubble" aria-label="캐릭터 말">
     <i class="ico">${esc(me.profile.avatar)}</i>${t ? `<img src="img/theme/${t}/mascot.png" alt="" hidden>` : ''}
     <span class="bubble">${esc(text)}</span></button>`;
 
