@@ -2,9 +2,16 @@
 import { sb, byOrder, me, $app, esc, check, toast, today, route, go } from './db.js';
 import { planDates, planSchedule, parseToc } from './plan.js';
 import { hasCols, SQL_NOTE, planText, replan } from './parent-books.js';
+import { tocTable } from './toc-edit.js';
 
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
-const UNIT = { LECTURE: '강', DAY: '일차', UNIT: '단원', PAGE: '쪽' };
+export const UNIT = { LECTURE: '강', DAY: '일차', WEEK: '주', UNIT: '단원', PAGE: '쪽' }; // WEEK 는 update_workbook3.sql 뒤에 저장됨
+
+// 📷 사진으로 목차 넣기 안내 (앱 안 AI 없이: 폰 카메라·구글 렌즈의 글자 복사 → 붙여넣기)
+export const PHOTO_HELP = `<details class="note small"><summary>📷 사진으로 목차 넣기</summary>
+  <ol><li>갤럭시 <b>카메라</b>로 목차 쪽을 비추고 노란 <b>T</b>(글자 인식) 버튼, 또는 <b>구글 렌즈</b> → <b>텍스트</b></li>
+  <li><b>모두 선택</b> → <b>복사</b></li><li>아래 칸을 길게 눌러 <b>붙여넣기</b> → 표에서 틀린 줄만 고치기</li></ol>
+  <p class="muted">점선·책 제목·머리말은 알아서 빼고, 줄 끝 숫자는 시작 쪽으로 읽어요.</p></details>`;
 
 export { planDates }; // 활동 화면이 여기서 가져감 (계산은 plan.js)
 
@@ -45,8 +52,10 @@ route('workbook', async pick => { // pick: 일정 탭에서 고른 아이 (미�
       <input id="url" type="url" placeholder="강의실 주소 (https://…) — 비밀번호는 적지 마세요" hidden>
       <label class="f">회차 이름</label>
       <select id="unit">${Object.entries(UNIT).map(([k, v]) => `<option value="${k}" ${k === 'DAY' ? 'selected' : ''}>${v}</option>`).join('')}</select>
-      <label class="f">목차 붙여넣기 (한 줄에 한 회차, 셋째 칸은 시작 쪽·선택)</label>
-      <textarea id="toc" rows="6" placeholder="1강 | 분수의 덧셈 | 5&#10;2강 | 분수의 뺄셈 | 13"></textarea>
+      <label class="f">목차 붙여넣기 (한 줄에 한 회차, 줄 끝 숫자는 시작 쪽·선택)</label>
+      ${PHOTO_HELP}
+      <textarea id="toc" rows="5" placeholder="1강 분수의 덧셈 ····· 5&#10;2강 | 분수의 뺄셈 | 13"></textarea>
+      <div id="tocT"></div>
       <label class="f">목차가 없으면: 총 회차 수</label>
       <input id="count" type="number" min="1" placeholder="예: 30">
       <div ${ok ? '' : 'hidden'}>
@@ -74,8 +83,10 @@ route('workbook', async pick => { // pick: 일정 탭에서 고른 아이 (미�
 
   const $ = id => document.getElementById(id);
   const form = $('form');
+  const table = tocTable($('tocT'));
+  $('toc').oninput = () => table.set(parseToc($('toc').value)); // 붙여 넣으면 표로, 표에서 고침
   const units = () => {
-    const toc = parseToc($('toc').value);
+    const toc = table.get();
     if (toc.length) return toc;
     const n = Math.min(parseInt($('count').value) || 0, 1000);
     return Array.from({ length: n }, (_, i) => ({ name: `${i + 1}${UNIT[$('unit').value]}`, p: null }));
@@ -106,11 +117,12 @@ route('workbook', async pick => { // pick: 일정 탭에서 고른 아이 (미�
     e.target.disabled = true;
     const more = ok ? { end_date: $('end').value || null, total_pages: parseInt($('pages').value) || null,
       study_days: pickedDays(form), per_day: parseInt($('per').value) || 1, toc: list } : {};
-    const wb = await sb.from('workbooks').insert({
+    const { data: wb, error } = await sb.from('workbooks').insert({
       family_id: fid, child_id: $('kid').value, subject_id: $('sub').value, title,
       has_lecture: !!url, site_url: url || null, unit_label_type: $('unit').value,
       total_units: list.length, min_minutes: Math.max(0, parseInt($('min').value) || 0), ...more,
-    }).select('*').single().then(check).catch(err => { e.target.disabled = false; throw err; });
+    }).select('*').single();
+    if (error) { e.target.disabled = false; return toast(saveError(error)); }
     if (!ok) r.items.forEach(i => { delete i.page_from; delete i.page_to; }); // 새 칸이 없으면 쪽은 빼고
     try { await replan(wb, [], r.items, {}); } catch (err) { // 일정이 안 만들어졌으면 교재도 지워서 반쪽짜리가 남지 않게
       await sb.from('workbooks').delete().eq('id', wb.id);
@@ -121,3 +133,7 @@ route('workbook', async pick => { // pick: 일정 탭에서 고른 아이 (미�
     go('parent', 'plan');
   };
 });
+
+// 저장 실패 안내: "주" 종류는 update_workbook3.sql 을 실행해야 저장됨
+export const saveError = e => e.code === '23514' && /unit_label_type/.test(e.message)
+  ? '"주" 종류는 Supabase 에서 update_workbook3.sql 을 실행한 뒤에 쓸 수 있어요' : '문제가 생겼어요: ' + e.message;

@@ -3,10 +3,11 @@
 import { sb, me, esc, check, toast, today } from './db.js';
 import { planSchedule } from './plan.js';
 import { who } from './face.js';
-import { dayPicker, pickedDays, restSet } from './workbook.js';
+import { dayPicker, pickedDays, restSet, UNIT } from './workbook.js';
+import { openEdit } from './parent-edit.js';
+import { drawArchive } from './parent-archive.js';
 
-const UNIT = { LECTURE: '강', DAY: '일차', UNIT: '단원', PAGE: '쪽' };
-const md = s => s ? s.slice(5).replace('-', '/') : '';
+export const md = s => s ? s.slice(5).replace('-', '/') : '';
 let cols = null; // update_workbook2.sql 을 실행했는지 (새 칸이 있는지)
 
 export async function hasCols() {
@@ -27,32 +28,37 @@ export async function drawBooks(el, ctx) {
   const ok = await hasCols();
   const kid = Object.fromEntries(ctx.kids.map(k => [k.id, k]));
   const fid = me.profile.family_id;
-  const wbs = await sb.from('workbooks').select(`*,subjects(name,color_hex)`)
-    .eq('family_id', fid).eq('is_done', false).order('created_at', { ascending: false }).then(check);
+  const all = await sb.from('workbooks').select(`*,subjects(name,color_hex)`)
+    .eq('family_id', fid).order('created_at', { ascending: false }).then(check);
   const left = await sb.from('study_tasks').select(`workbook_id,unit_no,due_date${ok ? ',page_from' : ''}`)
     .eq('family_id', fid).not('workbook_id', 'is', null).in('status', ['PENDING', 'REJECTED']).order('due_date').then(check);
-  const list = ctx.who ? wbs.filter(w => w.child_id === ctx.who) : wbs; // 일정 탭에서 고른 아이만
+  const mineOf = x => !ctx.who || x.child_id === ctx.who; // 일정 탭에서 고른 아이만
+  const list = all.filter(w => !w.is_done && mineOf(w));
   el.innerHTML = (ok ? '' : SQL_NOTE) + (list.length ? list.map(w => {
     const mine = left.filter(t => t.workbook_id === w.id).sort((x, y) => x.due_date.localeCompare(y.due_date) || x.unit_no - y.unit_no), now = mine[0];
-    const pos = now ? (now.page_from ? `p.${now.page_from}` : `${now.unit_no}${UNIT[w.unit_label_type] || '회차'}`) : '다 했어요 🎉';
+    const pos = now ? (now.page_from ? `p.${now.page_from}` : `${now.unit_no}${UNIT[w.unit_label_type] || '회차'}`) : null;
     return `<div class="card task wb" data-wb="${w.id}" style="border-left-color:${esc(w.subjects?.color_hex || '#999')}">
       <div class="row"><span class="muted small">${who(kid[w.child_id], ctx.kids)} · ${esc(w.subjects?.name || '')}${w.has_lecture ? ' · 🎬' : ''}</span>
-        <button class="link" data-del="${w.id}">지우기</button></div>
+        ${ok ? `<button class="link" data-edit="${w.id}">✏️ 고치기</button>` : ''}</div>
       <b>${esc(w.title)}</b>
-      <div class="small">지금 ${pos} · 남은 ${mine.length}개${mine.length ? ` · 끝 ${md(mine.at(-1).due_date)}` : ''}${w.end_date ? ` (목표 ${md(w.end_date)})` : ''}</div>
-      ${ok ? `<button class="btn ghost small" data-pos="${w.id}" data-img="pin"><i class="ico">📍</i> 위치 바꾸기</button>` : ''}
+      ${pos ? `<div class="small">지금 ${pos} · 남은 ${mine.length}개 · 끝 ${md(mine.at(-1).due_date)}${w.end_date ? ` (목표 ${md(w.end_date)})` : ''}</div>
+      ${ok ? `<button class="btn ghost small" data-pos="${w.id}" data-img="pin"><i class="ico">📍</i> 위치 바꾸기</button>` : ''}`
+      : `<div class="small">🎉 끝남 (남은 일정 없음)</div><button class="btn ghost small" data-arc="${w.id}">📦 보관하기</button>`}
       <div class="repos"></div>
     </div>`;
-  }).join('') : '<p class="card center muted">아직 없어요</p>');
+  }).join('') : '<p class="card center muted">아직 없어요</p>') + '<div id="arc"></div>';
+  drawArchive(el.querySelector('#arc'), all.filter(w => w.is_done && mineOf(w)), ctx);
 
   el.onclick = async e => {
-    const d = e.target.closest('[data-del]'), p = e.target.closest('[data-pos]');
-    if (d) return onDelete(wbs.find(w => w.id === d.dataset.del), ctx);
-    if (p) return openRepos(p.closest('.wb').querySelector('.repos'), wbs.find(w => w.id === p.dataset.pos), ctx);
+    const p = e.target.closest('[data-pos]'), ed = e.target.closest('[data-edit]'), a = e.target.closest('[data-arc]');
+    const box = (p || ed)?.closest('.wb').querySelector('.repos');
+    if (p) return openRepos(box, list.find(w => w.id === p.dataset.pos), ctx);
+    if (ed) return openEdit(box, list.find(w => w.id === ed.dataset.edit), ctx);
+    if (a) { await sb.from('workbooks').update({ is_done: true }).eq('id', a.dataset.arc).then(check); toast('📦 보관함에 넣었어요'); ctx.redraw(); }
   };
 }
 
-async function onDelete(w, ctx) {
+export async function onDelete(w, ctx) {
   if (!confirm(`'${w.title}' 교재와 아직 안 한 일정을 지울까요?\n(이미 한 공부 기록과 별은 남아요)`)) return;
   await sb.from('study_tasks').delete().eq('workbook_id', w.id).in('status', ['PENDING', 'REJECTED']).then(check);
   await sb.from('workbooks').delete().eq('id', w.id).then(check);
@@ -61,7 +67,7 @@ async function onDelete(w, ctx) {
 }
 
 // 교재 회차 목록: 저장된 목차(toc), 없으면(예전 교재) 일정 제목에서 찾기
-function unitsOf(w, tasks) {
+export function unitsOf(w, tasks) {
   if (Array.isArray(w.toc) && w.toc.length) return w.toc;
   const name = {};
   for (const t of tasks) if (t.unit_no && !name[t.unit_no]) name[t.unit_no] = t.title.replace(`${w.title} - `, '').replace(/ \(p\..*$/, '');
@@ -82,8 +88,9 @@ async function openRepos(box, w, ctx) {
   box.innerHTML = `
     <div class="actions">
       <select class="rmode" style="flex:0 0 auto;width:auto">
-        <option value="unit">지금 몇 회차부터</option>${pages ? '<option value="page">어디까지 했나요 (쪽)</option>' : ''}</select>
-      <input type="number" class="rn" min="1" value="${todo[0]?.unit_no || 1}">
+        <option value="unit">이것부터</option>${pages ? '<option value="page">이 쪽까지 했어요</option>' : ''}</select>
+      <select class="ru">${units.map((u, i) => `<option value="${i + 1}" ${i + 1 === (todo[0]?.unit_no || 1) ? 'selected' : ''}>${esc(u.name)}${u.p ? ` (${u.p}쪽)` : ''}</option>`).join('')}</select>
+      <input type="number" class="rn" min="1" placeholder="다 한 쪽" hidden>
     </div>
     <label class="f">끝낼 날 (선택)</label><input type="date" class="rend" value="${w.end_date || ''}">
     <label class="f">다시 시작할 날</label><input type="date" class="rstart" value="${today()}">
@@ -93,13 +100,13 @@ async function openRepos(box, w, ctx) {
     <button class="btn big rsave">이대로 남은 일정 다시 짜기</button>`;
   const q = s => box.querySelector(s);
   const plan = () => {
-    const n = parseInt(q('.rn').value) || 1, page = q('.rmode').value === 'page';
+    const page = q('.rmode').value === 'page', n = parseInt(q(page ? '.rn' : '.ru').value) || 1;
     return planSchedule({ units, totalPages: w.total_pages, start: q('.rstart').value, days: pickedDays(box), rest,
       perDay: parseInt(q('.rper').value) || 1, endDate: q('.rend').value || null,
       from: page ? { page: n + 1 } : { unit: n - 1 } });
   };
   const show = () => { q('.rprev').innerHTML = planText(plan()); };
-  q('.rmode').onchange = () => { q('.rn').value = q('.rmode').value === 'page' ? (units[(todo[0]?.unit_no || 1) - 1]?.p || 1) - 1 : todo[0]?.unit_no || 1; show(); };
+  q('.rmode').onchange = () => { const page = q('.rmode').value === 'page'; q('.rn').hidden = !page; q('.ru').hidden = page; q('.rn').value = (units[q('.ru').value - 1]?.p || 1) - 1; show(); };
   box.oninput = show;
   show();
   q('.rsave').onclick = async e => {

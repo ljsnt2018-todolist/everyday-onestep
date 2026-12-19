@@ -27,9 +27,30 @@ export function countDays(start, end, days, rest = new Set()) {
 }
 
 // 목차 → [{ name, p(시작 쪽 또는 null) }]
+// "1강 | 덧셈 | 25" 형식, 또는 카메라·구글 렌즈로 복사한 줄("1강 덧셈 ······ 25", "Day 3 곱셈 p.40", 쪽만 다음 줄)
+const LABEL = /^(\d+\s*(강|단원|일차|일|주|차시|과|장|회|차)|\d+[.)]?\s|(day|unit|lesson|chapter|part|week)\s*\d|제\s*\d)/i;
+const SKIP = /^(머리말|머릿말|차례|목차|contents|이 책의|정답|부록|찾아보기|해설)/i;
 export function parseToc(text) {
-  return text.split('\n').map(l => l.split('|').map(s => s.trim()).filter(Boolean)).filter(c => c.length)
-    .map(c => c.length >= 3 && /^\d+$/.test(c.at(-1)) ? { name: c.slice(0, -1).join(' '), p: +c.at(-1) } : { name: c.join(' '), p: null });
+  const out = [];
+  for (const raw of text.split('\n')) {
+    if (raw.includes('|')) { // 예전 형식 그대로
+      const c = raw.split('|').map(s => s.trim()).filter(Boolean);
+      if (c.length) out.push(c.length >= 3 && /^\d+$/.test(c.at(-1)) ? { name: c.slice(0, -1).join(' '), p: +c.at(-1) } : { name: c.join(' '), p: null });
+      continue;
+    }
+    const l = raw.replace(/(\s*[.·…‥・_~\-]\s*){2,}|[…‥]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!l || SKIP.test(l)) continue;
+    if (/^(p\.?\s*)?\d{1,4}(쪽|p)?$/i.test(l)) { // 쪽 숫자만 있는 줄 → 바로 앞 줄의 쪽
+      const prev = out.at(-1);
+      if (prev && prev.p === null) prev.p = +l.match(/\d+/)[0];
+      continue;
+    }
+    const m = l.match(/^(.*?)\s*(?:p\.?\s*)?(\d{1,4})\s*(?:쪽|p)?$/i);
+    const name = m?.[1].trim(), withPage = m && /\s|p|쪽/i.test(l.slice(m[1].length)) && name && !/^(day|unit|lesson|chapter|part|week|제)?$/i.test(name) && !/^\d+$/.test(name);
+    if (withPage) out.push({ name, p: +m[2] });
+    else if (LABEL.test(l)) out.push({ name: l, p: null });
+  }
+  return out;
 }
 
 const pages = x => x.b - x.a + 1;
@@ -102,6 +123,13 @@ export function selfTest() {
   const toc = parseToc('1강 | 덧셈 | 1\n2강 | 뺄셈 | 3\n3강 | 곱셈 | 5\n4강 | 나눗셈 | 21');
   ok(toc[1].p === 3 && toc[3].name === '4강 나눗셈', '목차 쪽수');
   ok(parseToc('1강 | 덧셈')[0].p === null, '쪽수 없는 목차');
+  // 렌즈로 복사한 지저분한 목차: 책 제목·머리말 빼기, 점선, 쪽만 다음 줄, 이름 앞 "3주 2일차"·"Day 3" 남기기
+  const lens = parseToc('개념원리 수학 6-1\n머리말 ..... 3\n\n1. 분수의 나눗셈 ··········· 8\n2 소수의 나눗셈 … 24\n3주 2일차 비와 비율\n40\nDay 3 원의 넓이 p.52\nDay 4\n5단원 직육면체 64쪽');
+  ok(lens.length === 6, '렌즈 줄 수 ' + JSON.stringify(lens));
+  ok(lens[0].name === '1. 분수의 나눗셈' && lens[0].p === 8 && lens[1].p === 24, '렌즈 점선');
+  ok(lens[2].name === '3주 2일차 비와 비율' && lens[2].p === 40, '렌즈 쪽 다음 줄');
+  ok(lens[3].name === 'Day 3 원의 넓이' && lens[3].p === 52 && lens[4].name === 'Day 4' && lens[4].p === null, '렌즈 Day');
+  ok(lens[5].name === '5단원 직육면체' && lens[5].p === 64, '렌즈 쪽 글자');
   // 하루 4쪽: 1·2강(2쪽씩) 묶고, 3강(16쪽) 나누기
   const r = planSchedule({ units: toc, totalPages: 24, start, days, perDay: 1, endDate: '2026-12-25' });
   ok(r.items[0].title === '1강 덧셈 · 2강 뺄셈 (p.1~4)', '묶기 ' + r.items[0].title);
