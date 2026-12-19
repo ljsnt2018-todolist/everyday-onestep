@@ -3,7 +3,8 @@
 import { sb, esc, check, toast, today } from './db.js';
 import { planSchedule, parseToc } from './plan.js';
 import { tocTable, diffView } from './toc-edit.js';
-import { dayPicker, pickedDays, restSet, UNIT, PHOTO_HELP, saveError } from './workbook.js';
+import { dayPicker, pickedDays, restSet, UNIT, saveError } from './workbook.js';
+import { PHOTO_HELP, fillTotal } from './toc-ask.js';
 import { unitsOf, planText, replan, onDelete } from './parent-books.js';
 
 const key = s => s.replace(/\s+/g, '');
@@ -62,6 +63,7 @@ export async function openEdit(box, w, ctx) {
   let pick = null;
   q('.epaste').oninput = () => {
     const nu = parseToc(q('.epaste').value);
+    fillTotal(q('.epaste').value, q('.ep'));
     pick = nu.length ? diffView(q('.ediff'), table.get(), nu) : null;
     if (!nu.length) q('.ediff').innerHTML = '';
     q('.eapply').hidden = !pick;

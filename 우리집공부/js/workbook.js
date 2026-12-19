@@ -3,15 +3,10 @@ import { sb, byOrder, me, $app, esc, check, toast, today, route, go } from './db
 import { planDates, planSchedule, parseToc } from './plan.js';
 import { hasCols, SQL_NOTE, planText, replan } from './parent-books.js';
 import { tocTable } from './toc-edit.js';
+import { PHOTO_HELP, fillTotal } from './toc-ask.js';
 
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 export const UNIT = { LECTURE: '강', DAY: '일차', WEEK: '주', UNIT: '단원', PAGE: '쪽' }; // WEEK 는 update_workbook3.sql 뒤에 저장됨
-
-// 📷 사진으로 목차 넣기 안내 (앱 안 AI 없이: 폰 카메라·구글 렌즈의 글자 복사 → 붙여넣기)
-export const PHOTO_HELP = `<details class="note small"><summary>📷 사진으로 목차 넣기</summary>
-  <ol><li>갤럭시 <b>카메라</b>로 목차 쪽을 비추고 노란 <b>T</b>(글자 인식) 버튼, 또는 <b>구글 렌즈</b> → <b>텍스트</b></li>
-  <li><b>모두 선택</b> → <b>복사</b></li><li>아래 칸을 길게 눌러 <b>붙여넣기</b> → 표에서 틀린 줄만 고치기</li></ol>
-  <p class="muted">점선·책 제목·머리말은 알아서 빼고, 줄 끝 숫자는 시작 쪽으로 읽어요.</p></details>`;
 
 export { planDates }; // 활동 화면이 여기서 가져감 (계산은 plan.js)
 
@@ -84,7 +79,7 @@ route('workbook', async pick => { // pick: 일정 탭에서 고른 아이 (미�
   const $ = id => document.getElementById(id);
   const form = $('form');
   const table = tocTable($('tocT'));
-  $('toc').oninput = () => table.set(parseToc($('toc').value)); // 붙여 넣으면 표로, 표에서 고침
+  $('toc').oninput = () => { table.set(parseToc($('toc').value)); fillTotal($('toc').value, $('pages')); }; // 붙여 넣으면 표로, 표에서 고침
   const units = () => {
     const toc = table.get();
     if (toc.length) return toc;
