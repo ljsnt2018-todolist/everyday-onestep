@@ -4,6 +4,7 @@ import { makeProblem, KINDS, WORDS } from './play-gen.js';
 import { speak, quiet } from './sound.js';
 import { makeTens, makeWrite } from './play-gen2.js';
 import { writeScreen } from './play-write.js';
+import { makeShape, makeClock } from './play-gen3.js';
 import { earn } from './sticker.js';
 
 const key = () => `play_${me.profile.id}_${today()}`;
@@ -77,7 +78,7 @@ function next(kind) {
   quiet();
   const k = kind === 'mix' ? rand(Object.keys(KINDS)) : kind;
   const avoid = new Set(recent);
-  const p = k === 'tens' ? makeTens(level()) : k === 'write' ? makeWrite(level(), Math.random, avoid) : makeProblem(k, level(), Math.random, avoid);
+  const p = k === 'tens' ? makeTens(level()) : k === 'shape' ? makeShape(level()) : k === 'clock' ? makeClock(level()) : k === 'write' ? makeWrite(level(), Math.random, avoid) : makeProblem(k, level(), Math.random, avoid);
   recent.push(p.word ?? null);
   recent.splice(0, recent.length - 10);
   let firstTry = true, armed = null;
@@ -95,9 +96,9 @@ function next(kind) {
   };
   if (p.kind === 'write') writeScreen(p, { head, face, speak, win });
   else $app().innerHTML = `${head}
-    <button class="prompt" id="again" aria-label="다시 듣기">${p.prompt.split(' ').map(face).join(' ')}<span class="say-text">🔊 ${esc(p.say)}</span></button>
+    <button class="prompt" id="again" aria-label="다시 듣기">${p.html ? p.prompt : p.prompt.split(' ').map(face).join(' ')}<span class="say-text">🔊 ${esc(p.say)}</span></button>
     <div class="choices">
-      ${p.choices.map((c, i) => `<button class="choice${p.fx?.[0] === i ? ' fx-' + p.fx[1] : ''}" data-i="${i}"><span class="in">${face(c)}</span></button>`).join('')}
+      ${p.choices.map((c, i) => `<button class="choice${p.fx?.[0] === i ? ' fx-' + p.fx[1] : ''}" data-i="${i}"><span class="in">${p.html && c.startsWith('<') ? c : face(c)}</span></button>`).join('')}
     </div>`;
   loadPics();
   ask(p);
@@ -114,7 +115,7 @@ function next(kind) {
       armed = b;
       b.classList.add('armed');
       const w = BYKO.get(c);
-      return speak([[w ? `ko/${file(w.en)}` : '', c]]);
+      return speak([p.cv?.[+b.dataset.i] || [w ? `ko/${file(w.en)}` : '', c]]);
     }
     armed?.classList.remove('armed');
     armed = null;
