@@ -83,7 +83,7 @@
 | update_money.sql | 추가분: 용돈(chores, chore_logs, money_ledger, 함수 5개). 원래 claude.ai 채팅에서 만든 money.sql 을 여러 번 실행해도 되게 고침. app.js 가 시작 때 pay_due_allowances() 부름 |
 | img/color/ | tp01~24 부모가 준 선 그림, tp25~36 agy 로 만든 요정 그림(2026-12-21, 도구: ../../학습 컨텐츠 제작/셋째/색칠그림도구) |
 | css/themes.css | 아이별 테마: block(블록 세상)·racing(레이싱)·ping(하트 요정). 실제 캐릭터·로고는 저작권 때문에 안 씀, 느낌만 직접 그림 |
-| img/theme/<block·racing·ping>/ | 가족이 직접 넣는 그림: bg.jpg(배경), mascot.png(오른쪽 아래), PNG 아이콘 avatar·play·color·start·party·hangul·number·english·think·mix·tens·write·book·subj-(kor·math·eng·sci·soc·art·etc, home-path.js SUBJ 가 과목 이름으로 고름)·gift(길 끝 🎁)·jp·money·nav-today·nav-more·nav-me·nav-room(아래 메뉴 줄)·streak·star(🔥·⭐)·door(🚪)·timer(자리만, 아직 안 씀). 2026-12-18 새 그림 256px, 색 5비트로 줄여 넣음. 크기는 CSS --img (app.js IMG_SLOTS, data-img 자리의 이모지 대신). 없으면 무늬만. Claude 는 캐릭터 그림을 그리거나 받아 오지 않음 |
+| img/theme/<block·racing·ping>/ | 가족이 직접 넣는 그림: bg.jpg(배경), mascot.png(오른쪽 아래), PNG 아이콘 avatar·play·color·start·party·hangul·number·english·think·mix·tens·write·shape·clock·sticker·book·subj-(kor·math·eng·sci·soc·art·etc, home-path.js SUBJ 가 과목 이름으로 고름)·gift(길 끝 🎁)·jp·money·nav-today·nav-more·nav-me·nav-room(아래 메뉴 줄)·streak·star(🔥·⭐)·door(🚪)·timer(자리만, 아직 안 씀). 2026-12-18 새 그림 256px, 색 5비트로 줄여 넣음. 크기는 CSS --img (app.js IMG_SLOTS, data-img 자리의 이모지 대신). 없으면 무늬만. Claude 는 캐릭터 그림을 그리거나 받아 오지 않음 |
 | update_theme.sql | 추가분: profiles.theme (비우면 나이로 자동: 유치원 ping, 6학년+ block, 그 외 racing) |
 | update_play.sql | 추가분: profiles.play_daily·play_level, ensure_play_task() (매일 놀이 할 일 생성) |
 | ../../자료/ | 첫째·둘째 교재 목차(목차/)와 문제집 사진. 앱 기록(git) 밖, 어디에도 안 올림 |
