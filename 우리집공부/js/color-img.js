@@ -1,6 +1,7 @@
 // 셋째: 그림 파일 색칠 (img/color/tpNN.png, 부모가 준 선 그림). 누른 칸 안에만 크레용처럼 문질러 칠하고, 절반쯤 칠하면 나머지를 물결처럼 채움. 작은 칸은 누르면 바로
 // 그림을 늘리려면 img/color/ 에 tp25.png… 를 넣고 COUNT 를 늘림. 흰 바탕 + 검은 선이어야 함
 import { $app, route, go } from './db.js';
+import { colorCell } from './sticker.js'; // 그날 20칸 칠하면 스티커
 import { COLORS, palette, bindPalette } from './color.js';
 import { region, fillAll, stroke, waveOrder, paint, SMALL } from './color-paint.js';
 import { sfx } from './sfx.js';
@@ -60,7 +61,7 @@ route('colorimg', n => {
     if (!R) return;
     snap();
     img = ctx.getImageData(0, 0, W, H);
-    if (R.list.length <= SMALL) { fillAll(img.data, R, rgb); ctx.putImageData(img, 0, 0); R = null; sfx('sparkle'); return save(); }
+    if (R.list.length <= SMALL) { fillAll(img.data, R, rgb); ctx.putImageData(img, 0, 0); R = null; sfx('sparkle'); colorCell(); return save(); }
     cv.setPointerCapture(e.pointerId);
     done = new Uint8Array(W * H); cnt = 0; last = [x, y];
     move(e);
@@ -87,7 +88,7 @@ route('colorimg', n => {
       for (; i < end; i++) paint(img.data, order[i], c);
       ctx.putImageData(img, 0, 0);
       if (i < order.length) return requestAnimationFrame(step);
-      busy = false; R = null; sfx('sparkle'); save();
+      busy = false; R = null; sfx('sparkle'); colorCell(); save();
     };
     requestAnimationFrame(step);
   }

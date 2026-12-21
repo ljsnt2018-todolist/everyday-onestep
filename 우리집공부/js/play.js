@@ -4,6 +4,7 @@ import { makeProblem, KINDS, WORDS } from './play-gen.js';
 import { speak, quiet } from './sound.js';
 import { makeTens, makeWrite } from './play-gen2.js';
 import { writeScreen } from './play-write.js';
+import { earn } from './sticker.js';
 
 const key = () => `play_${me.profile.id}_${today()}`;
 const load = () => JSON.parse(localStorage.getItem(key()) || 'null') || { done: 0, right: 0, sec: 0, sent: false, by: {} };
@@ -163,4 +164,5 @@ function party() {
   d.textContent = '🎉 오늘 놀이 완료! 🎉';
   document.body.appendChild(d);
   setTimeout(() => d.remove(), 2500);
+  earn('play', 1); // 스티커 1장 (🎉 위에 뜸)
 }

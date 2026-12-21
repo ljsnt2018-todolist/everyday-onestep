@@ -3,6 +3,7 @@ import { me, $app, esc, route, go } from './db.js';
 import { say, hush } from './play-gen.js';
 import { BOOKS } from './books.js';
 import { sfx } from './sfx.js';
+import { earn } from './sticker.js';
 
 const readKey = id => `book_${me.profile.id}_${id}`; // 다 읽은 횟수 (기기 저장)
 // 쪽마다 녹음된 음성(audio/book/<id>/<쪽>.mp3)이 있으면 그걸 틀고, 없으면 기기 목소리로 문장마다 읽음
@@ -162,4 +163,5 @@ function finish(b) {
     </div>`;
   document.getElementById('again').onclick = () => go('book', { id: b.id, page: 0 });
   document.getElementById('shelf').onclick = () => go('books');
+  earn('book', 2); // 스티커 하루 2장까지
 }

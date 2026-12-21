@@ -35,7 +35,7 @@ route('today', async (tab = 'today') => {
   const body = {
     today: () => mascot(t, say) + pathHtml(list, next, allDone),
     room: () => `<h2>🎈 놀이방</h2><div class="grid2">
-      ${big('play', '🎈', 'play', '놀이 학습', '')}${big('color', '🎨', 'color', '색칠 놀이', '')}${p.jp_enabled ? big('jp', '🇯🇵', 'jp', '일본어', '') : ''}
+      ${big('play', '🎈', 'play', '놀이 학습', '')}${big('color', '🎨', 'color', '색칠 놀이', '')}${p.jp_enabled ? big('jp', '🇯🇵', 'jp', '일본어', '') : ''}${big('sticker', '📒', 'sticker', '스티커북', '')}
       </div><button class="btn ghost out" id="out" data-img="door"><i class="ico">🚪</i> 나가기</button>`,
     more: () => `<h2>➕ 더 하기</h2>${big('jp', '🇯🇵', 'jp', '일본어 회화')}`,
     me: () => `<h2>🏅 내 기록</h2><div class="card center"><div class="recs">
@@ -63,6 +63,7 @@ route('today', async (tab = 'today') => {
   on('jp', () => go('jp'));
   on('play', () => go('play'));
   on('color', () => go('color'));
+  on('sticker', () => go('sticker'));
   // 말풍선 소리는 뺌(기기 목소리가 딱딱함, 2026-12-18). 나중에 voicebox 나레이션 녹음을 넣으면 여기서 speak 로 틀기
   $app().querySelectorAll('[data-tab]').forEach(b => b.onclick = () =>
     b.dataset.tab === 'books' ? go('books') : go('today', b.dataset.tab));

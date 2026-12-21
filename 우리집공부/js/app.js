@@ -9,6 +9,7 @@ import './backup.js';
 import './play.js';
 import './color.js';
 import './book.js';
+import './sticker.js';
 import './voice.js';
 import './money.js';
 import './money-parent.js';
