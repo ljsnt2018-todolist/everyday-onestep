@@ -72,7 +72,7 @@
 | update_jp.sql | 추가분: profiles.jp_enabled, 할 일 종류 JAPANESE, ensure_jp_task() (켠 아이에게 매일 "🇯🇵 오늘의 일본어", 다 하면 submit_task 로 승인함) |
 | js/play.js | 셋째: 놀이 고르기·문제 풀기. 하루 목표(play_daily) 채우면 KINDER_PLAY 제출, 그 뒤 무제한 |
 | js/color.js | 셋째: 색칠 놀이(SVG 칸 채우기, 기기 저장)·자유 그리기(canvas) |
-| js/color-img.js, js/color-paint.js | 셋째: 그림 파일 색칠(img/color/tp01~36.png). 누른 칸 안에만 크레용처럼 문질러 칠하기(붓 반지름 16), 칸의 50%(손 떼면 40%) 칠하면 나머지를 물결처럼 0.5초 채움 + sfx sparkle, 1500점 이하 작은 칸은 누르면 바로. 되돌리기는 칸 하나씩, 기기 저장(다시 열면 선을 위에 다시 그림). 그림 늘리면 COUNT 수정 |
+| js/color-img.js, js/color-paint.js | 셋째: 그림 파일 색칠(img/color/tp01~46.png). 누른 칸 안에만 크레용처럼 문질러 칠하기(붓 반지름 16), 칸의 50%(손 떼면 40%) 칠하면 나머지를 물결처럼 0.5초 채움 + sfx sparkle, 1500점 이하 작은 칸은 누르면 바로. 되돌리기는 칸 하나씩, 기기 저장(다시 열면 선을 위에 다시 그림). 그림 늘리면 COUNT 수정 |
 | js/sticker.js | 셋째 📒 스티커 모으기: 48장(묶음 4개 × 12, 목록 원본 ../../학습 컨텐츠 제작/셋째/스티커도구/stickers.json, 그림 img/sticker/<영어>.png). 받기 earn(): 놀이 하루 목표 처음(play.js party) 1장, 동화책 끝(book.js finish) 하루 2장, 색칠 그날 20칸(color-img.js colorCell) 1장, 없는 것 중 하나, 다 모으면 안 줌. 가운데 톡 튀는 창(🎉 위). 스티커북 go('sticker'): 놀이방 끝 버튼, 없는 것은 회색 그림자, 누르면 크게 + 이름 읽기 |
 | js/voice.js | 부모: 기기별 읽기 방법 시험·고르기(localStorage tts_ko·tts_en, play-gen.js say 가 따름). 부모 설정 셋째 카드의 버튼 |
 | js/sfx.js | 동화책 효과음(Web Audio 로 직접 만듦, 파일 없음). books.js 의 ['fx', 이름] |
@@ -81,7 +81,7 @@
 | js/money-parent.js | 부모: 용돈 관리(집안일 승인 review_chore, 아이별 설정, 쓴 돈/더 주기 money_record, 기록 지우기 money_delete, 집안일 목록) |
 | update_security.sql | 추가분: 로그인 안 한 사람(anon)의 함수 실행·표 접근 막기 (데이터 안 바꿈) |
 | update_money.sql | 추가분: 용돈(chores, chore_logs, money_ledger, 함수 5개). 원래 claude.ai 채팅에서 만든 money.sql 을 여러 번 실행해도 되게 고침. app.js 가 시작 때 pay_due_allowances() 부름 |
-| img/color/ | tp01~24 부모가 준 선 그림, tp25~36 agy 로 만든 요정 그림(2026-12-21, 도구: ../../학습 컨텐츠 제작/셋째/색칠그림도구) |
+| img/color/ | tp01~24 부모가 준 선 그림, tp25~36 agy 로 만든 요정 그림(2026-12-21), tp37~46 Flow 로 만든 그림(2026-12-22, 공룡·케이크·고래·기차 등). 도구: ../../학습 컨텐츠 제작/셋째/색칠그림도구. 앞으로 그림은 Flow 로만 |
 | css/themes.css | 아이별 테마: block(블록 세상)·racing(레이싱)·ping(하트 요정). 실제 캐릭터·로고는 저작권 때문에 안 씀, 느낌만 직접 그림 |
 | img/theme/<block·racing·ping>/ | 가족이 직접 넣는 그림: bg.jpg(배경), mascot.png(오른쪽 아래), PNG 아이콘 avatar·play·color·start·party·hangul·number·english·think·mix·tens·write·shape·clock·sticker·book·subj-(kor·math·eng·sci·soc·art·etc, home-path.js SUBJ 가 과목 이름으로 고름)·gift(길 끝 🎁)·jp·money·nav-today·nav-more·nav-me·nav-room(아래 메뉴 줄)·streak·star(🔥·⭐)·door(🚪)·timer(자리만, 아직 안 씀). 2026-12-18 새 그림 256px, 색 5비트로 줄여 넣음. 크기는 CSS --img (app.js IMG_SLOTS, data-img 자리의 이모지 대신). 없으면 무늬만. Claude 는 캐릭터 그림을 그리거나 받아 오지 않음 |
 | update_theme.sql | 추가분: profiles.theme (비우면 나이로 자동: 유치원 ping, 6학년+ block, 그 외 racing) |

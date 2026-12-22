@@ -6,7 +6,7 @@ import { COLORS, palette, bindPalette } from './color.js';
 import { region, fillAll, stroke, waveOrder, paint, SMALL } from './color-paint.js';
 import { sfx } from './sfx.js';
 
-const COUNT = 36;
+const COUNT = 46;
 const src = n => `img/color/tp${String(n).padStart(2, '0')}.png`;
 const key = n => 'colorimg_' + n;
 
