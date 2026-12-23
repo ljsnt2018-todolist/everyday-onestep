@@ -72,7 +72,7 @@
 | update_jp.sql | 추가분: profiles.jp_enabled, 할 일 종류 JAPANESE, ensure_jp_task() (켠 아이에게 매일 "🇯🇵 오늘의 일본어", 다 하면 submit_task 로 승인함) |
 | js/play.js | 셋째: 놀이 고르기·문제 풀기. 하루 목표(play_daily) 채우면 KINDER_PLAY 제출, 그 뒤 무제한 |
 | js/color.js | 셋째: 색칠 놀이(SVG 칸 채우기, 기기 저장)·자유 그리기(canvas) |
-| js/color-img.js, js/color-paint.js | 셋째: 그림 파일 색칠(img/color/tp01~46.png). 누른 칸 안에만 크레용처럼 문질러 칠하기(붓 반지름 16), 칸의 50%(손 떼면 40%) 칠하면 나머지를 물결처럼 0.5초 채움 + sfx sparkle, 1500점 이하 작은 칸은 누르면 바로. 되돌리기는 칸 하나씩, 기기 저장(다시 열면 선을 위에 다시 그림). 그림 늘리면 COUNT 수정 |
+| js/color-img.js, js/color-paint.js | 셋째: 그림 파일 색칠(img/color/tp01~58.png). 누른 칸 안에만 크레용처럼 문질러 칠하기(붓 반지름 16), 칸의 50%(손 떼면 40%) 칠하면 나머지를 물결처럼 0.5초 채움 + sfx sparkle, 1500점 이하 작은 칸은 누르면 바로. 되돌리기는 칸 하나씩, 기기 저장(다시 열면 선을 위에 다시 그림). 그림 늘리면 COUNT 수정 |
 | js/sticker.js | 셋째 📒 스티커 모으기: 48장(묶음 4개 × 12, 목록 원본 ../../학습 컨텐츠 제작/셋째/스티커도구/stickers.json, 그림 img/sticker/<영어>.png). 받기 earn(): 놀이 하루 목표 처음(play.js party) 1장, 동화책 끝(book.js finish) 하루 2장, 색칠 그날 20칸(color-img.js colorCell) 1장, 없는 것 중 하나, 다 모으면 안 줌. 가운데 톡 튀는 창(🎉 위). 스티커북 go('sticker'): 놀이방 끝 버튼, 없는 것은 회색 그림자, 누르면 크게 + 이름 읽기 |
 | js/voice.js | 부모: 기기별 읽기 방법 시험·고르기(localStorage tts_ko·tts_en, play-gen.js say 가 따름). 부모 설정 셋째 카드의 버튼 |
 | js/sfx.js | 동화책 효과음(Web Audio 로 직접 만듦, 파일 없음). books.js 의 ['fx', 이름] |
@@ -81,7 +81,7 @@
 | js/money-parent.js | 부모: 용돈 관리(집안일 승인 review_chore, 아이별 설정, 쓴 돈/더 주기 money_record, 기록 지우기 money_delete, 집안일 목록) |
 | update_security.sql | 추가분: 로그인 안 한 사람(anon)의 함수 실행·표 접근 막기 (데이터 안 바꿈) |
 | update_money.sql | 추가분: 용돈(chores, chore_logs, money_ledger, 함수 5개). 원래 claude.ai 채팅에서 만든 money.sql 을 여러 번 실행해도 되게 고침. app.js 가 시작 때 pay_due_allowances() 부름 |
-| img/color/ | tp01~24 부모가 준 선 그림, tp25~36 agy 로 만든 요정 그림(2026-12-21), tp37~46 Flow 로 만든 그림(2026-12-22, 공룡·케이크·고래·기차 등). 도구: ../../학습 컨텐츠 제작/셋째/색칠그림도구. 앞으로 그림은 Flow 로만 |
+| img/color/ | tp01~24 부모가 준 선 그림, tp25~36 agy 로 만든 요정 그림(2026-12-21), tp37~46 Flow 로 만든 그림(2026-12-22, 공룡·케이크·고래·기차 등), tp47~58 Flow 2x2 한 장을 넷으로 자른 그림(2026-12-23, 공주 4·아기 동물 4·요정 4, 작은 칸 줄임). 도구: ../../학습 컨텐츠 제작/셋째/색칠그림도구. 앞으로 그림은 Flow 로만 |
 | css/themes.css | 아이별 테마: block(블록 세상)·racing(레이싱)·ping(하트 요정). 실제 캐릭터·로고는 저작권 때문에 안 씀, 느낌만 직접 그림 |
 | img/theme/<block·racing·ping>/ | 가족이 직접 넣는 그림: bg.jpg(배경), mascot.png(오른쪽 아래), PNG 아이콘 avatar·play·color·start·party·hangul·number·english·think·mix·tens·write·shape·clock·sticker·book·subj-(kor·math·eng·sci·soc·art·etc, home-path.js SUBJ 가 과목 이름으로 고름)·gift(길 끝 🎁)·jp·money·nav-today·nav-more·nav-me·nav-room(아래 메뉴 줄)·streak·star(🔥·⭐)·door(🚪)·timer(자리만, 아직 안 씀). 2026-12-18 새 그림 256px, 색 5비트로 줄여 넣음. 크기는 CSS --img (app.js IMG_SLOTS, data-img 자리의 이모지 대신). 없으면 무늬만. Claude 는 캐릭터 그림을 그리거나 받아 오지 않음 |
 | update_theme.sql | 추가분: profiles.theme (비우면 나이로 자동: 유치원 ping, 6학년+ block, 그 외 racing) |
@@ -111,7 +111,7 @@
   - [x] 동화책 6권 글 추가(흥부와 놀부, 시골 쥐와 서울 쥐, 아기 돼지 삼 형제, 사자와 생쥐, 해님과 바람, 소소의 치카치카) 2026-12-14. [ ] 부모 확인. 그림 45장 완료(heungbu·mouse·pigs·lion·sun), brush 는 1쪽만 만들어 둠(앱 폴더엔 아직 없음, 그림 없으면 이모지로 보임). 음성: brush 빼고 역할 버전 완료
   - [x] 그림 4권 36장 모두 완료 (2026-12-14). 1024px JPG, 쪽당 약 0.2MB, 합계 8.4MB
     - 만드는 법(새 책): Claude Code 의 flow MCP(C:\Users\lhs19\flow-mcp, 구글 Flow 를 전용 크롬으로 조작, 그림은 크레딧 0). 1쪽 먼저, 2쪽부터 1쪽 그림을 참고로 붙여 캐릭터 맞춤. PNG 2048px → 1024px JPG 로 줄여 넣기
-    - 예전 방법 agy(`(동화책 제작 폴더에서) node 그림만들기.mjs`)는 하루 그림 한도가 작아 예비용
+    - 예전 방법 agy(`(동화책 제작 폴더에서) node 그림만들기.mjs`)는 이제 안 씀 (2026-12-22 사용자 결정, 그림은 Flow 로만)
   - [ ] 셋째 탭에서 동화책 그림 확인
   - [x] 동화책 녹음 재생(book.js): audio/book/<id>/<쪽>.mp3 있으면 재생(글자 수 비율로 문장 색칠), 없거나 실패하면 기기 목소리. 녹음: race 1~4(쪽 하나 파일). 새 방식은 voicebox `(동화책 제작 폴더에서) node 음성만들기-voicebox.mjs <id>`
   - [x] 역할·효과음 (2026-12-14): books.js 쪽에 s(역할·효과음 조각), 녹음은 조각마다 <쪽>-<조각>.mp3, 효과음은 js/sfx.js 가 직접 만듦(파일 없음). 그림 있는 9권 완성(brush 는 그림·녹음 아직). [ ] 셋째 탭에서 소리 확인
