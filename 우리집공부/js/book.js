@@ -4,6 +4,7 @@ import { say, hush } from './play-gen.js';
 import { BOOKS } from './books.js';
 import { sfx } from './sfx.js';
 import { earn } from './sticker.js';
+import { syncProgress } from './progress.js';
 
 const readKey = id => `book_${me.profile.id}_${id}`; // 다 읽은 횟수 (기기 저장)
 // 쪽마다 녹음된 음성(audio/book/<id>/<쪽>.mp3)이 있으면 그걸 틀고, 없으면 기기 목소리로 문장마다 읽음
@@ -152,6 +153,7 @@ function showPic(el, src, emoji) {
 function finish(b) {
   quiet(); view++;
   localStorage.setItem(readKey(b.id), reads(b.id) + 1);
+  syncProgress();
   $app().ontouchstart = $app().ontouchend = null;
   $app().innerHTML = `
     <div class="card center" data-img="party">

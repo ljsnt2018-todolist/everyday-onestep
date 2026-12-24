@@ -11,6 +11,7 @@ import './color.js';
 import './book.js';
 import './sticker.js';
 import { pushOff } from './push.js';
+import { syncProgress } from './progress.js';
 import './voice.js';
 import './money.js';
 import './money-parent.js';
@@ -118,6 +119,7 @@ async function start() {
   applyTheme(p);
   await sb.rpc('daily_rollover'); // 하루 한 번 이월·연속 학습일 처리
   await sb.rpc('pay_due_allowances'); // 지급일 지난 이번 달 기본 용돈 기록 (SQL 이 없으면 그냥 넘어감)
+  syncProgress(); // 셋째 스티커·동화책 ⭐ 올리고 받기 (기다리지 않음)
   go('home');
 }
 

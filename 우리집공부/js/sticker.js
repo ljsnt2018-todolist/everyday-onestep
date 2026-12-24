@@ -3,6 +3,7 @@
 import { me, $app, esc, today, route, go } from './db.js';
 import { speak } from './sound.js';
 import { sfx } from './sfx.js';
+import { syncProgress } from './progress.js';
 
 export const GROUPS = [
   ['동물 친구', [['아기 고양이', 'kitten'], ['강아지', 'puppy'], ['토끼', 'bunny'], ['곰돌이', 'teddy'], ['판다', 'panda'], ['여우', 'fox'],
@@ -32,6 +33,7 @@ export function earn(why, max = 1) {
   saveDay(d);
   const s = left[Math.floor(Math.random() * left.length)];
   localStorage.setItem(KEY(), JSON.stringify([...have, s[1]]));
+  syncProgress();
   pop(s[1], `새 스티커! ${s[0]}`);
 }
 

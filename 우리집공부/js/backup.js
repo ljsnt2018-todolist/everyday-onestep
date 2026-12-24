@@ -2,8 +2,8 @@
 import { sb, me, $app, check, toast, today, route, go } from './db.js';
 
 const ALL = ['families', 'profiles', 'subjects', 'workbooks', 'study_tasks', 'point_ledger', 'rest_days',
-  'chores', 'chore_logs', 'money_ledger'];
-const OPTIONAL = ['chores', 'chore_logs', 'money_ledger']; // update_money.sql 을 안 했으면 없는 표 → 건너뜀
+  'chores', 'chore_logs', 'money_ledger', 'kid_progress'];
+const OPTIONAL = ['chores', 'chore_logs', 'money_ledger', 'kid_progress']; // update_money.sql·update_progress.sql 을 안 했으면 없는 표 → 건너뜀
 // 부모가 되돌릴 수 있는 표 (순서 중요: 과목 → 교재 → 할 일). 사람·별·용돈 기록은 보안상 되돌리지 않음(파일에는 남음)
 const RESTORE = ['subjects', 'workbooks', 'study_tasks', 'rest_days', 'chores'];
 
