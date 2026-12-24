@@ -164,10 +164,10 @@ begin
   insert into push_subs (user_id, endpoint, p256dh, auth) values (auth.uid(), p_endpoint, p_p256dh, p_auth);
 end $$;
 
--- 이 기기 등록 지우기 (알림 끄기·로그아웃)
+-- 이 기기 등록 지우기 (알림 끄기·로그아웃). 자기 등록만 지움
 create or replace function public.push_unregister(p_endpoint text) returns void
 language sql security definer set search_path = public as $$
-  delete from push_subs where endpoint = p_endpoint and auth.uid() is not null $$;
+  delete from push_subs where endpoint = p_endpoint and user_id = auth.uid() $$;
 
 -- 시험 알림: 내 기기 수를 돌려줌. 비밀 값을 아직 안 넣었으면 -1
 create or replace function public.push_test() returns int
