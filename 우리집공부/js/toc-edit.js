@@ -5,12 +5,15 @@ import { esc } from './db.js';
 export function tocTable(box, units = []) {
   let rows = units.map(u => ({ ...u }));
   const draw = () => {
-    box.innerHTML = `<div class="toc">${rows.map((u, i) => `<div class="tocrow" data-i="${i}">
+    // 노랑: 쪽이 비었거나(다른 줄엔 쪽이 있을 때) 앞 줄보다 작음 → 사진·붙여넣기에서 잘못 읽었을 수 있음
+    const anyP = rows.some(u => u.p), warn = rows.map((u, i) => anyP && (!u.p || rows.slice(0, i).some(v => v.p > u.p)));
+    box.innerHTML = `<div class="toc">${rows.map((u, i) => `<div class="tocrow${warn[i] ? ' warn' : ''}" data-i="${i}">
         <input class="tn" value="${esc(u.name)}" aria-label="회차 이름">
         <input class="tp" type="number" min="1" value="${u.p ?? ''}" placeholder="쪽" aria-label="시작 쪽">
         <button type="button" class="link" data-mv="-1" aria-label="위로">↑</button><button type="button" class="link" data-mv="1" aria-label="아래로">↓</button><button type="button" class="link" data-rm aria-label="지우기">✕</button>
       </div>`).join('')}</div>
-      <button type="button" class="btn ghost small" data-add>＋ 줄 추가</button> <span class="muted small">${rows.length}줄</span>`;
+      <button type="button" class="btn ghost small" data-add>＋ 줄 추가</button> <span class="muted small">${rows.length}줄</span>
+      ${warn.some(Boolean) ? '<p class="small tocwarn">노란 줄은 쪽이 비었거나 앞 줄보다 작아요. 틀린 줄이 없는지 봐 주세요</p>' : ''}`;
   };
   box.addEventListener('input', e => {
     const r = e.target.closest('.tocrow');

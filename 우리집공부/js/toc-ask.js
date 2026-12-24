@@ -2,22 +2,10 @@
 // 교재 등록(workbook.js)·✏️ 고치기(parent-edit.js) 같이 씀
 import { toast } from './db.js';
 import { tocTotal } from './plan.js';
+import { ASK } from './toc-prompt.js';
+import { PHOTO_BTN } from './toc-photo.js';
 
-const ASK = `첨부한 사진은 아이 문제집(교재)의 목차예요. 사진이 여러 장이면 순서대로 이어서 하나의 목차로 정리해 주세요.
-
-규칙
-- 한 줄에 공부 단위 하나: 번호 | 제목 | 시작 쪽
-  예) 1강 | 분수의 덧셈 | 12
-      3주 2일차 | 큰 수 비교하기 | 48
-      5단원 | 날씨와 우리 생활 | 102
-- 책에 적힌 순서 그대로 (두 단·표 모양이면 책을 읽는 순서대로)
-- 큰 단원 아래 작은 차시가 있으면 작은 차시만 한 줄씩, 제목 앞에 큰 단원 이름을 짧게 붙이기
-  예) 2단원 | 곱셈 - 올림이 있는 곱셈 | 30
-- 시작 쪽이 안 보이면 마지막 칸을 비우기: 4강 | 소수의 뺄셈 |
-- 머리말·차례·정답·부록·평가·광고 같은 줄은 빼기
-- 설명이나 인사 없이 목록만, 맨 위 줄에 "총 쪽수: ○○" (모르면 빼기)`;
-
-export const PHOTO_HELP = `<div class="ask"><button type="button" class="btn ghost small askc">📋 Claude에 부탁할 글 복사</button>
+export const PHOTO_HELP = `${PHOTO_BTN}<div class="ask"><button type="button" class="btn ghost small askc">📋 Claude에 부탁할 글 복사</button>
   <textarea class="askt" rows="6" readonly hidden></textarea></div>
   <details class="note small"><summary>📷 사진으로 목차 넣기</summary>
   <p><b>Claude 앱으로 (추천)</b></p>

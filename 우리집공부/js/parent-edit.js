@@ -5,6 +5,7 @@ import { planSchedule, parseToc } from './plan.js';
 import { tocTable, diffView } from './toc-edit.js';
 import { dayPicker, pickedDays, restSet, UNIT, saveError } from './workbook.js';
 import { PHOTO_HELP, fillTotal } from './toc-ask.js';
+import { photoReady } from './toc-photo.js';
 import { unitsOf, planText, replan, onDelete } from './parent-books.js';
 
 const key = s => s.replace(/\s+/g, '');
@@ -39,6 +40,7 @@ export async function openEdit(box, w, ctx) {
     <button type="button" class="link edel">🗑 이 교재 지우기</button>`;
   const q = s => box.querySelector(s);
   const table = tocTable(q('.etoc'), oldU);
+  photoReady();
 
   // 다시 짤 위치: 지금 할 회차(목차가 바뀌어도 이름으로 찾음), 다 했으면 마지막으로 한 것 다음
   const from = nu => {

@@ -237,6 +237,10 @@ body[data-level="KINDER"] .grid2 .btn.tile { --img: min(24vw, 180px); }
 .tocdiff { display: flex; gap: 6px; align-items: center; padding: 4px 8px; border-radius: 8px; margin: 2px 0; }
 .tocdiff.new { background: #DCFCE7; } .tocdiff.chg { background: #FEF9C3; } .tocdiff.gone { background: #E5E7EB; color: #6B7280; }
 .tocdiff > span:nth-child(2) { flex: 1; }
+.tocrow.warn { background: #FEF9C3; border-radius: 8px; } .tocwarn { background: #FEF9C3; padding: 4px 8px; border-radius: 8px; }
+.tocpic { display: none; margin: 6px 0; } body.toc-ai .tocpic { display: block; } .tocpic p { margin: 4px 0; }
+.tocpanel { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; border: 1px dashed #CBD5E1; border-radius: 10px; }
+.tocpanel p { flex-basis: 100%; } .tocpanel .tocgo { flex-basis: 100%; }
 .arcwb { border-top: 1px solid #E5E7EB; padding-top: 8px; margin-top: 8px; } .arcwb .link, .edel { white-space: nowrap; }
 /* 📒 스티커 (js/sticker.js): 받을 때 톡 튀어나오는 창(🎉 위), 스티커북 칸. 없는 것은 흐린 그림자 */
 .stk-pop { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); cursor: pointer; }

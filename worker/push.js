@@ -1,8 +1,10 @@
-// Cloudflare Worker: 정적 사이트(우리집공부 폴더)는 그대로, /api/push 만 여기서 처리
+// Cloudflare Worker: 정적 사이트(우리집공부 폴더)는 그대로, /api/push·/api/toc 만 여기서 처리
+// - GET  /api/toc/ready : 목차 사진 읽기 준비됐는지(GEMINI_API_KEY 있음)만. POST /api/toc 는 toc.js
 // - GET  /api/push/key : 앱이 알림을 켤 때 쓰는 VAPID 공개 키
 // - POST /api/push     : DB(pg_net)가 보낸 알림 하나를 기기의 푸시 서버로 전달. 비밀 값(PUSH_SECRET)이 맞을 때만
 // 비밀 값 두 개(VAPID_JWK, PUSH_SECRET)는 Cloudflare 의 Secret 으로만 넣음. 만드는 법: node worker/make-keys.mjs
 import { encrypt, vapid, b64u, rawPub } from './webpush.js';
+import { toc } from './toc.js';
 
 // 알려진 푸시 서버만 (구글·삼성 크롬·엣지·파이어폭스·애플)
 const HOSTS = [/^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /^web\.push\.apple\.com$/, /\.notify\.windows\.com$/];
@@ -46,6 +48,8 @@ export default {
       return new Response(b64u.enc(rawPub(JSON.parse(env.VAPID_JWK))));
     }
     if (pathname === '/api/push' && req.method === 'POST') return push(req, env);
+    if (pathname === '/api/toc/ready') return json({ ok: !!env.GEMINI_API_KEY }, env.GEMINI_API_KEY ? 200 : 503);
+    if (pathname === '/api/toc' && req.method === 'POST') return toc(req, env);
     if (pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
     return env.ASSETS.fetch(req);
   },

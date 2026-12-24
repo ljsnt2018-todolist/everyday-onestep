@@ -4,6 +4,7 @@ import { planDates, planSchedule, parseToc } from './plan.js';
 import { hasCols, SQL_NOTE, planText, replan } from './parent-books.js';
 import { tocTable } from './toc-edit.js';
 import { PHOTO_HELP, fillTotal } from './toc-ask.js';
+import { photoReady } from './toc-photo.js';
 
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 export const UNIT = { LECTURE: '강', DAY: '일차', WEEK: '주', UNIT: '단원', PAGE: '쪽' }; // WEEK 는 update_workbook3.sql 뒤에 저장됨
@@ -79,6 +80,7 @@ route('workbook', async pick => { // pick: 일정 탭에서 고른 아이 (미�
   const $ = id => document.getElementById(id);
   const form = $('form');
   const table = tocTable($('tocT'));
+  photoReady(); // 📷 목차 사진 찍기 버튼 (구글 키가 있을 때만)
   $('toc').oninput = () => { table.set(parseToc($('toc').value)); fillTotal($('toc').value, $('pages')); }; // 붙여 넣으면 표로, 표에서 고침
   const units = () => {
     const toc = table.get();
