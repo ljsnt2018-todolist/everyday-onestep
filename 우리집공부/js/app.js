@@ -10,6 +10,7 @@ import './play.js';
 import './color.js';
 import './book.js';
 import './sticker.js';
+import { pushOff } from './push.js';
 import './voice.js';
 import './money.js';
 import './money-parent.js';
@@ -94,6 +95,7 @@ export function preview(kid) {
 
 export async function logout() {
   document.querySelector('.preview-back')?.remove();
+  await pushOff(); // 이 기기 알림 등록 지우기 (다음 사람에게 내 알림이 안 오게)
   await sb.auth.signOut();
   me.profile = null;
   document.body.dataset.theme = '';

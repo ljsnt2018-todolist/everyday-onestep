@@ -2,6 +2,7 @@
 import { sb, me, esc, check, toast } from './db.js';
 import { logout, themeOf, preview } from './app.js';
 import { who } from './face.js';
+import { drawPush } from './push.js';
 
 const THEMES = { block: '⛏️ 블록 세상', racing: '🏁 레이싱', ping: '💖 하트 요정', plain: '기본' };
 const box = (img, ico, title, body) => `<details class="card set"><summary data-img="${img}"><i class="ico">${ico}</i> <b>${title}</b></summary>${body}</details>`;
@@ -29,11 +30,13 @@ export function drawSet(el, ctx) {
           어려움: 낱말 읽기·덧셈. 아이 기기에서 앱을 다시 열면 적용돼요. 목표를 채운 뒤에도 아이는 계속 더 할 수 있어요.</p>`)).join('')}
     ${box('voice', '🔊', '이 기기 목소리', `<p class="muted small">놀이 학습 문제를 읽어 주는 목소리를 이 기기에서 시험하고 골라요.</p>
       <button class="btn ghost" data-go="voice">목소리 시험·고르기</button>`)}
+    ${box('bell', '🔔', '이 기기 알림', `<div id="push"></div><p class="muted small">저녁 9시 오늘 정리, 집안일 했어요가 오면 알려 줘요. 기기마다 따로 켜요.</p>`)}
     ${box('backup', '💾', '백업', `<p class="muted small">가족 기록을 파일로 내보내거나 다시 넣어요.</p>
       <button class="btn ghost" data-go="backup">백업 화면 열기</button>`)}
     <button class="btn ghost big" id="out" data-img="door"><i class="ico">🚪</i> 로그아웃</button>`;
 
   const $ = s => el.querySelectorAll(s);
+  drawPush(el.querySelector('#push'));
   document.getElementById('out').onclick = () => { if (confirm('로그아웃할까요?')) { ctx.stop(); logout(); } };
   $('[data-go]').forEach(b => b.onclick = () => ctx.leave(b.dataset.go));
   document.getElementById('star').onchange = async e => {

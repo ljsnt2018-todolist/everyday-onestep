@@ -3,5 +3,7 @@
 {
   "name": "lively-disk-4a82",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./우리집공부" }
+  // 정적 파일은 그대로 바로 나가고, 파일이 없는 주소(/api/...)만 worker/push.js 가 받음 (알림 보내기)
+  "main": "worker/push.js",
+  "assets": { "directory": "./우리집공부", "binding": "ASSETS" }
 }

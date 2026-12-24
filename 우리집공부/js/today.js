@@ -3,6 +3,7 @@
 import { sb, me, $app, esc, check, today, route, go } from './db.js';
 import { logout, themeOf } from './app.js';
 import { isDone, bubbleText, mascot, showMascot, pathHtml, sheetHtml, navHtml, askOut } from './home-path.js';
+import { drawPush } from './push.js';
 
 route('today', async (tab = 'today') => {
   const p = me.profile;
@@ -42,6 +43,7 @@ route('today', async (tab = 'today') => {
         <span data-img="streak"><i class="ico">🔥</i><b>${fresh.streak_days}일</b><small class="muted">연속</small></span>
         <span data-img="star"><i class="ico">⭐</i><b>${fresh.total_points}</b><small class="muted">별</small></span></div></div>
       ${p.money_enabled ? big('money', '💰', 'money', '내 용돈') : ''}
+      ${kinder ? '' : '<div class="card"><b>🔔 알림</b><div id="push"></div></div>'}
       <button class="btn ghost out" id="out" data-img="door"><i class="ico">🚪</i> 나가기</button>`,
   }[tab];
 
@@ -57,6 +59,7 @@ route('today', async (tab = 'today') => {
 
   showMascot($app());
   const on = (id, fn) => document.getElementById(id)?.addEventListener('click', fn);
+  if (tab === 'me') drawPush(document.getElementById('push'));
   on('door', () => askOut(logout));
   on('out', () => askOut(logout));
   on('money', () => go('money'));
