@@ -75,7 +75,8 @@ export async function toc(req, env) {
     r = await fetch(API, {
       method: 'POST',
       headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'Content-Type': 'application/json', 'Api-Revision': REV },
-      body: JSON.stringify({ model: MODEL, system_instruction: SYS, input, response_format: { type: 'text', mime_type: 'application/json', schema: SCHEMA } }),
+      // store: false = 구글 쪽에 요청·사진을 남기지 않음 (기본은 저장, 무료 등급 1일. aistudio.google.com/docs/interactions-overview)
+      body: JSON.stringify({ model: MODEL, store: false, system_instruction: SYS, input, response_format: { type: 'text', mime_type: 'application/json', schema: SCHEMA } }),
     });
   } catch { return json({ error: 'ai' }, 502); }
   if (r.status === 429) return json({ error: 'google_limit' }, 429);

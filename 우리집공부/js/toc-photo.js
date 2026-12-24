@@ -42,28 +42,32 @@ const MSG = {
   503: '사진 읽기 준비가 아직 안 됐어요. 아래 붙여넣기를 써 주세요',
   400: '사진이 너무 크거나 사진이 아니에요', 413: '사진이 너무 커요. 장 수를 줄여 주세요',
 };
-const pick = (multi) => new Promise(ok => {
-  const f = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: multi });
+// cam: 바로 카메라(뒤 카메라, 한 장씩), 아니면 앨범(multi 면 여러 장)
+const pick = (multi, cam) => new Promise(ok => {
+  const f = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: multi && !cam });
+  if (cam) f.setAttribute('capture', 'environment');
   f.onchange = () => ok([...f.files]);
   f.click();
 });
 
 document.addEventListener('click', async e => {
-  const b = e.target.closest('.tocb, .tocadd, .toccov, .tocclr, .tocgo');
+  const b = e.target.closest('.tocb, .toccam, .tocadd, .toccov, .tocclr, .tocgo');
   if (!b) return;
   const wrap = b.closest('.tocpic'), st = wrap.st ??= { pages: [], cover: null };
   const draw = () => {
     wrap.querySelector('.tocpanel')?.remove();
     wrap.insertAdjacentHTML('beforeend', `<div class="tocpanel">
-      <button type="button" class="btn ghost small tocadd" ${st.pages.length >= MAX ? 'disabled' : ''}>＋ 목차 사진 (${st.pages.length}/${MAX}장)</button>
+      <b class="small">목차 사진 ${st.pages.length}/${MAX}장</b>
+      <button type="button" class="btn small toccam" ${st.pages.length >= MAX ? 'disabled' : ''}>📷 찍기</button>
+      <button type="button" class="btn ghost small tocadd" ${st.pages.length >= MAX ? 'disabled' : ''}>🖼 앨범에서 고르기</button>
       <button type="button" class="btn ghost small toccov">＋ 표지 사진 (선택)${st.cover ? ' ✓' : ''}</button>
       ${st.pages.length || st.cover ? '<button type="button" class="link tocclr">처음부터</button>' : ''}
-      <p class="small muted">찍은 순서대로 읽어요. 두 쪽이면 한 장씩 차례로 찍어 주세요.</p>
+      <p class="small muted">찍은 순서대로 읽어요. 여러 쪽이면 📷 찍기를 한 장씩 차례로 눌러 주세요.</p>
       <button type="button" class="btn tocgo" ${st.pages.length ? '' : 'disabled'}>📖 사진 읽기</button></div>`);
   };
   try {
-    if (b.classList.contains('tocadd')) {
-      for (const f of (await pick(true)).slice(0, MAX - st.pages.length)) st.pages.push(await shrink(f));
+    if (b.classList.contains('tocadd') || b.classList.contains('toccam')) {
+      for (const f of (await pick(true, b.classList.contains('toccam'))).slice(0, MAX - st.pages.length)) st.pages.push(await shrink(f));
     } else if (b.classList.contains('toccov')) {
       const [f] = await pick(false);
       if (f) st.cover = await shrink(f);

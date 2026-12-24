@@ -11,6 +11,7 @@ globalThis.fetch = async (url, o) => {
   calls.push(String(url));
   if (String(url).includes('supabase.co')) return new Response(JSON.stringify(sb.body), { status: sb.status });
   assert.equal(o.headers['x-goog-api-key'], KEY);
+  assert.equal(JSON.parse(o.body).store, false, '구글에 저장하지 않게 store: false');
   return new Response(JSON.stringify(gg.body), { status: gg.status });
 };
 const call = (body, token = 'parent-token', e = env) => worker.fetch(new Request('https://site.test/api/toc', {
