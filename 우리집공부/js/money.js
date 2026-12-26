@@ -4,6 +4,8 @@ import { sb, me, $app, esc, toast, route, go } from './db.js';
 
 export const won = n => `${(n || 0).toLocaleString('ko-KR')}원`;
 export const KIND = { ALLOWANCE: '💵 기본 용돈', CHORE: '🧹 집안일', SPEND: '🛒 쓴 돈', EXTRA: '🎁 더 받은 돈' };
+// 기입장 한 줄 글 (아이·부모 같이 씀). 부모가 총 금액을 맞춘 줄은 종류 대신 ✏️ 금액 맞추기
+export const lineText = r => String(r.reason || '').startsWith('금액 맞추기') ? '✏️ ' + r.reason : `${KIND[r.kind]} · ${r.reason}`;
 const LOG = { SUBMITTED: '⏳ 확인 기다리는 중', APPROVED: '✅ 받았어요', REJECTED: '↩️ 다시 해 볼까요?' };
 
 route('money', async () => {
@@ -52,7 +54,7 @@ route('money', async () => {
     <h2>📒 용돈 기입장</h2>
     <div class="card">
       ${rows.slice(0, 30).map(r => `<div class="row small">
-        <span>${esc(r.created_at.slice(5, 10))} ${KIND[r.kind]} · ${esc(r.reason)}</span>
+        <span>${esc(r.created_at.slice(5, 10))} ${esc(lineText(r))}</span>
         <b class="${r.delta < 0 ? 'minus' : 'plus'}">${r.delta > 0 ? '+' : ''}${won(r.delta)}</b></div>`).join('')
         || '<p class="muted">아직 기록이 없어요</p>'}
     </div>`;

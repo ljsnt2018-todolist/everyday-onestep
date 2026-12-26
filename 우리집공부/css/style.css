@@ -112,7 +112,7 @@ body:has(.cpage) .ver { display: none; }
   .cpage { flex-direction: row; }
   .cpage .palette { width: 238px; } /* 4줄 × 4개 */
 }
-.ctool { min-width: 48px; min-height: 48px; } .ctool[hidden] { display: none; }
+.ctool { min-width: 48px; min-height: 48px; } .btn[hidden] { display: none; }
 .ctool.on { background: #4338CA; color: #fff; box-shadow: 0 0 0 4px #C7D2FE; }
 
 /* 유치원(태블릿): 더 크게 */

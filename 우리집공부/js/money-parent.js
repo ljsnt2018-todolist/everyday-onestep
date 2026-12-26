@@ -1,7 +1,7 @@
 // 부모: 용돈 관리 (집안일 승인, 아이별 설정·쓴 돈/더 준 돈 기록·기입장, 집안일 목록)
 // 기입장·승인은 SQL 함수(review_chore, money_record, money_delete)로만. 설정·집안일 목록은 부모 권한으로 직접
 import { sb, byOrder, me, $app, esc, check, toast, route, go } from './db.js';
-import { won, KIND } from './money.js';
+import { won, lineText } from './money.js';
 import { who } from './face.js';
 
 route('moneyp', async () => {
@@ -41,7 +41,14 @@ route('moneyp', async () => {
 
     <h2>아이별 용돈</h2>
     ${K.map(k => `<div class="card" data-kid="${k.id}">
-      <div class="row"><b>${who(k, K)}</b><b class="money-mid">${won(sum(k.id))}</b></div>
+      <div class="row"><b>${who(k, K)}</b><b class="money-mid" data-total>${won(sum(k.id))}</b></div>
+      <button class="btn ghost small" data-fix>✏️ 총 금액 고치기</button>
+      <div data-fixbox data-shown="${sum(k.id)}" hidden>
+        <div class="row small"><span>실제로 가지고 있는 돈</span><input type="number" min="0" step="1" inputmode="numeric" data-real value="${sum(k.id)}" style="width:130px"></div>
+        <div class="row small"><span>메모 (선택)</span><input data-memo maxlength="40" placeholder="예: 지난달 심부름 빠짐" style="width:180px"></div>
+        <p class="small" data-prev></p>
+        <div class="actions"><button class="btn" data-fixsave>저장</button><button class="btn ghost" data-fixno>취소</button></div>
+      </div>
       <label class="row small"><span>용돈 기능 쓰기</span><input type="checkbox" data-f="money_enabled" ${k.money_enabled ? 'checked' : ''}></label>
       <div class="row small"><span>매달 기본 용돈</span><input type="number" min="0" step="1000" data-f="monthly_allowance" value="${k.monthly_allowance}" style="width:120px"></div>
       <div class="row small"><span>지급일 (매달)</span><input type="number" min="1" max="31" data-f="allowance_day" value="${k.allowance_day}" style="width:90px"></div>
@@ -58,7 +65,7 @@ route('moneyp', async () => {
       </div>
       <details><summary class="small">📒 기입장 최근 20개</summary>
         ${led.data.filter(r => r.child_id === k.id).slice(0, 20).map(r => `<div class="row small">
-          <span>${esc(r.created_at.slice(5, 10))} ${KIND[r.kind]} · ${esc(r.reason)}</span>
+          <span>${esc(r.created_at.slice(5, 10))} ${esc(lineText(r))}</span>
           <span><b class="${r.delta < 0 ? 'minus' : 'plus'}">${r.delta > 0 ? '+' : ''}${won(r.delta)}</b>
           <button class="link" data-del="${r.id}" aria-label="지우기">🗑</button></span></div>`).join('') || '<p class="muted small">기록 없음</p>'}
       </details>
@@ -112,6 +119,55 @@ route('moneyp', async () => {
     await sb.rpc('money_record', { p_child: card.dataset.kid, p_delta: amt, p_kind: b.dataset.rec, p_reason: why }).then(check);
     toast('기입장에 적었어요');
     again();
+  });
+
+  // 총 금액 고치기: 숫자를 덮어쓰지 않고 차이만큼 기입장에 한 줄(금액 맞추기). 잘못 맞추면 그 줄만 🗑
+  const real = box => { const v = box.querySelector('[data-real]').value.trim(); return /^\d{1,9}$/.test(v) ? +v : null; };
+  const preview = box => {
+    const now = +box.dataset.shown, v = real(box), d = v === null ? 0 : v - now;
+    box.querySelector('[data-prev]').textContent = v === null ? '0원 이상 숫자로 적어 주세요'
+      : d === 0 ? '이미 같은 금액이에요' : `지금 ${won(now)} → ${won(v)} (${d > 0 ? '+' : '−'}${won(Math.abs(d))}을 기입장에 적어요)`;
+  };
+  const total = async id => { // 기입장을 다시 읽어 합계 (한 번에 1000줄까지라 나눠 읽음)
+    let n = 0;
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb.from('money_ledger').select('delta').eq('child_id', id).order('id').range(from, from + 999);
+      if (error) throw error;
+      data.forEach(r => { n += r.delta; });
+      if (data.length < 1000) return n;
+    }
+  };
+  app.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => {
+    const box = b.closest('[data-kid]').querySelector('[data-fixbox]');
+    box.hidden = false; b.hidden = true; preview(box);
+  });
+  app.querySelectorAll('[data-fixno]').forEach(b => b.onclick = () => {
+    const card = b.closest('[data-kid]'), box = card.querySelector('[data-fixbox]');
+    box.hidden = true; card.querySelector('[data-fix]').hidden = false;
+    box.querySelector('[data-real]').value = box.dataset.shown; box.querySelector('[data-memo]').value = '';
+  });
+  app.querySelectorAll('[data-real]').forEach(i => i.oninput = () => preview(i.closest('[data-fixbox]')));
+  app.querySelectorAll('[data-fixsave]').forEach(b => b.onclick = async () => {
+    const card = b.closest('[data-kid]'), box = card.querySelector('[data-fixbox]'), v = real(box);
+    if (v === null) return toast(box.querySelector('[data-real]').value.trim() ? '0원 이상 숫자로 적어 주세요' : '실제로 가지고 있는 돈을 적어 주세요');
+    if (b.disabled) return;
+    b.disabled = true;
+    try {
+      const now = await total(card.dataset.kid);
+      if (now !== +box.dataset.shown) { // 화면을 연 사이 승인·기본 용돈이 들어옴 → 새 금액 보고 다시 확인
+        box.dataset.shown = now; card.querySelector('[data-total]').textContent = won(now); preview(box);
+        return toast(`그 사이 금액이 ${won(now)}으로 바뀌었어요. 다시 보고 저장해 주세요`);
+      }
+      const d = v - now, memo = box.querySelector('[data-memo]').value.trim();
+      if (!d) return toast('이미 같은 금액이에요');
+      const { error } = await sb.rpc('money_record', { p_child: card.dataset.kid, p_delta: Math.abs(d), p_kind: d > 0 ? 'EXTRA' : 'SPEND',
+        p_reason: memo ? `금액 맞추기 (${memo})` : '금액 맞추기' });
+      if (error) throw error;
+      toast(`${won(v)}으로 맞췄어요`);
+      again();
+    } catch (e) {
+      toast('저장하지 못했어요. 인터넷을 보고 다시 눌러 주세요');
+    } finally { b.disabled = false; }
   });
 
   app.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
