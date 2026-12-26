@@ -100,8 +100,7 @@ route('colorpage', i => {
       <button class="btn ghost small" id="back" aria-label="그림 고르기">⬅️</button><b>${PICS[i][0]}</b>
       <button class="btn ghost small" id="clear" style="margin-left:auto" aria-label="처음부터">🗑</button>
     </header>
-    ${svg(i, 'big')}
-    ${palette()}`;
+    <div class="cpage"><div class="cstage">${svg(i, 'big')}</div>${palette()}</div>`;
   const shapes = [...$app().querySelectorAll('.f')];
   const fills = JSON.parse(localStorage.getItem(key) || '[]');
   fills.forEach((c, n) => { if (c && shapes[n]) shapes[n].style.fill = c; });
@@ -129,17 +128,16 @@ route('draw', () => {
       <button class="btn ghost small" id="back" aria-label="그림 고르기">⬅️</button><b>🖍 자유 그리기</b>
       <button class="btn ghost small" id="clear" style="margin-left:auto" aria-label="지우기">🗑</button>
     </header>
-    <canvas id="cv" class="canvas"></canvas>
-    ${palette()}`;
-  const cv = document.getElementById('cv');
-  cv.width = cv.clientWidth;
-  cv.height = Math.round(window.innerHeight * 0.6);
+    <div class="cpage"><div class="cstage" id="st"><canvas id="cv" class="canvas"></canvas></div>${palette()}</div>`;
+  const cv = document.getElementById('cv'), st = document.getElementById('st');
+  cv.width = st.clientWidth; // 시작할 때 화면 크기로. 화면을 돌리면 비율 그대로 줄여 보임 → pos 가 배율 계산
+  cv.height = st.clientHeight;
   const ctx = cv.getContext('2d');
   const white = () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); };
   white();
   ctx.lineCap = ctx.lineJoin = 'round';
   let drawing = false;
-  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
   cv.onpointerdown = e => {
     drawing = true;
     cv.setPointerCapture(e.pointerId);

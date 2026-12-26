@@ -99,6 +99,21 @@ label.f { display: flex; align-items: center; font-size: 14px; color: #4B5563; m
 .dot { width: 52px; height: 52px; border-radius: 50%; border: 3px solid #D1D5DB; cursor: pointer; }
 .dot.on { border: 5px solid #111827; transform: scale(1.12); }
 .canvas { display: block; width: 100%; background: #fff; border-radius: 16px; touch-action: none; }
+/* 색칠 화면: 그림 전체 + 색 16개가 스크롤 없이 한 화면에. 세로 = 그림 위·색 아래, 가로 = 그림 왼쪽·색 오른쪽 (CSS 만, 돌려도 그림 그대로) */
+#app:has(.cpage) { height: 100dvh; display: flex; flex-direction: column; padding-bottom: 12px; }
+body:has(.cpage) .ver { display: none; }
+.cpage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.cstage { flex: 1; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; border-radius: 16px; }
+.cstage .canvas { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+.cstage .pic.big { width: 100%; height: 100%; max-height: none; }
+.cpage .palette { flex: none; margin: 0; align-content: center; }
+@media (orientation: landscape) {
+  html body #app:has(.cpage) { max-width: none; } /* 유치원 760 보다 앞서게 */
+  .cpage { flex-direction: row; }
+  .cpage .palette { width: 238px; } /* 4줄 × 4개 */
+}
+.ctool { min-width: 48px; min-height: 48px; } .ctool[hidden] { display: none; }
+.ctool.on { background: #4338CA; color: #fff; box-shadow: 0 0 0 4px #C7D2FE; }
 
 /* 유치원(태블릿): 더 크게 */
 body[data-level="KINDER"] { font-size: 20px; }

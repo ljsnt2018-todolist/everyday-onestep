@@ -63,3 +63,35 @@ export function waveOrder(w, R, done) {
 }
 
 export const paint = put;
+
+// 톡 한 곳 (x,y) 에서 반지름 r 안의 작은 칸(30점~SMALL) 중 가장 가까운 것. skip(R) 이 참이면 건너뜀(이미 칠한 칸). 없으면 null
+export function nearSmall(line, w, h, x, y, r, skip) {
+  const offs = [];
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r) offs.push([dx, dy, dx * dx + dy * dy]);
+  offs.sort((a, b) => a[2] - b[2]); // 가까운 점부터 보면 처음 만난 알맞은 칸이 가장 가까운 칸
+  const seen = new Uint8Array(w * h);
+  for (const [dx, dy] of offs) {
+    const xx = x + dx, yy = y + dy, p = yy * w + xx;
+    if (xx < 0 || yy < 0 || xx >= w || yy >= h || line[p] || seen[p]) continue;
+    const R = region(line, w, h, xx, yy);
+    for (const q of R.list) seen[q] = 1;
+    if (R.list.length >= 30 && R.list.length <= SMALL && !skip(R)) return R;
+  }
+  return null;
+}
+
+// 자체 검사: node 로 import('./color-paint.js').then(m => m.selfTest()) → 'ok'
+export function selfTest() {
+  const w = 100, h = 40, line = new Uint8Array(w * h);
+  const box = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x === x0 || x === x1 || y === y0 || y === y1) line[y * w + x] = 1; };
+  box(10, 10, 18, 18); // 안쪽 7×7=49점: 작은 칸 (A)
+  box(40, 10, 48, 18); // 49점 (B)
+  box(70, 10, 73, 13); // 안쪽 2×2=4점: 30점 미만 (C)
+  const at = R => R && (R.inR[14 * w + 14] ? 'A' : R.inR[14 * w + 44] ? 'B' : '?');
+  const eq = (a, b, m) => { if (a !== b) throw new Error(m + ': ' + a + ' ≠ ' + b); };
+  eq(at(nearSmall(line, w, h, 22, 14, 10, () => false)), 'A', '가까운 작은 칸');
+  eq(nearSmall(line, w, h, 30, 30, 10, () => false), null, '반지름 밖');
+  eq(at(nearSmall(line, w, h, 28, 14, 15, R => R.inR[14 * w + 14])), 'B', '칠한 칸 건너뜀');
+  eq(nearSmall(line, w, h, 76, 12, 5, () => false), null, '30점 미만 건너뜀');
+  return 'ok';
+}
