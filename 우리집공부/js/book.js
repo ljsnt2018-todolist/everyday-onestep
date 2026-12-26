@@ -2,7 +2,7 @@
 import { me, $app, esc, route, go } from './db.js';
 import { say, hush } from './play-gen.js';
 import { BOOKS } from './books.js';
-import { sfx } from './sfx.js';
+import { sfx, stopSfx, preloadSfx } from './sfx.js';
 import { earn } from './sticker.js';
 import { syncProgress } from './progress.js';
 
@@ -10,7 +10,7 @@ const readKey = id => `book_${me.profile.id}_${id}`; // 다 읽은 횟수 (기�
 // 쪽마다 녹음된 음성(audio/book/<id>/<쪽>.mp3)이 있으면 그걸 틀고, 없으면 기기 목소리로 문장마다 읽음
 // 역할로 나눈 쪽(s)은 조각마다 audio/book/<id>/<쪽>-<조각>.mp3 와 효과음을 차례로
 let snd = null, seq = 0; // seq: 읽기를 멈추거나 다시 시작하면 늘어남 → 지난 읽기 이어 가기 중단
-const quiet = () => { seq++; hush(); if (snd) { snd.pause(); snd = null; } };
+const quiet = () => { seq++; hush(); stopSfx(); if (snd) { snd.pause(); snd = null; } };
 const reads = id => +(localStorage.getItem(readKey(id)) || 0);
 let auto = true; // true: 읽어 주고 저절로 넘김 / false: 혼자 보기 (소리 없음)
 let view = 0;     // 화면이 바뀌면 늘어남 → 지난 쪽의 읽기·넘기기 예약은 무시
@@ -60,6 +60,7 @@ route('book', ({ id, page }) => {
 
   showPic(document.getElementById('pic'), `img/book/${id}/${page + 1}.jpg`, pg.e);
   if (page < last) new Image().src = `img/book/${id}/${page + 2}.jpg`; // 다음 쪽 그림 미리 받아 두기
+  [pg, b.pages[page + 1]].forEach(q => q?.s?.forEach(([w, x]) => w === 'fx' && preloadSfx(x))); // 이 쪽·다음 쪽 효과음도
 
   const turn = d => {
     if (page + d < 0) return;

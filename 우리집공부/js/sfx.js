@@ -1,11 +1,14 @@
-// 동화책 효과음: 소리 파일 없이 기기에서 바로 만들어 냄(Web Audio). sfx(이름) → 소리가 끝나면 다음으로
-// 이름은 아래 FX 목록 (bird 새소리, chop 나무 찍기, splash 퐁당, magic 신비, sparkle 반짝, gift 선물, tada 끝 …)
-let ctx = null;
+// 효과음 sfx(이름) → 소리가 끝나면 다음으로. FILES 는 audio/fx/<이름>.mp3(이어샷), 나머지(drip·music)와
+// 파일을 못 받거나 늦으면 아래 FX 로 기기에서 바로 만듦(Web Audio). stopSfx() = 나던 효과음 멈춤
+// 이름 (bird 새소리, chop 나무 찍기, splash 퐁당, magic 신비, sparkle 반짝, gift 선물, tada 끝 …)
+const FILES = new Set('bird boom brick buzz chop coins crash flutter gift hammer hop knock magic meow nibble ribbit roar saw scurry snap snore sparkle splash step stream tada warm whoosh wind'.split(' '));
+let ctx = null, bus = null; // bus: 모든 효과음이 지나는 길, 끊으면 다 멈춤
 const ac = () => {
   ctx ??= new (window.AudioContext || window.webkitAudioContext)();
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
 };
+const out = () => { if (!bus) { bus = ac().createGain(); bus.connect(ctx.destination); } return bus; };
 
 // 맑은 소리 하나: 파형, 처음·끝 높이(Hz), 몇 초 뒤, 길이, 크기
 function tone(type, f0, f1, at, dur, vol = 0.3) {
@@ -16,7 +19,7 @@ function tone(type, f0, f1, at, dur, vol = 0.3) {
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(c.destination);
+  o.connect(g).connect(out());
   o.start(t); o.stop(t + dur + 0.05);
 }
 
@@ -31,7 +34,7 @@ function noise(at, dur, freq, vol = 0.3, q = 1, f1 = freq, att = 0.005) {
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + att);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(f).connect(g).connect(c.destination);
+  s.connect(f).connect(g).connect(out());
   s.start(t);
 }
 
@@ -73,8 +76,47 @@ const FX = {
   tada: () => { notes([392, 523], 0.12, 0.2, 0.2, 'triangle'); [659, 784, 1047].forEach(f => tone('triangle', f, f, 0.3, 1, 0.12)); return 1.4; },
 };
 
+const bufs = new Map(); // 이름 → 받은 소리(Promise, 못 받으면 null 이고 다음에 다시 받음)
+export function preloadSfx(name) {
+  if (!FILES.has(name)) return Promise.resolve(null);
+  if (!bufs.has(name)) bufs.set(name, fetch(`audio/fx/${name}.mp3`)
+    .then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
+    .then(b => ac().decodeAudioData(b))
+    .catch(() => { bufs.delete(name); return null; }));
+  return bufs.get(name);
+}
+// 반짝(색칠·따라 쓰기·스티커)은 연달아 나서 처음 손이 닿을 때 미리 받음
+addEventListener('pointerdown', () => preloadSfx('sparkle'), { once: true });
+
+const waiting = new Set();
+export function stopSfx() {
+  if (bus) { bus.disconnect(); bus = null; }
+  waiting.forEach(end => end());
+}
+
 export function sfx(name) {
-  let len = 0;
-  try { len = FX[name]?.() ?? 0; } catch { len = 0; } // 소리를 못 내는 기기면 그냥 넘어감
-  return new Promise(r => setTimeout(r, len * 1000));
+  return new Promise(resolve => {
+    let over = false, timer = 0, slow = 0;
+    const end = () => { if (over) return; over = true; clearTimeout(timer); clearTimeout(slow); waiting.delete(end); resolve(); };
+    waiting.add(end);
+    const byCode = () => {
+      if (over) return;
+      let len = 0;
+      try { len = FX[name]?.() ?? 0; } catch { len = 0; } // 소리를 못 내는 기기면 그냥 넘어감
+      timer = setTimeout(end, len * 1000);
+    };
+    if (!FILES.has(name)) return byCode();
+    let late = false;
+    slow = setTimeout(() => { late = true; byCode(); }, 500); // 0.5초 안에 못 받으면 이번엔 코드 소리 (받기는 계속)
+    preloadSfx(name).then(buf => {
+      if (late || over) return;
+      clearTimeout(slow);
+      if (!buf) return byCode();
+      try {
+        const s = ac().createBufferSource();
+        s.buffer = buf; s.connect(out()); s.onended = end; s.start();
+        timer = setTimeout(end, buf.duration * 1000 + 500); // 끝 신호가 안 와도 넘어감
+      } catch { byCode(); }
+    });
+  });
 }
