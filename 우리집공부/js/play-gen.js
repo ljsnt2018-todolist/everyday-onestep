@@ -81,11 +81,11 @@ export const WORDS = [
 ].map(([emoji, ko, en, group]) => ({ emoji, ko, en, group }));
 
 export const KINDS = {
-  hangul: '🔤 한글', number: '🔢 숫자', english: '🔠 영어', think: '🧩 생각',
+  hangul: '🔤 한글', number: '🔢 숫자', // 숫자 문제는 play-num.js
+  english: '🔠 영어', think: '🧩 생각',
   tens: '🔟 십 더하기', write: '✏️ 글자 만들기', // 문제는 play-gen2.js
   shape: '🔷 도형', clock: '🕐 시계', // 문제는 play-gen3.js
 };
-const COUNT_EMOJI = ['🍎', '⭐', '🐥', '🚗', '🌸', '⚽'];
 
 const pick = (arr, rnd) => arr[Math.floor(rnd() * arr.length)];
 function sample(arr, n, rnd) {
@@ -120,21 +120,6 @@ export function makeProblem(kind, level = 1, rnd = Math.random, avoid = new Set(
       voice: [...twice(w, 'ko'), ['say/q-first', '첫 글자는 뭘까?']], ...choices(w.ko[0], others.map(x => x.ko[0]), n, rnd) };
     return { kind, say: '이 그림의 이름을 찾아요', lang: 'ko-KR', prompt: w.emoji, word: w.en, read: true, voice: [['say/q-name', '이 그림의 이름을 찾아요']],
       ...choices(w.ko, others.map(x => x.ko), n, rnd) };
-  }
-
-  if (kind === 'number') {
-    const e = pick(COUNT_EMOJI, rnd);
-    const nums = max => Array.from({ length: max }, (_, i) => String(i + 1));
-    if (level === 3) {
-      const a = 1 + Math.floor(rnd() * 5), b = 1 + Math.floor(rnd() * 5);
-      // 녹음 numq-(1~5) = "○는?". b 는 1~5 라 항상 있음
-      return { kind, say: `${a} 더하기 ${b}는?`, lang: 'ko-KR', prompt: `${e.repeat(a)} ➕ ${e.repeat(b)}`,
-        voice: [[`say/num-${a}`, String(a)], ['say/q-plus', '더하기'], [`say/numq-${b}`, `${b}는?`]],
-        ...choices(String(a + b), nums(10), n, rnd) };
-    }
-    const max = level === 1 ? 5 : 10;
-    const c = 1 + Math.floor(rnd() * max);
-    return { kind, say: '몇 개일까?', lang: 'ko-KR', prompt: e.repeat(c), voice: [['say/q-count', '몇 개일까?']], ...choices(String(c), nums(max), n, rnd) };
   }
 
   if (kind === 'english') {

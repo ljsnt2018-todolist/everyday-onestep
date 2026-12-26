@@ -63,7 +63,7 @@
 | ../worker/toc.js, update_toc.sql | /api/toc: 부모 로그인 토큰으로 DB toc_quota()(부모인지 + 가족 하루 20번, private.toc_usage, 백업 안 함: 쓴 횟수일 뿐) → 구글 Gemini 무료 gemini-3.8-flash(Interactions API, 키는 Secret GEMINI_API_KEY 에만) → 정해진 JSON(번호·제목·쪽)만 받아 "번호 \| 제목 \| 쪽" 글로. 사진 저장 안 함, 키·구글 오류 글은 응답에 안 넣음. 검사 `node worker/test-toc.mjs`(가짜 응답) |
 | js/toc-ask.js | 목차 사진 도움: 📋 Claude에 부탁할 글 복사(클립보드, 안 되면 글 칸 보여 줌) + 📷 안내(Claude 앱 먼저, 렌즈는 간단한 목차만), 붙여 넣은 "총 쪽수: ○○" → 총 쪽수 칸(이미 있으면 그대로 두고 알림) |
 | js/face.js | 부모 화면 얼굴 그림 face()/who(): 아이 byOrder 순서 → img/theme/parent/avatar-kid1~3, 부모 별명 '엄마'(또는 👩)면 mom 아니면 dad. 넷째부터·그림 없으면 이모지. 선택 상자(option)는 그림을 못 넣어 별명만 |
-| js/parent-set.js | 부모 ⚙️ 설정 탭: 항목마다 접기(기본 별·테마·일본어·셋째 놀이·목소리·백업), 로그아웃 |
+| js/parent-set.js | 부모 ⚙️ 설정 탭: 항목마다 접기(기본 별·테마·일본어·셋째 놀이·목소리·백업), 로그아웃. 셋째 놀이: 하루 문제 수·기본 난이도 + 과목 8개마다 기본대로/쉬움/보통/어려움(단계별 설명 WHAT). 저장은 다시 읽어 그 과목만 바꿈, 실패하면 원래 값. play_levels 열이 없으면 update_play2.sql 안내만 |
 | js/plan.js | 교재 일정 계산(화면·DB 없음): planDates, parseToc("3강 \| 제목 \| 25" 또는 렌즈로 복사한 줄: 점선·책 제목·머리말 빼고 줄 끝 숫자 = 시작 쪽, 쪽만 있는 줄은 앞 줄에), planSchedule(쪽을 알면 하루 쪽 수에 맞춰 짧은 회차 묶기·긴 회차 나누기, 끝낼 날까지 나누기, 경고). selfTest() = node 로 검사 |
 | js/workbook.js | 부모: 교재 등록(목차 쪽수·총 쪽수·끝낼 날·이미 하던 교재는 선택, 미리보기). 새 칸이 없으면(SQL 전) 예전 방식 + 안내 |
 | update_workbook3.sql | 추가분: 회차 종류에 "주"(WEEK) 추가 (unit_label_type 검사 규칙만 다시 만듦). 실행 전에 "주"로 저장하면 안내만 나옴 |
@@ -71,13 +71,14 @@
 | img/theme/parent/ | 부모 화면 그림: bg.jpg + 얼굴 avatar-dad·mom·kid1~3 + 아이콘 20개(nav-today·nav-approve·nav-plan·nav-set·workbook·activity·money·backup·door·star·ok·redo·push·rest·pin·deadline·theme·jp·play·voice). 부모 body data-theme="parent" |
 | js/activity.js | 부모: 집안 활동(HOME_ACTIVITY) 등록·그만하기 |
 | js/backup.js | 부모: JSON 내보내기 / 가져오기(과목·교재·일정·쉬는 날만 upsert) |
-| js/play-gen.js | 셋째 놀이 학습 문제 재료(WORDS)·문제 생성(한글·숫자·영어·생각, 난이도 1~3)·읽어 주기 |
+| js/play-gen.js | 셋째 놀이 학습 문제 재료(WORDS)·문제 생성(한글·영어·생각, 난이도 1~3)·읽어 주기 |
+| js/play-num.js | 셋째 🔢 숫자(number): 1 몇 개(1~5)·더 많을까(차이 2+) / 2 몇 개(1~10)·더 많을까·더 적을까·빠진 숫자(1~10) / 3 더하기(5+5)·빼기(10까지, ✕ 흐리게)·11~20 세기(10개 묶음 테두리)·빠진 숫자(1~20). 그림 5개씩 줄, 바로 앞과 같은 문제 안 냄. 녹음 say/q-count·num-·q-plus·numq-·q-more·q-less·q-missing·q-minus. selfTest() = node 검사 |
 | js/play-gen2.js, js/play-write.js | 셋째 새 과목: 🔟 십 더하기(tens)·✏️ 글자 만들기(write, 자음→모음→받침 조각으로 글자 완성, 유니코드 조합). 녹음 이름 규칙은 ../../학습 컨텐츠 제작/셋째/새문제-10단위-한글쓰기.md 맨 아래 |
 | js/play-gen3.js | 셋째 새 과목: 🔷 도형(1 모양 찾기·2 닮은 물건 이모지·3 꼭짓점 수)·🕐 시계(1 정각 몇 시·2 시계 찾기·3 반 섞기, 글자 답은 한 번 누르면 읽기). 그림은 코드로 그린 SVG. 필요한 녹음 이름은 파일 맨 위(없으면 기기 목소리). selfTest() = node 검사 |
 | js/sound.js | 녹음 이어 틀기 speak(조각들, 폴더)·quiet(). 녹음이 없으면 기기 목소리 (놀이 학습·일본어 같이 씀) |
 | js/jp.js, js/jp-data.js | 아이: 🇯🇵 일본어 회화 놀이(회 고르기→대화 듣기→따라 말하기 마이크(기기 메모리에만)→대답 고르기→히라가나→완료, 셋째는 듣기·따라 하기만). 대본 jp-data.js(원본 ../../학습 컨텐츠 제작/공통/일본어-시즌1.md), 녹음 audio/jp/<회>-<a·b·c>-<줄>.mp3·-q1~3·-w1~2, 그림 img/jp/<이름>.jpg. 아이 구분: 유치원 c, 6학년+ a, 그 외 b. 홈 버튼은 profiles.jp_enabled |
 | update_jp.sql | 추가분: profiles.jp_enabled, 할 일 종류 JAPANESE, ensure_jp_task() (켠 아이에게 매일 "🇯🇵 오늘의 일본어", 다 하면 submit_task 로 승인함) |
-| js/play.js | 셋째: 놀이 고르기·문제 풀기. 하루 목표(play_daily) 채우면 KINDER_PLAY 제출, 그 뒤 무제한 |
+| js/play.js | 셋째: 놀이 고르기·문제 풀기. 하루 목표(play_daily) 채우면 KINDER_PLAY 제출, 그 뒤 무제한. 단계 levelOf = play_levels[과목] → play_level → 1 (섞어서는 나온 과목의 단계) |
 | js/color.js | 셋째: 색칠 놀이(SVG 칸 채우기, 기기 저장)·자유 그리기(canvas, 시작할 때 화면 크기, 돌리면 비율대로 줄여 보이고 pos 가 배율 계산). 세 색칠 화면 모두 .cpage/.cstage: 세로 = 그림 위·색 아래, 가로 = 그림 왼쪽·색 오른쪽, 스크롤 없이 한 화면(CSS 만) |
 | js/color-img.js, js/color-paint.js | 셋째: 그림 파일 색칠(img/color/tp01~58.png). 누른 칸 안에만 크레용처럼 문질러 칠하기(붓 반지름 16), 칸의 50%(손 떼면 40%) 칠하면 나머지를 물결처럼 0.5초 채움 + sfx sparkle, 1500점 이하 작은 칸은 누르면 바로, 큰 칸·선을 "톡"(8점 미만 움직임) 하면 화면 24점 안의 안 칠한 작은 칸(30점 이상) 중 가장 가까운 것(nearSmall, selfTest()). 채우기는 손 뗄 때. 🔍 1→2→3배, ✋ 켜면 한 손가락으로 움직이기(색 고르면 꺼짐), 두 손가락 끌기·벌리기(두 번째 손가락이 닿으면 칠하던 것 없던 일로), 끝에서 멈춤. 확대는 보이는 크기만(저장 그림 크기 그대로). 되돌리기는 칸 하나씩, 기기 저장(다시 열면 선을 위에 다시 그림). 그림 늘리면 COUNT 수정 |
 | js/sticker.js | 셋째 📒 스티커 모으기: 48장(묶음 4개 × 12, 목록 원본 ../../학습 컨텐츠 제작/셋째/스티커도구/stickers.json, 그림 img/sticker/<영어>.png). 받기 earn(): 놀이 하루 목표 처음(play.js party) 1장, 동화책 끝(book.js finish) 하루 2장, 색칠 그날 20칸(color-img.js colorCell) 1장, 없는 것 중 하나, 다 모으면 안 줌. 가운데 톡 튀는 창(🎉 위). 스티커북 go('sticker'): 놀이방 끝 버튼, 없는 것은 회색 그림자, 누르면 크게 + 이름 읽기 |
@@ -94,6 +95,7 @@
 | img/theme/<block·racing·ping>/ | 가족이 직접 넣는 그림: bg.jpg(배경), mascot.png(오른쪽 아래), PNG 아이콘 avatar·play·color·start·party·hangul·number·english·think·mix·tens·write·shape·clock·sticker·book·subj-(kor·math·eng·sci·soc·art·etc, home-path.js SUBJ 가 과목 이름으로 고름)·gift(길 끝 🎁)·jp·money·nav-today·nav-more·nav-me·nav-room(아래 메뉴 줄)·streak·star(🔥·⭐)·door(🚪)·timer(자리만, 아직 안 씀). 2026-12-18 새 그림 256px, 색 5비트로 줄여 넣음. 크기는 CSS --img (app.js IMG_SLOTS, data-img 자리의 이모지 대신). 없으면 무늬만. Claude 는 캐릭터 그림을 그리거나 받아 오지 않음 |
 | update_theme.sql | 추가분: profiles.theme (비우면 나이로 자동: 유치원 ping, 6학년+ block, 그 외 racing) |
 | update_play.sql | 추가분: profiles.play_daily·play_level, ensure_play_task() (매일 놀이 할 일 생성) |
+| update_play2.sql | 추가분: profiles.play_levels jsonb 기본 {} (과목별 단계, 열 하나만) |
 | ../../자료/ | 첫째·둘째 교재 목차(목차/)와 문제집 사진. 앱 기록(git) 밖, 어디에도 안 올림 |
 | schema.sql | 전체 DB (표, RLS, 함수, 사진 보관함 proofs, 실시간, grant). 이미 실행됨 |
 | setup_family.sql | 가족·계정 연결. 이미 실행됨 |
@@ -140,6 +142,7 @@
 - [x] 스티커·동화책 ⭐ 인터넷 저장 (2026-12-25): 미리보기(가짜 DB)에서 기기만·새 기기·둘이 다름·기다리는 사이 새 스티커·SQL 전·인터넷 끊김·미리보기·첫째 확인, 새 기기 스티커북·책장 ⭐ 되살아남. SQL 문법 검사(pglast). [x] update_progress.sql 실행(2026-12-25) [ ] 셋째 탭 한 번 열어 올라갔는지(부모 백업 파일 kid_progress)
 - [x] 색칠 작은 칸·가로 화면·크게 보기 (2026-12-26, ../../요청서-색칠개선.md): 작은 칸 톡 고르기 검사(selfTest), 미리보기 601×962·962×601·962×520 에서 한 화면에 다 보임·돌려도 작품 그대로·옆을 톡 하면 작은 칸 채움(이미 칠한 칸 건너뜀)·2배에서 누른 자리 칠함·✋ 움직일 때 안 칠함·두 번째 손가락이면 칠하던 것 취소(되돌리기에 안 남음)·3배까지·끝에서 멈춤·예전 저장 작품 열림·자유 그리기 돌린 뒤 선 맞음. [ ] 셋째 탭에서 두 손가락·실제 손가락 크기
 - [x] 용돈 총 금액 고치기 (2026-12-26, SQL 추가 없음): 가짜 DB 미리보기(폭 360)에서 늘리기·줄이기·같은 금액·빈칸·음수·소수·두 번 누르기(1번만 적힘)·그 사이 금액 바뀜(저장 안 하고 새 금액·적은 값 그대로)·읽기 실패·저장 실패(적은 값 남음), 아이·부모 기입장 "✏️ 금액 맞추기 (메모)". [ ] 실제 부모 계정으로 확인
+- [x] 셋째 숫자 놀이 늘리기 + 과목별 단계 (2026-12-26, ../../요청서-숫자놀이.md): play-num.js selfTest(단계마다 2000문제: 정답 하나·보기 안 겹침·범위·바로 같은 문제 없음), 미리보기 962×520·601×880 에서 20개 세기·빼기·많을까(10개)·빠진 숫자가 스크롤 없이 한 화면, 틀림 → 맞음 → 다음 문제·기록. 설정(가짜 DB, 폭 360): 과목 단계 저장 시 다른 과목 값 그대로(그 사이 다른 부모가 바꾼 것도 남음)·기본대로면 빠짐·저장/읽기 실패면 원래 값, SQL 전에는 안내만·기본 난이도 그대로. [ ] update_play2.sql 실행 녹음 4개(q-more·q-less·q-missing·q-minus)는 컨텐츠 채팅이 넣음 [ ] 셋째 탭 확인
 - [x] 셋째 스티커 모으기 (2026-12-21): 놀이·동화책·색칠에서 받기, 📒 스티커북. 미리보기(가로 800)에서 세 곳 받기·하루 한도·스티커북·48장 다 모음 확인. [ ] 셋째 탭 확인
 - [x] 더 하기 탭 일본어 버튼 글씨 "일본어 다른 회" → "일본어 회화" (2026-12-18, 말이 끊겨 잘린 것처럼 보였음)
 - [x] 아이 화면 글씨 (2026-12-18): 테마 글꼴(--tf)은 큰 글씨(이름·말풍선·제목·큰 버튼·정답 칸)에만, 작은 글씨는 기본 글꼴(--bf) 굵게. 맨 위 줄·카드 밖 안내 글에 흰 띠. 일본어 글씨는 일본어 글꼴 + 낱말 중간 줄바꿈 막음, 녹음 버튼 한 줄. 셋째 말풍선 자동 음성 뺌(나레이션 녹음 넣을 자리 메모)

@@ -272,3 +272,15 @@ body[data-level="KINDER"] .grid2 .btn.tile { --img: min(24vw, 180px); }
 .prompt .pic-svg.big { width: min(56vw, 260px); }
 .choice .clock { width: min(26vw, 190px); }
 .big-emo { font-size: 120px; line-height: 1.1; }
+/* 🔢 숫자 놀이 (play-num.js): 그림을 5개씩 줄로, 같은 크기 */
+.nset { display: inline-grid; grid-template-columns: repeat(5, 1.15em); justify-content: center; font-size: min(44px, 7.5vw); line-height: 1.15; vertical-align: middle; }
+.nset i { font-style: normal; position: relative; }
+.nset i.off u { opacity: .3; text-decoration: none; }
+.nset i.off::after { content: "✕"; position: absolute; inset: 0; text-align: center; color: #DC2626; font-weight: 900; }
+.npic { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
+.nten { border: 4px solid #6366F1; border-radius: 14px; padding: 2px 4px; }
+.nop { font-size: 40px; }
+.nline { display: inline-flex; gap: 12px; }
+.nline b { min-width: 1.3em; padding: 0 6px; border: 3px solid #E5E7EB; border-radius: 14px; }
+.choices.two { grid-template-columns: 1fr 1fr; }
+.choice .nset { font-size: min(36px, 6vw); }

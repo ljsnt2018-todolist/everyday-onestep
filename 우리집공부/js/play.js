@@ -5,13 +5,15 @@ import { speak, quiet } from './sound.js';
 import { makeTens, makeWrite } from './play-gen2.js';
 import { writeScreen } from './play-write.js';
 import { makeShape, makeClock } from './play-gen3.js';
+import { makeNumber } from './play-num.js';
 import { earn } from './sticker.js';
 
 const key = () => `play_${me.profile.id}_${today()}`;
 const load = () => JSON.parse(localStorage.getItem(key()) || 'null') || { done: 0, right: 0, sec: 0, sent: false, by: {} };
 const save = st => localStorage.setItem(key(), JSON.stringify(st));
 const goal = () => me.profile.play_daily ?? 10;
-const level = () => me.profile.play_level ?? 1;
+// 과목별 단계 play_levels[과목] → 없으면 기본 play_level → 1 (update_play2.sql 전에는 play_levels 가 없음)
+export const levelOf = (p, k) => p.play_levels?.[k] ?? p.play_level ?? 1;
 const rand = arr => arr[Math.floor(Math.random() * arr.length)];
 
 function stars(done, g) {
@@ -78,7 +80,9 @@ function next(kind) {
   quiet();
   const k = kind === 'mix' ? rand(Object.keys(KINDS)) : kind;
   const avoid = new Set(recent);
-  const p = k === 'tens' ? makeTens(level()) : k === 'shape' ? makeShape(level()) : k === 'clock' ? makeClock(level()) : k === 'write' ? makeWrite(level(), Math.random, avoid) : makeProblem(k, level(), Math.random, avoid);
+  const lv = levelOf(me.profile, k);
+  const p = k === 'number' ? makeNumber(lv, Math.random, recent.at(-1)) : k === 'tens' ? makeTens(lv) : k === 'shape' ? makeShape(lv) : k === 'clock' ? makeClock(lv)
+    : k === 'write' ? makeWrite(lv, Math.random, avoid) : makeProblem(k, lv, Math.random, avoid);
   recent.push(p.word ?? null);
   recent.splice(0, recent.length - 10);
   let firstTry = true, armed = null;
@@ -97,7 +101,7 @@ function next(kind) {
   if (p.kind === 'write') writeScreen(p, { head, face, speak, win });
   else $app().innerHTML = `${head}
     <button class="prompt" id="again" aria-label="다시 듣기">${p.html ? p.prompt : p.prompt.split(' ').map(face).join(' ')}<span class="say-text">🔊 ${esc(p.say)}</span></button>
-    <div class="choices">
+    <div class="choices${p.wide ? ' two' : ''}">
       ${p.choices.map((c, i) => `<button class="choice${p.fx?.[0] === i ? ' fx-' + p.fx[1] : ''}" data-i="${i}"><span class="in">${p.html && c.startsWith('<') ? c : face(c)}</span></button>`).join('')}
     </div>`;
   loadPics();
