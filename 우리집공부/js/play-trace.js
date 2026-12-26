@@ -21,7 +21,7 @@ export function traceScreen(p, t) {
       </div>
     </div>`;
   const svg = document.getElementById('tsv');
-  let chars = p.chars, ci = 0, ss, k, st, busy, hintT, pid = null, last = null;
+  let chars = p.chars, ci = 0, ss, k, st, busy, hintT, pid = null, last = null, gen = 0, next = null; // gen: 글자를 새로 시작하면 늘어남 → 앞 글자의 예약은 무효
 
   const el = (tag, attrs, parent = svg) => {
     const e = document.createElementNS(NS, tag);
@@ -31,6 +31,7 @@ export function traceScreen(p, t) {
   // 글자 하나 시작: 흐린 글자 전체 + 지금 획 진하게 + 시작점 번호·방향 화살표
   function start() {
     const ch = chars[ci];
+    gen++;
     ss = strokesOf(ch).map(s => resample(s));
     k = 0; st = { i: 0, on: false }; busy = false;
     const w = ch >= '가' && ch <= '힣' ? 6 : 10;
@@ -74,7 +75,7 @@ export function traceScreen(p, t) {
       const g = document.getElementById('tdot'), hand = document.getElementById('thand'), s = ss[k].slice(st.i), t0 = performance.now();
       g.classList.remove('pulse'); void g.getBBox(); g.classList.add('pulse');
       const step = now => {
-        const f = Math.min(1, (now - t0) / 1800), [x, y] = s[Math.floor(f * (s.length - 1))];
+        const f = Math.min(1, Math.max(0, (now - t0) / 1800)), [x, y] = s[Math.floor(f * (s.length - 1))];
         hand.setAttribute('x', x - 3); hand.setAttribute('y', y + 14);
         hand.style.display = f < 1 && svg.isConnected ? 'block' : 'none';
         if (f < 1 && svg.isConnected) requestAnimationFrame(step);
@@ -83,12 +84,16 @@ export function traceScreen(p, t) {
       wait();
     }, 5000);
   }
+  // 화면 점 → 칸 좌표, 너그러운 거리 tol (손가락 굵기 약 40px, 판이 작아도 글자 칸의 10% 까지만)
+  const at = e => {
+    const m = svg.getScreenCTM(), q = m && new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    return m && [[q.x, q.y], Math.min(40 / m.a, 10)];
+  };
   function feed(e) {
     if (busy) return;
-    const m = svg.getScreenCTM();
-    if (!m) return;
-    const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()), p2 = [q.x, q.y];
-    const tol = Math.min(40 / m.a, 10); // 손가락 굵기 약 40px, 판이 작아도 글자 칸의 10% 까지만
+    const a = at(e);
+    if (!a) return;
+    const [p2, tol] = a;
     const before = st.i;
     // 손가락 사이를 tol/4 간격으로 메워 판정 (빠르게 움직여도 놓치지 않게)
     const n = last ? Math.max(1, Math.ceil(Math.hypot(p2[0] - last[0], p2[1] - last[1]) / (tol / 4))) : 1;
@@ -109,14 +114,28 @@ export function traceScreen(p, t) {
     clearTimeout(hintT);
     for (const id of ['tnow', 'tink', 'tarrow', 'tdot']) document.getElementById(id).style.display = 'none';
     svg.classList.remove('tpop'); void svg.getBBox(); svg.classList.add('tpop');
-    const ch = chars[ci];
-    if (++ci < chars.length) return t.speak([voiceOf(ch)]).then(() => svg.isConnected && start());
-    t.speak([voiceOf(ch)]).then(() => svg.isConnected && t.win(true));
+    // 다 읽으면 다음 글자 또는 칭찬. ↩️·내 이름을 누르면 gen 이 바뀌어 아무것도 안 함
+    // 🔊 로 끊으면 끊긴 소리가 끝났다고 알려 주기까지 오래 걸려(최대 8초) 🔊 를 누를 때 바로 넘어감
+    const g = gen;
+    next = () => {
+      next = null;
+      if (g !== gen || !svg.isConnected) return;
+      if (++ci < chars.length) return start();
+      gen++; // 별은 한 번만
+      t.win(true);
+    };
+    t.speak([voiceOf(chars[ci])]).then(() => next?.());
   }
 
-  // 먼저 닿은 손가락 하나만 (손바닥·두 번째 손가락은 무시, 쓴 것은 그대로)
+  // 쓰는 중이면 그 손가락 하나만 (두 번째 손가락 무시, 쓴 것은 그대로).
+  // 쓰는 중이 아닐 때(손바닥이 먼저 닿아 있어도) 이어 쓸 자리 근처에 새로 닿은 손가락이 이어받음
   svg.onpointerdown = e => {
-    if (pid !== null) return;
+    if (pid !== null) {
+      const a = at(e);
+      if (st.on || busy || !a) return;
+      const [x, y] = ss[k][st.i];
+      if (Math.hypot(a[0][0] - x, a[0][1] - y) > a[1]) return;
+    }
     pid = e.pointerId;
     try { svg.setPointerCapture(pid); } catch {}
     st.on = false; st.p = null; last = null;
@@ -129,6 +148,7 @@ export function traceScreen(p, t) {
     for (const c of list?.length ? list : [e]) feed(c);
   };
   svg.onpointerup = svg.onpointercancel = e => { if (e.pointerId === pid) { pid = null; last = null; } };
+  document.getElementById('again').addEventListener('click', () => setTimeout(() => next?.())); // play.js 의 다시 듣기 뒤에 (칭찬이 묻히지 않게)
   document.getElementById('redo').onclick = () => { ci = Math.min(ci, chars.length - 1); start(); };
   document.getElementById('myname').onclick = () => {
     Object.assign(p, name); // 다시 듣기(🔊)도 이름을 읽게

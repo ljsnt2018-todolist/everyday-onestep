@@ -74,16 +74,24 @@ const jamo = (j, box) => DOUBLE[j] ? halves(box).flatMap((b, i) => fit(GLYPH[DOU
 const MIX = { ㅘ: 'ㅗㅏ', ㅙ: 'ㅗㅐ', ㅚ: 'ㅗㅣ', ㅝ: 'ㅜㅓ', ㅞ: 'ㅜㅔ', ㅟ: 'ㅜㅣ', ㅢ: 'ㅡㅣ' };
 const FLAT = 'ㅗㅛㅜㅠㅡ';
 // 글자 칸 배치: 세로 모음은 옆, 가로 모음은 아래, 받침은 맨 아래
-const BOX = {
-  V: [[10, 18, 50, 82], [58, 6, 90, 94]], VJ: [[12, 8, 50, 46], [58, 4, 88, 56], [18, 64, 82, 94]],
-  H: [[22, 8, 78, 44], [8, 54, 92, 80]], HJ: [[26, 4, 74, 30], [10, 36, 90, 52], [22, 60, 78, 94]],
-  C: [[10, 8, 46, 40], [6, 48, 70, 74], [74, 4, 92, 94]], CJ: [[12, 4, 44, 26], [8, 32, 70, 48], [72, 2, 90, 56], [20, 62, 80, 94]],
+// 세로 모음 옆 ㄱ·ㅋ: 교과서처럼 아래로 가며 왼쪽으로 비스듬히 (ㅏ 기둥에 붙어 보이지 않게)
+const SIDE = {
+  ㄱ: [[[16, 20], [80, 20], [76, 48], [54, 88]]],
+  ㅋ: [[[16, 20], [80, 20], [76, 48], [54, 88]], [[18, 54], [73, 54]]],
 };
-export function syllable(ch) {
+// 칸 사이는 선 굵기(6)보다 넓게
+const BOX = {
+  V: [[8, 18, 44, 82], [58, 6, 90, 94]], VJ: [[10, 8, 44, 46], [58, 4, 88, 56], [18, 64, 82, 94]],
+  H: [[22, 8, 78, 44], [8, 54, 92, 80]], HJ: [[26, 2, 74, 26], [10, 34, 90, 50], [22, 60, 78, 96]],
+  C: [[10, 8, 46, 40], [6, 48, 64, 74], [74, 4, 92, 94]], CJ: [[12, 2, 44, 24], [8, 32, 64, 48], [74, 2, 92, 54], [20, 62, 80, 96]],
+};
+// 글자 → [첫소리 획들, 모음 획들, 받침 획들]
+export function parts(ch) {
   const [c, v, j] = split(ch), t = (MIX[v] ? 'C' : FLAT.includes(v) ? 'H' : 'V') + (j ? 'J' : ''), b = BOX[t];
   const vs = MIX[v] ? [...fit(GLYPH[MIX[v][0]], b[1]), ...fit(GLYPH[MIX[v][1]], b[2])] : fit(GLYPH[v], b[1]);
-  return [...jamo(c, b[0]), ...vs, ...(j ? jamo(j, b[b.length - 1]) : [])];
+  return [t[0] === 'V' && SIDE[c] ? fit(SIDE[c], b[0]) : jamo(c, b[0]), vs, j ? jamo(j, b[b.length - 1]) : []];
 }
+export const syllable = ch => parts(ch).flat();
 export function strokesOf(ch) {
   if (ch === '10') return [...fit(GLYPH[1], [8, 10, 40, 90]), ...fit(GLYPH[0], [44, 10, 94, 90])];
   if (GLYPH[ch]) return GLYPH[ch];
@@ -198,6 +206,12 @@ export function selfTest(tol = 8, shake = 6) {
   let full = 0, tries = 0;
   for (const ch of all) for (let t = 0; t < 20; t++, tries++) if (runGlyph(ch, Array.from({ length: 15 }, () => [r() * 100, r() * 100]), tol)) full++;
   if (full / tries > 0.01) return `문질러서 됨 ${full}/${tries}`;
+  // 글자 속 조각끼리 선 굵기(6)+2 보다 가까이 붙지 않음
+  const gap = (A, B) => Math.min(...A.flatMap(s => resample(s)).flatMap(([x, y]) => B.flatMap(s => resample(s)).map(([u, w]) => Math.hypot(x - u, y - w))));
+  for (const ch of all.filter(c => c >= '가')) {
+    const [c, v, j] = parts(ch);
+    if (gap(c, v) < 8 || (j.length && Math.min(gap(c, j), gap(v, j)) < 8)) return `조각이 붙음 ${ch} ${gap(c, v).toFixed(1)}`;
+  }
   if (makeName('Sam')) return '영어 이름';
   if (makeName('소윤').chars.length !== 2) return '이름';
   return 'ok';
