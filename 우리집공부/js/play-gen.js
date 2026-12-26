@@ -82,7 +82,7 @@ export const WORDS = [
 
 export const KINDS = {
   hangul: '🔤 한글', number: '🔢 숫자', // 숫자 문제는 play-num.js
-  english: '🔠 영어', think: '🧩 생각',
+  english: '🔠 영어', think: '🧩 생각', // 영어 문제는 play-en.js
   tens: '🔟 십 더하기', write: '✏️ 글자 만들기', // 문제는 play-gen2.js
   shape: '🔷 도형', clock: '🕐 시계', // 문제는 play-gen3.js
   trace: '☝️ 따라 쓰기', // 문제는 trace-data.js, 화면은 play-trace.js
@@ -121,11 +121,6 @@ export function makeProblem(kind, level = 1, rnd = Math.random, avoid = new Set(
       voice: [...twice(w, 'ko'), ['say/q-first', '첫 글자는 뭘까?']], ...choices(w.ko[0], others.map(x => x.ko[0]), n, rnd) };
     return { kind, say: '이 그림의 이름을 찾아요', lang: 'ko-KR', prompt: w.emoji, word: w.en, read: true, voice: [['say/q-name', '이 그림의 이름을 찾아요']],
       ...choices(w.ko, others.map(x => x.ko), n, rnd) };
-  }
-
-  if (kind === 'english') {
-    return { kind, say: w.en, lang: 'en-US', prompt: level === 3 ? w.en : '🔊', word: w.en, voice: twice(w, 'en', 'en-US'),
-      ...choices(w.emoji, others.map(x => x.emoji), n, rnd) };
   }
 
   // think: 다른 하나 찾기(1단계 다른 그림, 2단계 크기·색·방향, 3단계 묶음), 다음에 올 것(2단계부터)

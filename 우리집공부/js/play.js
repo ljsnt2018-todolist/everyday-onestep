@@ -6,6 +6,7 @@ import { makeTens, makeWrite } from './play-gen2.js';
 import { writeScreen } from './play-write.js';
 import { makeShape, makeClock } from './play-gen3.js';
 import { makeNumber } from './play-num.js';
+import { makeEnglish } from './play-en.js';
 import { makeTrace } from './trace-data.js';
 import { traceScreen } from './play-trace.js';
 import { earn } from './sticker.js';
@@ -83,7 +84,7 @@ function next(kind) {
   const k = kind === 'mix' ? rand(Object.keys(KINDS)) : kind;
   const avoid = new Set(recent);
   const lv = levelOf(me.profile, k);
-  const p = k === 'trace' ? makeTrace(lv, Math.random, avoid) : k === 'number' ? makeNumber(lv, Math.random, recent.at(-1)) : k === 'tens' ? makeTens(lv) : k === 'shape' ? makeShape(lv) : k === 'clock' ? makeClock(lv)
+  const p = k === 'trace' ? makeTrace(lv, Math.random, avoid) : k === 'number' ? makeNumber(lv, Math.random, recent.at(-1)) : k === 'english' ? makeEnglish(lv, Math.random, avoid) : k === 'tens' ? makeTens(lv) : k === 'shape' ? makeShape(lv) : k === 'clock' ? makeClock(lv)
     : k === 'write' ? makeWrite(lv, Math.random, avoid) : makeProblem(k, lv, Math.random, avoid);
   recent.push(p.word ?? null);
   recent.splice(0, recent.length - 10);
@@ -94,17 +95,20 @@ function next(kind) {
       <button class="btn ghost small" id="back" aria-label="놀이 고르기">⬅️</button>
       <span class="stars small">${stars(st.done, goal())}</span>
     </header>`;
-  // 맞힘: 별 기록, 칭찬(right1 은 딩동댕 소리, right2·3 은 칭찬 말) 뒤 다음 문제
+  // 맞힘: 별 기록, (영어는 "B is for ball" + 그림 먼저) 칭찬(right1 은 딩동댕 소리, right2·3 은 칭찬 말) 뒤 다음 문제
+  // 🔊 는 막음: 읽는 중에 끊으면 끊겼다는 알림이 최대 8초 늦게 와 화면이 멈춘 것처럼 보임
   const win = ft => {
     if (my !== view) return;
     record(k, ft);
-    speak([[`say/right${dice(3)}`, rand(PRAISE)]]).then(() => { if (my === view) setTimeout(() => my === view && next(kind), 300); });
+    document.getElementById('again').onclick = null;
+    if (p.show) { document.querySelector('#again .say-text')?.insertAdjacentHTML('beforebegin', `<span class="tpop">${face(p.show)}</span>`); loadPics(); }
+    speak([...(p.after || []), [`say/right${dice(3)}`, rand(PRAISE), p.after ? 400 : 0]]).then(() => { if (my === view) setTimeout(() => my === view && next(kind), 300); });
   };
   if (p.kind === 'write') writeScreen(p, { head, face, speak, win });
   else if (p.kind === 'trace') traceScreen(p, { head, speak, win });
   else $app().innerHTML = `${head}
-    <button class="prompt" id="again" aria-label="다시 듣기">${p.html ? p.prompt : p.prompt.split(' ').map(face).join(' ')}<span class="say-text">🔊 ${esc(p.say)}</span></button>
-    <div class="choices${p.wide ? ' two' : ''}">
+    <button class="prompt${p.en ? ' en' : ''}" id="again" aria-label="다시 듣기">${p.html ? p.prompt : p.prompt.split(' ').map(face).join(' ')}<span class="say-text">🔊 ${esc(p.say)}</span></button>
+    <div class="choices${p.wide ? ' two' : ''}${p.en ? ' en' : ''}${p.en === 'words' ? ' words' : ''}">
       ${p.choices.map((c, i) => `<button class="choice${p.fx?.[0] === i ? ' fx-' + p.fx[1] : ''}" data-i="${i}"><span class="in">${p.html && c.startsWith('<') ? c : face(c)}</span></button>`).join('')}
     </div>`;
   loadPics();
