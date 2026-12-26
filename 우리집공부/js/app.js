@@ -61,8 +61,8 @@ const IMG_SLOTS = ['avatar', 'play', 'color', 'book', 'start', 'party', 'hangul'
   'subj-kor', 'subj-math', 'subj-eng', 'subj-sci', 'subj-soc', 'subj-art', 'subj-etc',
   'gift', 'jp', 'money', 'nav-today', 'nav-more', 'nav-me', 'nav-room', 'streak', 'star', 'door', 'timer', 'tens', 'write', 'book',
   'nav-approve', 'nav-plan', 'nav-set', 'workbook', 'activity', 'backup', 'ok', 'redo', 'push', 'rest', 'pin', 'deadline', 'theme', 'voice',
-  'shape', 'clock', 'sticker'];
-const TILE = ['play', 'color', 'book', 'hangul', 'number', 'english', 'think', 'mix', 'tens', 'write', 'jp', 'money', 'shape', 'clock', 'sticker']; // 셋째 큰 버튼은 그림도 크게
+  'shape', 'clock', 'sticker', 'trace'];
+const TILE = ['play', 'color', 'book', 'hangul', 'number', 'english', 'think', 'mix', 'tens', 'write', 'jp', 'money', 'shape', 'clock', 'sticker', 'trace']; // 셋째 큰 버튼은 그림도 크게
 function themeImages(t) {
   document.getElementById('theme-img')?.remove();
   if (!t) return;

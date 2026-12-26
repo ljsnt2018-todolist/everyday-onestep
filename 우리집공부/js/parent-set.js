@@ -17,6 +17,7 @@ const WHAT = {
   write: ['두 글자 낱말 한 칸', '받침 없는 낱말 모두', '받침 있는 낱말'],
   shape: ['모양 찾기', '닮은 물건', '꼭짓점 세기'],
   clock: ['몇 시일까', '시계 찾기', '반(30분)도'],
+  trace: ['숫자 1~9·쉬운 자음·모음', '숫자 0~10·자음 14·모음 10', '받침 없는 글자'],
 };
 // 과목별 단계 고르기. play_levels 열이 없으면(update_play2.sql 전) 안내만
 const levels = k => !('play_levels' in k) ? '<p class="muted small">과목마다 단계를 따로 정하려면 update_play2.sql 을 실행해 주세요.</p>'

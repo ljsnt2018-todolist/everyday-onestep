@@ -85,6 +85,7 @@ export const KINDS = {
   english: '🔠 영어', think: '🧩 생각',
   tens: '🔟 십 더하기', write: '✏️ 글자 만들기', // 문제는 play-gen2.js
   shape: '🔷 도형', clock: '🕐 시계', // 문제는 play-gen3.js
+  trace: '☝️ 따라 쓰기', // 문제는 trace-data.js, 화면은 play-trace.js
 };
 
 const pick = (arr, rnd) => arr[Math.floor(rnd() * arr.length)];

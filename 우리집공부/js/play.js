@@ -6,6 +6,8 @@ import { makeTens, makeWrite } from './play-gen2.js';
 import { writeScreen } from './play-write.js';
 import { makeShape, makeClock } from './play-gen3.js';
 import { makeNumber } from './play-num.js';
+import { makeTrace } from './trace-data.js';
+import { traceScreen } from './play-trace.js';
 import { earn } from './sticker.js';
 
 const key = () => `play_${me.profile.id}_${today()}`;
@@ -81,7 +83,7 @@ function next(kind) {
   const k = kind === 'mix' ? rand(Object.keys(KINDS)) : kind;
   const avoid = new Set(recent);
   const lv = levelOf(me.profile, k);
-  const p = k === 'number' ? makeNumber(lv, Math.random, recent.at(-1)) : k === 'tens' ? makeTens(lv) : k === 'shape' ? makeShape(lv) : k === 'clock' ? makeClock(lv)
+  const p = k === 'trace' ? makeTrace(lv, Math.random, avoid) : k === 'number' ? makeNumber(lv, Math.random, recent.at(-1)) : k === 'tens' ? makeTens(lv) : k === 'shape' ? makeShape(lv) : k === 'clock' ? makeClock(lv)
     : k === 'write' ? makeWrite(lv, Math.random, avoid) : makeProblem(k, lv, Math.random, avoid);
   recent.push(p.word ?? null);
   recent.splice(0, recent.length - 10);
@@ -99,6 +101,7 @@ function next(kind) {
     speak([[`say/right${dice(3)}`, rand(PRAISE)]]).then(() => { if (my === view) setTimeout(() => my === view && next(kind), 300); });
   };
   if (p.kind === 'write') writeScreen(p, { head, face, speak, win });
+  else if (p.kind === 'trace') traceScreen(p, { head, speak, win });
   else $app().innerHTML = `${head}
     <button class="prompt" id="again" aria-label="다시 듣기">${p.html ? p.prompt : p.prompt.split(' ').map(face).join(' ')}<span class="say-text">🔊 ${esc(p.say)}</span></button>
     <div class="choices${p.wide ? ' two' : ''}">
@@ -108,7 +111,7 @@ function next(kind) {
   ask(p);
   document.getElementById('again').onclick = () => ask(p);
   document.getElementById('back').onclick = () => { view++; quiet(); go('play'); };
-  if (p.kind === 'write') return;
+  if (p.kind === 'write' || p.kind === 'trace') return;
   $app().querySelector('.choices').onclick = e => {
     const b = e.target.closest('.choice');
     if (!b || b.disabled) return;
