@@ -10,10 +10,15 @@ const int = (lo, hi, rnd) => lo + Math.floor(rnd() * (hi - lo + 1));
 // 받침: 1·3·6·7·8·10 은 "은", 2·4·5·9 는 "는"
 const eun = b => `${b}${[2, 4, 5, 9].includes(b) ? '는' : '은'}?`;
 const shuffle = (arr, rnd) => arr.map(x => [rnd(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-// 정답 + 가까운 숫자 오답 (lo~hi 안, ban 에 있는 숫자는 빼고)
+// 정답 + 가까운 숫자 오답 (lo~hi 안, ban 에 있는 숫자는 빼고).
+// 정답이 보기 중 몇 번째 크기인지 고르게: 정답보다 작은 오답 수 k 를 먼저 무작위로 (범위 끝이면 되는 k 만), 양쪽에서 가까운 3개 안에서 고름
 function near(ans, n, lo, hi, rnd, ban = []) {
-  const wrong = [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6].map(d => ans + d).filter(x => x >= lo && x <= hi && !ban.includes(x));
-  const list = shuffle([ans, ...wrong.slice(0, n - 1)], rnd);
+  const ok = x => x >= lo && x <= hi && x !== ans && !ban.includes(x);
+  const below = [], above = [];
+  for (let d = 1; d <= 12; d++) { if (ok(ans - d)) below.push(ans - d); if (ok(ans + d)) above.push(ans + d); }
+  const k = pick([...Array(n).keys()].filter(k => below.length >= k && above.length >= n - 1 - k), rnd);
+  const take = (arr, m) => shuffle(arr.slice(0, Math.max(3, m)), rnd).slice(0, m);
+  const list = shuffle([ans, ...take(below, k), ...take(above, n - 1 - k)], rnd);
   return { choices: list.map(String), answer: list.indexOf(ans) };
 }
 // 그림 c개를 5개씩 줄로. off: 뒤에서 몇 개를 흐리게 ✕ (빼기)
@@ -97,5 +102,27 @@ export function selfTest() {
       if (lv === 1 && !['count'].includes(kind)) return bad(lv, p, '쉬움 종류');
     }
   }
+  // 정답 순위가 고르게: 범위 가운데 숫자가 정답일 때 어느 순위도 절반을 넘지 않음 (기대값 1/4)
+  for (const [lv, kind] of [[2, 'count'], [3, 'plus'], [3, 'minus'], [3, 'miss'], [3, 'count']]) {
+    const rank = [0, 0, 0, 0];
+    let all = 0;
+    for (let i = 0; i < 4000 && all < 1000; i++) {
+      const p = makeNumber(lv);
+      const ans = +p.choices[p.answer];
+      if (!p.word.startsWith(kind) || p.choices.length !== 4 || ans < 4 || ans > (lv === 3 && kind !== 'plus' && kind !== 'minus' ? 17 : 7)) continue;
+      rank[p.choices.map(Number).filter(x => x < ans).length]++;
+      all++;
+    }
+    if (all < 200 || rank.some(r => r > all / 2)) return `순위 쏠림 ${lv} ${kind} ${rank}`;
+  }
   return 'ok';
+}
+export function rankStats(lv = 2, kind = 'count', times = 4000) {
+  const rank = [0, 0, 0, 0];
+  for (let i = 0; i < times; i++) {
+    const p = makeNumber(lv);
+    if (!p.word.startsWith(kind) || p.choices.length !== 4) continue;
+    rank[p.choices.map(Number).filter(x => x < +p.choices[p.answer]).length]++;
+  }
+  return rank;
 }
