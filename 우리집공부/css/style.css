@@ -117,7 +117,7 @@ body:has(.cpage) .ver { display: none; }
 .ctool.on { background: #4338CA; color: #fff; box-shadow: 0 0 0 4px #C7D2FE; }
 
 /* 유치원(태블릿): 더 크게 */
-body[data-level="KINDER"] { font-size: 20px; }
+body[data-level="KINDER"] { font-size: 20px; } html:has(body[data-level="KINDER"]), body[data-level="KINDER"] { overscroll-behavior: none; } /* 당겨서 새로고침 막기 */
 body[data-level="KINDER"] #app { max-width: 760px; }
 body[data-level="KINDER"] .task .title { font-size: 26px; }
 body[data-level="KINDER"] .btn { font-size: 22px; padding: 18px; }
