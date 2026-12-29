@@ -4,7 +4,7 @@
 // 3 어려움: ⑤ 짧은 문장 듣고 그림 찾기(4) · ⑥ 그림과 낱말 듣고 낱말 글자 찾기(3) · ⑦ 영어 글자 보고 그림 찾기(4)
 // 녹음 audio/play/en/: <낱말>·letter-a~z·is-a~z(Q·X 없음)·s-<낱말> / say/: q-where·q-first·q-small·q-word (없으면 기기 목소리)
 // 문제 모양은 play-gen.js makeProblem 과 같음. 더한 것: after(맞힌 뒤 칭찬 전에 읽을 조각), show(그때 위 칸에 보여 줄 그림 이모지), en(영어 글자 글꼴)
-import { WORDS } from './play-gen.js';
+import { weekPick, WORDS } from './play-gen.js';
 
 const BYEN = new Map(WORDS.map(w => [w.en, w]));
 const ABC = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
@@ -67,10 +67,11 @@ function set(ans, pool, n, rnd, bad = () => false) {
 const fresh = (arr, key, avoid) => { const f = arr.filter(x => !avoid.has(key(x))); return f.length ? f : arr; };
 const KIND = { 1: ['pic', 'abc'], 2: ['pic', 'first', 'small'], 3: ['sent', 'spell', 'read'] };
 
-export function makeEnglish(level = 1, rnd = Math.random, avoid = new Set()) {
+// week: 이번 주 낱말 (play-gen.js weekPick). 낱말을 쓰는 종류(①③⑤⑥⑦)만 약 60% 이번 주에서
+export function makeEnglish(level = 1, rnd = Math.random, avoid = new Set(), week = null) {
   const kind = 'english', t = pick(KIND[level] || KIND[1], rnd);
   if (t === 'pic' || t === 'read') { // ①·⑦ (예전 그대로)
-    const w = pick(fresh(WORDS, x => x.en, avoid), rnd);
+    const w = weekPick(WORDS, rnd, week) || pick(fresh(WORDS, x => x.en, avoid), rnd);
     return { kind, type: t, say: w.en, lang: 'en-US', prompt: t === 'read' ? w.en : '🔊', word: w.en, voice: twice(w.en, w.en), after: [EN(w.en, w.en, 300)],
       ...set(w.emoji, WORDS.map(x => x.emoji), level === 1 ? 3 : 4, rnd), ...(t === 'read' && { en: true }) };
   }
@@ -81,7 +82,8 @@ export function makeEnglish(level = 1, rnd = Math.random, avoid = new Set()) {
   }
   if (t === 'first') { // ③ 글자를 먼저 고르고 그 글자의 낱말
     const ok = Object.keys(FIRST).filter(l => FIRST[l].some(x => !avoid.has(x.en)));
-    const L = pick(ok.length ? ok : Object.keys(FIRST), rnd), w = pick(fresh(FIRST[L], x => x.en, avoid), rnd);
+    const ww = weekPick(Object.values(FIRST).flat(), rnd, week); // 이번 주 낱말이면 그 글자로
+    const L = ww ? ww.en[0].toUpperCase() : pick(ok.length ? ok : Object.keys(FIRST), rnd), w = ww || pick(fresh(FIRST[L], x => x.en, avoid), rnd);
     const s = set(L, ABC, 4, rnd, SOUND);
     return { kind, type: t, say: '첫 글자는 뭘까?', lang: 'en-US', prompt: w.emoji, word: w.en, en: true, read: true,
       voice: [...twice(w.en, w.en), ['say/q-first', '첫 글자는 뭘까?']], ...s, cv: s.choices.map(c => letter(c)), after: after(L).after };
@@ -92,12 +94,12 @@ export function makeEnglish(level = 1, rnd = Math.random, avoid = new Set()) {
       voice: [letter(L), ['say/q-small', '작은 글자를 찾아요', 300]], ...set(L.toLowerCase(), ABC.map(l => l.toLowerCase()), 4, rnd, SMALL), ...after(L) };
   }
   if (t === 'sent') { // ⑤ 문장 두 번, 헷갈리는 그림은 오답에서 뺌
-    const s = pick(fresh(SENT, x => `s-${x.w.en}`, avoid), rnd), path = `s-${s.w.en}`;
+    const s = weekPick(SENT, rnd, week, x => `s-${x.w.en}`, x => x.w.en) || pick(fresh(SENT, x => `s-${x.w.en}`, avoid), rnd), path = `s-${s.w.en}`;
     return { kind, type: t, say: s.t, lang: 'en-US', prompt: '🔊', word: path, voice: twice(path, s.t), after: [EN(path, s.t, 300)],
       ...set(s.w.emoji, WORDS.filter(x => !looks(x.en, s.w.en)).map(x => x.emoji), 4, rnd) };
   }
   // ⑥ 낱말 글자: 8글자 이하, 오답은 첫 글자가 다른 낱말 (서로도 다름). 읽어 주면 답이 드러나 한 번에 고르기
-  const short = WORDS.filter(x => x.en.length <= 8), w = pick(fresh(short, x => x.en, avoid), rnd);
+  const short = WORDS.filter(x => x.en.length <= 8), w = weekPick(short, rnd, week) || pick(fresh(short, x => x.en, avoid), rnd);
   return { kind, type: t, say: '이 낱말 글자를 찾아요', lang: 'en-US', prompt: w.emoji, word: w.en, en: 'words',
     voice: [...twice(w.en, w.en), ['say/q-word', '이 낱말 글자를 찾아요']], after: [EN(w.en, w.en, 300)], ...set(text(w.en), short.map(x => text(x.en)), 3, rnd, (a, b) => a[0] === b[0]) };
 }

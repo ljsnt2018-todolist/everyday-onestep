@@ -24,7 +24,8 @@ route('today', async (tab = 'today') => {
 
   const todays = tasks.filter(t => t.due_date === d);
   // 순서: 밀린 교재 공부(오래된 것부터) → 오늘 할 일 → 그 밖의 밀린 것(양치 등). 보이는 밀린 것은 carryover_limit 개까지
-  const old = tasks.filter(t => t.due_date < d);
+  // 셋째는 지난 날의 집안 활동(양치 등)을 쌓지 않음 (화면에서만 뺌, 기록은 그대로). 다시 하라고 돌려보낸 것은 보임
+  const old = tasks.filter(t => t.due_date < d && !(kinder && t.task_type === 'HOME_ACTIVITY' && t.status !== 'REJECTED'));
   const late = [...old.filter(t => t.workbook_id), ...old.filter(t => !t.workbook_id)].slice(0, fam.carryover_limit);
   const list = [...late.filter(t => t.workbook_id), ...todays, ...late.filter(t => !t.workbook_id)];
   const study = l => l.filter(x => x.task_type === 'MAIN_STUDY').length; // "밀린 공부" 는 공부만 셈 (양치 등 빼고)

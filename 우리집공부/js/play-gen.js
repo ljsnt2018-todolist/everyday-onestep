@@ -89,6 +89,29 @@ export const KINDS = {
 };
 
 const pick = (arr, rnd) => arr[Math.floor(rnd() * arr.length)];
+
+// ── 이번 주 낱말 10개: 월요일(한국 시간)마다 바뀜, 20주에 200개가 한 바퀴. 저장하지 않고 날짜로 계산 ──
+// 고정 씨앗으로 섞고, 묶음마다 고르게 퍼뜨려(묶음 크기만큼 간격) 한 주에 한 묶음이 몰리지 않게
+const seeded = s => () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+const ORDER = (() => {
+  const r = seeded(20261229), groups = {};
+  WORDS.forEach(w => (groups[w.group] ??= []).push(w));
+  return Object.values(groups).flatMap(g => {
+    const a = g.map(w => [r(), w]).sort((x, y) => x[0] - y[0]).map(x => x[1]), o = r();
+    return a.map((w, i) => [(i + o) / a.length, w]);
+  }).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+})();
+export function weekWords(day) { // day: 'YYYY-MM-DD' (db.js today())
+  const [y, m, d] = day.split('-').map(Number), n = Math.floor((Date.UTC(y, m - 1, d) / 864e5 - 4) / 7); // 1970-01-05 가 월요일
+  const weeks = Math.ceil(ORDER.length / 10), i = ((n % weeks) + weeks) % weeks;
+  return ORDER.slice(i * 10, i * 10 + 10);
+}
+// week = { en: 이번 주 낱말(영어) Set, near: 최근 3문제 word Set }. 약 60% 는 이번 주 낱말에서, 맞는 것이 없으면 null(전체에서 고르기)
+export function weekPick(pool, rnd, week, key = x => x.en, en = key) {
+  if (!week || rnd() >= 0.6) return null;
+  const w = pool.filter(x => week.en.has(en(x)) && !week.near.has(key(x)));
+  return w.length ? pick(w, rnd) : null;
+}
 function sample(arr, n, rnd) {
   const a = [...arr], out = [];
   while (out.length < n && a.length) out.push(a.splice(Math.floor(rnd() * a.length), 1)[0]);
@@ -105,21 +128,23 @@ function choices(correct, pool, n, rnd) {
 //   word(정답 단어 영어, 반복 줄이기용), voice(읽을 조각 [녹음 audio/play/<경로>.mp3, 없을 때 기기 목소리로 읽을 말, 앞에 쉴 ms, 언어]),
 //   read(글자 답: 처음 누르면 읽어 주기), fx([칸 번호, small·tint·turn] 그 칸만 다르게 보이기) }
 // avoid: 최근에 정답이었던 영어 단어들 → 정답으로 안 냄
+// 생각 3단계: 헷갈리는 묶음은 한 문제에 같이 안 냄
+const CLASH = [['물건', '집'], ['바다 동물', '동물'], ['과일', '채소', '음식']];
 const ROUND = new Set(['ball', 'flower', 'sun', 'snow', 'cookie', 'donut', 'plate', 'blueberry']); // 뒤집어도 똑같아 보이는 것 (색깔 동그라미도)
 // 낱말을 두 번(0.7초 쉬고) 읽음: 셋째에게 녹음이 빨라서
 // 맞힌 뒤 읽을 답(after): 낱말 녹음 ko/<영어>, 한 글자는 say/char-<16진수> (play-gen2.js charVoice 와 같은 이름)
 const koV = (w, gap = 0) => [`ko/${w.en.replace(/ /g, '-')}`, w.ko, gap];
 const charV = ch => [`say/char-${ch.charCodeAt(0).toString(16).toUpperCase()}`, ch];
 const twice = (w, dir, lang) => [[`${dir}/${w.en.replace(/ /g, '-')}`, dir === 'en' ? w.en : w.ko, 0, lang], [`${dir}/${w.en.replace(/ /g, '-')}`, dir === 'en' ? w.en : w.ko, 700, lang]];
-export function makeProblem(kind, level = 1, rnd = Math.random, avoid = new Set()) {
-  const p = make(kind, level, rnd, avoid);
+export function makeProblem(kind, level = 1, rnd = Math.random, avoid = new Set(), week = null) {
+  const p = make(kind, level, rnd, avoid, week);
   if (!p.after) { const x = WORDS.find(w => w.emoji === p.choices[p.answer]); p.after = x ? [koV(x)] : []; } // 생각: 정답 그림의 낱말
   return p;
 }
-function make(kind, level, rnd, avoid) {
+function make(kind, level, rnd, avoid, week) {
   const n = level === 1 ? 3 : 4;
   const fresh = WORDS.filter(x => !avoid.has(x.en));
-  const w = pick(fresh.length ? fresh : WORDS, rnd);
+  const w = (kind === 'hangul' && weekPick(WORDS, rnd, week)) || pick(fresh.length ? fresh : WORDS, rnd);
   const others = WORDS.filter(x => x !== w);
 
   if (kind === 'hangul') {
@@ -149,8 +174,9 @@ function make(kind, level, rnd, avoid) {
       return { ...odd, choices: Array(4).fill(w.emoji), answer: at, fx: [at, fx] };
     }
     const groups = [...new Set(WORDS.map(x => x.group))]
-      .filter(g => g !== w.group && WORDS.filter(x => x.group === g).length >= 3);
-    const same = sample(WORDS.filter(x => x.group === pick(groups, rnd)), 3, rnd).map(x => x.emoji);
+      .filter(g => g !== w.group && !CLASH.some(c => c.includes(g) && c.includes(w.group)) && WORDS.filter(x => x.group === g).length >= 3);
+    const g = pick(groups, rnd); // 묶음은 한 번만 고름 (예전에는 낱말마다 새로 골라 세 그림이 같은 묶음이 아니었음)
+    const same = sample(WORDS.filter(x => x.group === g), 3, rnd).map(x => x.emoji);
     const list = sample([...same, w.emoji], 4, rnd);
     return { ...odd, choices: list, answer: list.indexOf(w.emoji) };
   }

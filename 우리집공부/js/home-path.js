@@ -1,5 +1,6 @@
 // 아이 홈 조각: 캐릭터 말풍선, 오늘 할 일 길(지그재그 동그라미 → 🎁), 할 일 상세 시트, 아래 메뉴 줄
 import { me, esc, today } from './db.js';
+import { split } from './money-kid.js';
 
 // 과목 이름 → 과목 그림 자리 (img/theme/<테마>/subj-*.png)와 그림이 없을 때 이모지. 목록에 없으면 etc
 const SUBJ = [['국어', 'kor'], ['수학', 'math'], ['영어', 'eng'], ['과학', 'sci'], ['사회', 'soc'], ['역사', 'soc'], ['한국사', 'soc'], ['미술', 'art']];
@@ -25,7 +26,15 @@ export const mascot = (t, text) => `
     <i class="ico">${esc(me.profile.avatar)}</i>${t ? `<img src="img/theme/${t}/mascot.png" alt="" hidden>` : ''}
     <span class="bubble">${esc(text)}</span></button>`;
 
+// 셋째 집안 활동 그림: 이름 앞 이모지 → 낱말(옛 탭에서 보이는 이모지만, 양치는 🪥 대신 🦷) → 모르면 ✏️
+const ACT = [['양치', '🦷'], ['이 닦', '🦷'], ['치카', '🦷'], ['손', '🧼'], ['씻', '🧼'], ['옷', '👕'], ['책', '📚'], ['밥', '🍚'], ['가방', '🎒'], ['잠', '🛏️'], ['장난감', '🧸'], ['정리', '🧸']];
+export function actIco(name) {
+  const [e] = split(name);
+  if (e !== '🧹' || String(name).startsWith('🧹')) return e; // split 은 이모지가 없으면 🧹
+  return (ACT.find(([w]) => name.includes(w)) || [, '✏️'])[1];
+}
 function nodeIco(t) {
+  if (t.task_type === 'HOME_ACTIVITY' && me.profile.level_type === 'KINDER') return `<span><i class="ico">${actIco(t.title)}</i></span>`;
   if (t.task_type === 'KINDER_PLAY') return '<span data-img="play"><i class="ico">🎈</i></span>';
   if (t.task_type === 'JAPANESE') return '<span data-img="jp"><i class="ico">🇯🇵</i></span>';
   const k = subjKey(t.subjects?.name);

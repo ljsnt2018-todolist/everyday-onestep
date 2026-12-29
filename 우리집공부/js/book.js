@@ -14,6 +14,9 @@ const quiet = () => { seq++; hush(); stopSfx(); if (snd) { snd.pause(); snd = nu
 const reads = id => +(localStorage.getItem(readKey(id)) || 0);
 let auto = true; // true: 읽어 주고 저절로 넘김 / false: 혼자 보기 (소리 없음)
 let view = 0;     // 화면이 바뀌면 늘어남 → 지난 쪽의 읽기·넘기기 예약은 무시
+// 휙휙 넘기기 막기: 이번에 본 쪽(읽기가 끝났거나 3초 넘게 머문 쪽). 책장·처음부터 다시로 열면 새로 셈, 앞뒤로 오가도 같은 쪽은 한 번
+let seen = { id: null, pages: new Set() };
+export const enough = (n, total) => n >= Math.ceil(total * 0.8); // 80% 이상 봐야 ⭐·스티커
 
 route('books', () => {
   quiet(); view++;
@@ -30,16 +33,19 @@ route('books', () => {
       </button>`).join('')}
     </div>`;
   document.getElementById('home').onclick = () => go('today');
-  $app().querySelectorAll('[data-b]').forEach(el => el.onclick = () => go('book', { id: el.dataset.b, page: 0 }));
+  $app().querySelectorAll('[data-b]').forEach(el => el.onclick = () => go('book', { id: el.dataset.b, page: 0, fresh: true }));
   // 표지: 1쪽 그림이 있으면 그 그림
   $app().querySelectorAll('[data-cover]').forEach(el => {
     showPic(el, `img/book/${el.dataset.cover}/1.jpg`, el.dataset.e);
   });
 });
 
-route('book', ({ id, page }) => {
+route('book', ({ id, page, fresh }) => {
   quiet();
   const v = ++view, alive = () => v === view;
+  if (fresh || seen.id !== id) seen = { id, pages: new Set() };
+  const look = () => alive() && seen.pages.add(page);
+  setTimeout(look, 3000);
   const b = BOOKS.find(x => x.id === id), last = b.pages.length - 1, pg = b.pages[page];
   const parts = pg.s; // [역할, 글] / ['fx', 효과음]
   const lines = parts ? parts.filter(p => p[0] !== 'fx').map(p => p[1] + ' ')
@@ -68,7 +74,7 @@ route('book', ({ id, page }) => {
     go('book', { id, page: page + d });
   };
   const mark = i => $app().querySelectorAll('[data-l]').forEach(s => s.classList.toggle('on', +s.dataset.l === i));
-  const done = () => { mark(-1); if (auto) setTimeout(() => alive() && auto && turn(1), 1200); };
+  const done = () => { look(); mark(-1); if (auto) setTimeout(() => alive() && auto && turn(1), 1200); };
   // 문장·조각 사이 쉬기: 같은 사람 0.5초, 말하는 역할이 바뀌면 0.8초 (효과음 앞뒤는 안 쉼)
   const GAP = 500, GAP_WHO = 800;
   const tts = (i = 0, my = seq) => {
@@ -153,9 +159,22 @@ function showPic(el, src, emoji) {
 
 function finish(b) {
   quiet(); view++;
+  $app().ontouchstart = $app().ontouchend = null;
+  if (!enough(seen.id === b.id ? seen.pages.size : 0, b.pages.length)) { // 너무 빨리 넘김: ⭐·스티커 없이 다시 보기만
+    $app().innerHTML = `
+    <div class="card center">
+      <i class="ico" style="font-size:64px">🐢</i>
+      <h2>한 번 더 천천히 볼까?</h2>
+      <button class="btn big" id="again">🔁 처음부터 다시</button>
+      <button class="btn ghost small" id="shelf" aria-label="책장">📚</button>
+    </div>`;
+    document.getElementById('again').onclick = () => go('book', { id: b.id, page: 0, fresh: true });
+    document.getElementById('shelf').onclick = () => go('books');
+    say('한 번 더 천천히 볼까?', 'ko-KR');
+    return;
+  }
   localStorage.setItem(readKey(b.id), reads(b.id) + 1);
   syncProgress();
-  $app().ontouchstart = $app().ontouchend = null;
   $app().innerHTML = `
     <div class="card center" data-img="party">
       <i class="ico" style="font-size:64px">🎉</i>
@@ -164,7 +183,7 @@ function finish(b) {
       <button class="btn big" id="again">🔁 처음부터 다시</button>
       <button class="btn ghost" id="shelf">📚 다른 책 볼래</button>
     </div>`;
-  document.getElementById('again').onclick = () => go('book', { id: b.id, page: 0 });
+  document.getElementById('again').onclick = () => go('book', { id: b.id, page: 0, fresh: true });
   document.getElementById('shelf').onclick = () => go('books');
   earn('book', 2); // 스티커 하루 2장까지
 }

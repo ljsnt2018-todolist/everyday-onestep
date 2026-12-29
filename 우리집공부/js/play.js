@@ -1,6 +1,7 @@
 // 셋째: 놀이 학습. 하루 목표(부모가 정한 문제 수)를 채우면 승인함으로 가고, 그 뒤로도 끝없이 더 할 수 있음
 import { sb, me, $app, esc, today, route, go } from './db.js';
-import { makeProblem, KINDS, WORDS } from './play-gen.js';
+import { makeProblem, KINDS, WORDS, weekWords } from './play-gen.js';
+import { loadAgain, saveAgain, takeAgain, settleAgain, reshuffle, avoidRecent } from './play-again.js';
 import { speak, quiet } from './sound.js';
 import { makeTens, makeWrite } from './play-gen2.js';
 import { writeScreen } from './play-write.js';
@@ -54,7 +55,7 @@ const BY = new Map(WORDS.map(w => [w.emoji, w])), BYKO = new Map(WORDS.map(w => 
 const file = en => en.replace(/ /g, '-');
 const pics = new Map(); // 영어단어 → true(그림 있음) / false(없음). 한 번 알면 다시 안 기다림
 const PRAISE = ['잘했어요!', '맞았어요!', '최고예요!'];
-const recent = []; // 최근 10문제의 정답 단어 (반복 줄이기)
+const recent = []; // 최근 10문제의 정답 단어 (반복 줄이기, 이번 주 낱말은 최근 3문제만)
 let view = 0; // 문제가 바뀌면 늘어남
 let wrongs = 0; // 틀린 답을 고를 때마다 늘어남 (늦게 오는 "다시 해 볼까?" 막기)
 
@@ -79,17 +80,31 @@ function loadPics() {
   });
 }
 
+// 다시 낼 문제 (play-again.js, 기기 저장). 아이가 바뀌면 다시 읽음
+let agains = null;
+const againList = () => (agains?.id === me.profile.id ? agains : (agains = Object.assign(loadAgain(me.profile.id, today(), k => levelOf(me.profile, k)), { id: me.profile.id })));
+let missRun = 0; // 연달아 한 번에 못 맞힌 문제 수. 3 이상이면 질문을 끝까지 들은 뒤에 누를 수 있음
+
+const make = (k, lv, avoid, week) => k === 'trace' ? makeTrace(lv, Math.random, avoid) : k === 'number' ? makeNumber(lv, Math.random, recent.at(-1))
+  : k === 'english' ? makeEnglish(lv, Math.random, avoid, week) : k === 'write' ? makeWrite(lv, Math.random, avoid)
+  : ['tens', 'shape', 'clock'].includes(k) ? avoidRecent(() => ({ tens: makeTens, shape: makeShape, clock: makeClock })[k](lv), k, lv, recent)
+  : makeProblem(k, lv, Math.random, avoid, week);
+
 function next(kind) {
   const my = ++view;
   quiet();
-  const k = kind === 'mix' ? rand(Object.keys(KINDS)) : kind;
-  const avoid = new Set(recent);
+  const list = againList(), again = takeAgain(list, kind, recent.at(-1), x => levelOf(me.profile, x)); // 못 맞힌 문제는 3문제쯤 뒤·다음 날 첫머리에 다시
+  if (!again) list.forEach(x => x.wait--);
+  const k = again ? again.k : kind === 'mix' ? rand(Object.keys(KINDS)) : kind;
   const lv = levelOf(me.profile, k);
-  const p = k === 'trace' ? makeTrace(lv, Math.random, avoid) : k === 'number' ? makeNumber(lv, Math.random, recent.at(-1)) : k === 'english' ? makeEnglish(lv, Math.random, avoid) : k === 'tens' ? makeTens(lv) : k === 'shape' ? makeShape(lv) : k === 'clock' ? makeClock(lv)
-    : k === 'write' ? makeWrite(lv, Math.random, avoid) : makeProblem(k, lv, Math.random, avoid);
+  const week = { en: new Set(weekWords(today()).map(w => w.en)), near: new Set(recent.slice(-3)) }; // 이번 주 낱말은 최근 3문제만 피함
+  const p = again ? reshuffle(again.p) : make(k, lv, new Set(recent), week);
   recent.push(p.word ?? null);
   recent.splice(0, recent.length - 10);
-  let firstTry = true, armed = null, reading = null; // reading: 글자 답을 읽는 중인 소리 (끝나면 풀림)
+  let firstTry = true, miss = 0, armed = null, reading = null; // reading: 글자 답을 읽는 중인 소리 (끝나면 풀림)
+  // 마구 누르기 막기: 나온 뒤 0.8초, 틀린 뒤 "다시 해 볼까?" 동안(많아야 3초), 연달아 3번 못 맞혔으면 질문을 다 들을 때까지
+  const born = Date.now();
+  let heard = missRun < 3, lock = 0;
   const st = load();
   const head = `
     <header class="top">
@@ -99,9 +114,12 @@ function next(kind) {
   // 맞힘: 별 기록 → 답(after, 문제가 넘김)을 처음부터 끝까지 → 0.4초 → 칭찬(right1 은 딩동댕, right2·3 은 칭찬 말) → 다음 문제
   // 답을 읽는 규칙은 여기 한 곳. 읽던 글자 답은 끊고 처음부터 다시 읽음 (칭찬이 답 위에 겹치지 않게)
   // 🔊 는 막음: 읽는 중에 끊으면 끊겼다는 알림이 최대 8초 늦게 와 화면이 멈춘 것처럼 보임
-  const win = ft => {
+  // helped: 두 번 틀려 정답을 알려 준 뒤 누름 → 다음으로 가되 ⭐ 은 안 늘어남
+  const win = (ft, helped = false) => {
     if (my !== view) return;
-    record(k, ft);
+    record(k, ft, helped);
+    missRun = ft ? 0 : missRun + 1;
+    if (p.kind !== 'write' && p.kind !== 'trace') { settleAgain(list, again, ft, { k, lv, day: today(), p }); saveAgain(me.profile.id, list); }
     document.getElementById('again').onclick = null;
     if (p.show) { document.querySelector('#again .say-text')?.insertAdjacentHTML('beforebegin', `<span class="tpop">${face(p.show)}</span>`); loadPics(); }
     const ans = p.after || [];
@@ -115,13 +133,14 @@ function next(kind) {
       ${p.choices.map((c, i) => `<button class="choice${p.fx?.[0] === i ? ' fx-' + p.fx[1] : ''}" data-i="${i}"><span class="in">${p.html && c.startsWith('<') ? c : face(c)}</span></button>`).join('')}
     </div>`;
   loadPics();
-  ask(p);
-  document.getElementById('again').onclick = () => ask(p);
+  const listen = () => ask(p).then(() => { heard = true; });
+  listen();
+  document.getElementById('again').onclick = listen;
   document.getElementById('back').onclick = () => { view++; quiet(); go('play'); };
   if (p.kind === 'write' || p.kind === 'trace') return;
   $app().querySelector('.choices').onclick = e => {
     const b = e.target.closest('.choice');
-    if (!b || b.disabled) return;
+    if (!b || b.disabled || Date.now() < born + 800 || !heard || Date.now() < lock) return;
     const c = p.choices[+b.dataset.i];
     // 글자 답: 처음 누르면 읽어 주고, 같은 칸을 한 번 더 누르면 고르기
     if (p.read && armed !== b) {
@@ -140,28 +159,40 @@ function next(kind) {
       b.classList.add('wrong'); // ✗·흔들림은 바로
       b.disabled = true;
       firstTry = false;
-      const t = ++wrongs;
+      const t = ++wrongs, two = ++miss >= 2;
+      if (two) st2(s => s.redo = (s.redo || 0) + 1); // 승인함 글 "다시 볼 것 N개"
+      lock = Infinity;
       if (!wait) quiet();
       (wait || Promise.resolve()).then(() => {
         if (my !== view || t !== wrongs) return; // 그사이 다른 것을 눌렀으면 그쪽을 따름
-        speak([[`say/wrong${dice(2)}`, '다시 해 볼까?']]).then(ok => { if (ok && my === view && t === wrongs) ask(p); });
+        lock = Date.now() + 3000;
+        // 두 번 틀림: 정답을 반짝이고 답을 읽어 줌. 한 번: "다시 해 볼까?" 뒤 질문 다시
+        if (two) $app().querySelectorAll('.choice')[p.answer].classList.add('hint');
+        speak(two ? (p.after?.length ? p.after : [['', p.choices[p.answer]]]) : [[`say/wrong${dice(2)}`, '다시 해 볼까?']]).then(ok => {
+          if (t === wrongs) lock = 0;
+          if (ok && my === view && t === wrongs && !two) ask(p);
+        });
       });
       return;
     }
     wrongs++;
+    lock = 0;
     b.classList.add('right');
     $app().querySelectorAll('.choice').forEach(x => x.disabled = true);
-    win(firstTry);
+    win(firstTry, miss >= 2);
   };
 }
 
-function record(k, firstTry) {
+const st2 = fn => { const st = load(); fn(st); save(st); };
+
+function record(k, firstTry, helped) {
   const st = load(), now = Date.now();
+  if (last) st.sec += Math.min((now - last) / 1000, 60); // 오래 쉬었던 시간은 빼고
+  last = now;
+  if (helped) return save(st); // 알려 준 정답을 누른 것: ⭐·문제 수는 그대로
   st.done++;
   if (firstTry) st.right++;
   st.by[k] = (st.by[k] || 0) + 1;
-  if (last) st.sec += Math.min((now - last) / 1000, 60); // 오래 쉬었던 시간은 빼고
-  last = now;
   save(st);
   if (st.done === goal()) party();
   if (st.done >= goal() && !st.sent) finishDay(st);
@@ -174,7 +205,7 @@ async function finishDay(st) {
   const retry = () => { const s = load(); s.sent = false; save(s); }; // 그사이 푼 문제 수는 지키면서
   const { data: id, error } = await sb.rpc('ensure_play_task');
   if (error || !id) return retry(); // 연결 문제면 다음 문제 때 다시
-  const note = `놀이 ${st.done}문제 (한 번에 맞힘 ${st.right}) · `
+  const note = `놀이 ${st.done}문제 (한 번에 맞힘 ${st.right}) · ${st.redo ? `다시 볼 것 ${st.redo}개 · ` : ''}`
     + Object.entries(st.by).map(([k, v]) => `${KINDS[k]} ${v}`).join(', ');
   const r = await sb.rpc('submit_task', { p_task: id, p_active: Math.round(st.sec), p_away: 0, p_note: note });
   if (r.error && r.error.code !== 'P0001') retry(); // P0001: 이미 제출됨 → 다시 안 보냄

@@ -5,13 +5,13 @@ import { WORDS } from './play-gen.js';
 const pick = (arr, rnd) => arr[Math.floor(rnd() * arr.length)];
 const shuffle = (arr, rnd) => arr.map(x => [rnd(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 
-// ── 🔟 십 더하기: 1단계 몇십+10, 2단계 몇십+몇십(합 90 이하), 3단계 몇십+몇 ──
+// ── 🔟 십 더하기: 1단계 10~80+10 또는 10+10~80 (15가지), 2단계 몇십+몇십(합 90 이하), 3단계 몇십+몇 ──
 // 숫자 뒤 은/는: 읽는 소리 끝에 받침이 있으면 "은" (십·일·삼·육·칠·팔)
 const eun = n => '013678'.includes(String(n).slice(-1)) ? '은' : '는';
 
 export function makeTens(level = 1, rnd = Math.random) {
   let a, b;
-  if (level === 1) { a = 10 * (1 + Math.floor(rnd() * 4)); b = 10; }
+  if (level === 1) { a = 10 * (1 + Math.floor(rnd() * 8)); b = 10; if (rnd() < 0.5) [a, b] = [b, a]; }
   else if (level === 2) { a = 10 * (1 + Math.floor(rnd() * 8)); b = 10 * (1 + Math.floor(rnd() * (9 - a / 10))); }
   else { a = 10 * (1 + Math.floor(rnd() * 5)); b = 1 + Math.floor(rnd() * 9); }
   const sum = a + b, n = level === 1 ? 3 : 4;
@@ -19,7 +19,7 @@ export function makeTens(level = 1, rnd = Math.random) {
   const near = (level === 3 ? [10, -10, 1, -1, 2, -2] : [10, -10, 20, -20, 30, -30]).map(d => sum + d).filter(x => x > 0 && x < 100);
   const list = shuffle([sum, ...shuffle([...new Set(near)], rnd).slice(0, n - 1)], rnd).map(String);
   return {
-    kind: 'tens', say: `${a} 더하기 ${b}${eun(b)}?`, lang: 'ko-KR',
+    kind: 'tens', word: `tens-${a}-${b}`, say: `${a} 더하기 ${b}${eun(b)}?`, lang: 'ko-KR',
     prompt: `${'🔟'.repeat(a / 10)} ➕ ${level === 3 ? '🍎'.repeat(b) : '🔟'.repeat(b / 10)}`,
     voice: [[`say/num-${a}`, String(a)], ['say/q-plus', '더하기'], [`say/numq-${b}`, `${b}${eun(b)}?`]],
     choices: list, answer: list.indexOf(String(sum)), after: [[`say/num-${sum}`, String(sum)]],

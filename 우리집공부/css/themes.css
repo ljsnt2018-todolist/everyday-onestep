@@ -175,3 +175,7 @@ body[data-theme="parent"] { --tf: var(--bf); background: #F5F3FF url("../img/the
   background: #D1D5DB; color: #5B6270; border-color: #C4C8CF; box-shadow: none; text-shadow: none; transform: none; cursor: not-allowed;
 }
 [data-theme="racing"] .btn:disabled:is(.btn, :active) { transform: skewX(-8deg); } /* 기울기는 그대로, 눌러도 안 내려감 */
+
+/* 셋째 놀이: 두 번 틀리면 정답 칸 반짝 (play.js, style.css 가 300줄이라 여기) */
+.choice.hint { border-color: #F59E0B; box-shadow: 0 0 0 6px #FDE68A; animation: hintb .9s ease-in-out infinite; }
+@keyframes hintb { 50% { transform: scale(1.08); box-shadow: 0 0 0 10px #FEF3C7; } }

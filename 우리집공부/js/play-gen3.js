@@ -30,11 +30,13 @@ const SHAPE = {
 export const shapeSvg = (id, color) =>
   `<svg class="pic-svg" viewBox="0 0 100 100" fill="${color}" stroke="#1F2937" stroke-width="3" stroke-linejoin="round">${SHAPE[id][2]}</svg>`;
 
-// 2단계: 모양이 닮은 물건 (이모지)
+// 2단계: 모양이 닮은 물건 (이모지). 셋째 탭(SM-T380)이 옛 안드로이드라 이모지 12.0 이하만 (🪙 은 13.0 이라 뺌)
 const THINGS = {
-  circle: ['⚽', '🏀', '🍪', '🍩', '🌕'], triangle: ['🍕', '⛺', '🍙'],
-  square: ['📺', '🎁', '🖼️', '📦'], rect: ['🚪', '📱', '🍫'],
+  circle: ['⚽', '🏀', '🍪', '🍩', '🌕', '🕐', '🍊', '🎯'], triangle: ['🍕', '⛺', '🍙', '📐', '⚠️', '🧀', '🎄'],
+  square: ['📺', '🎁', '🖼️', '📦', '🧇', '🎲', '🧊'], rect: ['🚪', '📱', '🍫', '✉️', '💵', '📏'],
 };
+// 가짓수 (play.js 가 최근 문제를 가짓수의 절반, 많아야 5개 피함)
+export const VARIETY = { shape: { 1: 6, 2: Object.values(THINGS).flat().length, 3: 6 }, clock: { 1: 12, 2: 12, 3: 24 }, tens: { 1: 15, 2: 36, 3: 45 } };
 const BASIC = ['circle', 'triangle', 'square', 'rect'];
 // 네모와 길쭉한 네모는 같이 보기로 안 냄 (헷갈림)
 const okWith = ans => BASIC.filter(s => !(ans === 'square' && s === 'rect') && !(ans === 'rect' && s === 'square'));
