@@ -143,7 +143,10 @@ export function reviewSet(eps, k, count, wrong = [], skip = new Set(), rnd = Mat
   const ok = new Set(eps), out = [], taken = new Set(skip);
   const add = q => { if (q && !taken.has(q.id) && out.length < count) { taken.add(q.id); out.push(q); } };
   for (const id of wrong) if (ok.has(+id.split('-')[0])) add(fromId(id, k, rnd));
-  for (const s of shuffle(eps.flatMap(n => specs(n, k)), rnd)) { if (out.length >= count) break; if (!taken.has(s.id)) add(build(s, k, rnd)); }
+  const all = shuffle(eps.flatMap(n => specs(n, k)), rnd);
+  for (const s of all) { if (out.length >= count) break; if (!taken.has(s.id)) add(build(s, k, rnd)); }
+  skip.forEach(x => taken.delete(x)); // 모자라면 오늘 낸 것도 다시 써서 채움
+  for (const s of all) { if (out.length >= count) break; if (!taken.has(s.id)) add(build(s, k, rnd)); }
   return out;
 }
 
@@ -176,6 +179,8 @@ export function selfTest() {
     ok(mix.length === MIX[k] && new Set(mix.map(q => q.id)).size === mix.length, '섞어서 ' + k);
     const again = reviewSet(ALL.map(e => e.n), k, MIX[k], [], new Set(mix.map(q => q.id)), rnd);
     ok(again.every(q => !mix.some(x => x.id === q.id)), '같은 날 같은 문제 ' + k);
+    const ids = new Set(ALL.flatMap(e => specs(e.n, k).map(x => x.id)));
+    ok(reviewSet(ALL.map(e => e.n), k, MIX[k], [], ids, rnd).length === Math.min(MIX[k], ids.size), '다 쓴 날도 채움 ' + k);
   }
   ok(clash({ hira: 'ありがとうございます。', mean: '감사합니다', ko: '' }, { hira: 'ありがとうございました!', mean: '감사합니다! (가게)', ko: '' }, 'mean'), '앞부분 같은 말');
   ok(clash({ hira: 'また あした!', mean: '내일 또 봐요!', ko: '' }, { hira: 'さようなら。また あした。', mean: '잘 가요. 내일 또 만나요', ko: '' }, 'word')

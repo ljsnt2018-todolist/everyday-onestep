@@ -31,12 +31,12 @@ function loadFaces() {
 const named = s => s.replaceAll('○○', me.profile.nickname); // 화면에서는 이름 자리에 아이 별명
 
 const MARK = { done: '⭐', next: '👉 오늘 할 것', tomorrow: '🔒 내일 열려요', lock: '🔒' };
-route('jp', async () => {
+route('jp', () => {
   const my = ++view; quiet();
-  await syncDone(); // 폰을 바꿔도 낸 기록에서 이어짐
-  if (my !== view) return;
-  const k = kidKey(me.profile), c = k === 'c', st = states();
-  $app().innerHTML = `
+  const k = kidKey(me.profile), c = k === 'c';
+  const draw = () => {
+    const st = states();
+    $app().innerHTML = `
     <header class="top">
       <button class="btn ghost small" id="home" aria-label="처음 화면">🏠</button>
       <b>🇯🇵 ${c ? '' : '일본어 회화 · '}${WORLD[k]}</b>
@@ -46,13 +46,20 @@ route('jp', async () => {
       ${ALL.map(e => `<button class="btn ${c ? 'tile' : 'big'} jep${['lock', 'tomorrow'].includes(st[e.n]) ? ' dim' : ''}" data-n="${e.n}">
         <i class="ico">${e.icon}</i> ${e.n}${c ? '' : `회 ${esc(e.title)}`} <span class="small">${c && st[e.n] === 'next' ? '👉' : MARK[st[e.n]]}</span></button>`).join('')}
     </div>`;
-  document.getElementById('home').onclick = () => go('today');
-  $app().querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
-    const n = b.dataset.n, s = st[n];
-    if (s === 'lock') return toast('앞 회를 먼저 해요');
-    if (s === 'tomorrow') return toast('오늘 새 회를 끝냈어요. 이 회는 내일 열려요');
-    go('jpep', n === 'mix' ? 'mix' : +n);
-  });
+    document.getElementById('home').onclick = () => go('today');
+    $app().querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
+      const n = b.dataset.n, s = st[n];
+      if (s === 'lock') return toast('앞 회를 먼저 해요');
+      if (s === 'tomorrow') return toast('오늘 새 회를 끝냈어요. 이 회는 내일 열려요');
+      go('jpep', n === 'mix' ? 'mix' : +n);
+    });
+    // 오늘 할 회가 보이게 (show() 의 scrollTo(0,0) 뒤에)
+    const to = [...$app().querySelectorAll('[data-n]')].find(b => st[b.dataset.n] === 'next' || st[b.dataset.n] === 'tomorrow');
+    setTimeout(() => { if (my === view && to && !allDone()) to.scrollIntoView({ block: 'center' }); }, 0);
+    return JSON.stringify(st);
+  };
+  const was = draw(); // 기기 기록으로 먼저 그림
+  syncDone().then(() => { if (my === view && JSON.stringify(states()) !== was) draw(); }); // 낸 기록(폰을 바꿔도)으로 바뀐 것이 있을 때만 다시
 });
 
 route('jpep', n => {
