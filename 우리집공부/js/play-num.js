@@ -70,7 +70,9 @@ export function makeNumber(level = 1, rnd = Math.random, last = null) {
   const lv = MAKERS[level] ? level : 1;
   let p;
   for (let i = 0; i < 20; i++) { p = pick(MAKERS[lv], rnd)(rnd); if (p.word !== last) break; }
-  return { kind: 'number', html: true, lang: 'ko-KR', ...p };
+  // 맞힌 뒤 읽을 답: 답 숫자, 많을까·적을까는 고른 쪽의 개수
+  const n = p.cmp ? p.cmp[p.answer] : +p.choices[p.answer];
+  return { kind: 'number', html: true, lang: 'ko-KR', after: [[`say/num-${n}`, String(n)]], ...p };
 }
 
 // node -e "import('./js/play-num.js').then(m=>console.log(m.selfTest()))"

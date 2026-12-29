@@ -22,7 +22,7 @@ export function makeTens(level = 1, rnd = Math.random) {
     kind: 'tens', say: `${a} 더하기 ${b}${eun(b)}?`, lang: 'ko-KR',
     prompt: `${'🔟'.repeat(a / 10)} ➕ ${level === 3 ? '🍎'.repeat(b) : '🔟'.repeat(b / 10)}`,
     voice: [[`say/num-${a}`, String(a)], ['say/q-plus', '더하기'], [`say/numq-${b}`, `${b}${eun(b)}?`]],
-    choices: list, answer: list.indexOf(String(sum)),
+    choices: list, answer: list.indexOf(String(sum)), after: [[`say/num-${sum}`, String(sum)]],
   };
 }
 

@@ -47,20 +47,20 @@ export function makeShape(level = 1, rnd = Math.random) {
     const pool = Object.keys(SHAPE).filter(s => !['pentagon', 'hexagon'].includes(s) && !(ans === 'square' && s === 'rect') && !(ans === 'rect' && s === 'square'));
     const list = mix(ans, pool, n, rnd);
     return { kind: 'shape', html: true, say: `${SHAPE[ans][0]} 어디 있지?`, prompt: '🔊', word: `shape-${ans}`,
-      voice: [[`say/shape-${ans}`, SHAPE[ans][0]], ['say/q-where', '어디 있지?', 300]],
+      voice: [[`say/shape-${ans}`, SHAPE[ans][0]], ['say/q-where', '어디 있지?', 300]], after: [[`say/shape-${ans}`, SHAPE[ans][0]]],
       choices: list.map(s => shapeSvg(s, color())), answer: list.indexOf(ans) };
   }
   if (level === 2) {
     const ans = pick(Object.keys(THINGS), rnd), thing = pick(THINGS[ans], rnd);
     const list = mix(ans, okWith(ans), n, rnd);
     return { kind: 'shape', html: true, say: '어떤 모양이랑 닮았을까?', prompt: `<span class="big-emo">${thing}</span>`, word: thing,
-      voice: [['say/q-shape-like', '어떤 모양이랑 닮았을까?']],
+      voice: [['say/q-shape-like', '어떤 모양이랑 닮았을까?']], after: [[`say/shape-${ans}`, SHAPE[ans][0]]],
       choices: list.map(s => shapeSvg(s, color())), answer: list.indexOf(ans) };
   }
   const ans = pick(['triangle', 'square', 'rect', 'star', 'pentagon', 'hexagon'], rnd), k = SHAPE[ans][1];
   const list = mix(k, [3, 4, 5, 6], n, rnd);
   return { kind: 'shape', html: true, say: '뾰족한 꼭짓점이 몇 개일까?', prompt: shapeSvg(ans, color()).replace('pic-svg', 'pic-svg big'), word: `corner-${ans}`,
-    voice: [['say/q-corner', '뾰족한 꼭짓점이 몇 개일까?']],
+    voice: [['say/q-corner', '뾰족한 꼭짓점이 몇 개일까?']], after: [[`say/num-${k}`, String(k)]],
     choices: list.map(String), answer: list.indexOf(k) };
 }
 
@@ -89,7 +89,7 @@ export function makeClock(level = 1, rnd = Math.random) {
   if (level === 2) {
     const list = mix(h, HOURS, 3, rnd);
     return { kind: 'clock', html: true, say: `${h}시를 찾아요`, prompt: '🔊', word: `clock-${h}`,
-      voice: [[`say/clock-find-${h}`, `${h}시를 찾아요`]],
+      voice: [[`say/clock-find-${h}`, `${h}시를 찾아요`]], after: [timeVoice(h, false)],
       choices: list.map(x => clockSvg(x)), answer: list.indexOf(h) };
   }
   const half = level === 3 && rnd() < 0.5;
@@ -98,7 +98,7 @@ export function makeClock(level = 1, rnd = Math.random) {
   const opts = half ? [[h, true], [next, true], [h, false]] : mix(h, HOURS, 3, rnd).map(x => [x, false]);
   const list = shuffle(opts, rnd);
   return { kind: 'clock', html: true, read: true, say: '몇 시일까?', prompt: clockSvg(h, half).replace('pic-svg', 'pic-svg big'), word: `clock-${h}${half ? 'h' : ''}`,
-    voice: [['say/q-clock', '몇 시일까?']],
+    voice: [['say/q-clock', '몇 시일까?']], after: [timeVoice(h, half)],
     choices: list.map(([x, f]) => text(x, f)), cv: list.map(([x, f]) => timeVoice(x, f)),
     answer: list.findIndex(([x, f]) => x === h && f === half) };
 }

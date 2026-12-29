@@ -71,7 +71,7 @@ export function makeEnglish(level = 1, rnd = Math.random, avoid = new Set()) {
   const kind = 'english', t = pick(KIND[level] || KIND[1], rnd);
   if (t === 'pic' || t === 'read') { // ①·⑦ (예전 그대로)
     const w = pick(fresh(WORDS, x => x.en, avoid), rnd);
-    return { kind, type: t, say: w.en, lang: 'en-US', prompt: t === 'read' ? w.en : '🔊', word: w.en, voice: twice(w.en, w.en),
+    return { kind, type: t, say: w.en, lang: 'en-US', prompt: t === 'read' ? w.en : '🔊', word: w.en, voice: twice(w.en, w.en), after: [EN(w.en, w.en, 300)],
       ...set(w.emoji, WORDS.map(x => x.emoji), level === 1 ? 3 : 4, rnd), ...(t === 'read' && { en: true }) };
   }
   if (t === 'abc') { // ② 글자 이름 두 번 + 어디 있지? (말 줄에 글자를 쓰면 답이 보여서 안 씀)
@@ -93,13 +93,13 @@ export function makeEnglish(level = 1, rnd = Math.random, avoid = new Set()) {
   }
   if (t === 'sent') { // ⑤ 문장 두 번, 헷갈리는 그림은 오답에서 뺌
     const s = pick(fresh(SENT, x => `s-${x.w.en}`, avoid), rnd), path = `s-${s.w.en}`;
-    return { kind, type: t, say: s.t, lang: 'en-US', prompt: '🔊', word: path, voice: twice(path, s.t),
+    return { kind, type: t, say: s.t, lang: 'en-US', prompt: '🔊', word: path, voice: twice(path, s.t), after: [EN(path, s.t, 300)],
       ...set(s.w.emoji, WORDS.filter(x => !looks(x.en, s.w.en)).map(x => x.emoji), 4, rnd) };
   }
   // ⑥ 낱말 글자: 8글자 이하, 오답은 첫 글자가 다른 낱말 (서로도 다름). 읽어 주면 답이 드러나 한 번에 고르기
   const short = WORDS.filter(x => x.en.length <= 8), w = pick(fresh(short, x => x.en, avoid), rnd);
   return { kind, type: t, say: '이 낱말 글자를 찾아요', lang: 'en-US', prompt: w.emoji, word: w.en, en: 'words',
-    voice: [...twice(w.en, w.en), ['say/q-word', '이 낱말 글자를 찾아요']], ...set(text(w.en), short.map(x => text(x.en)), 3, rnd, (a, b) => a[0] === b[0]) };
+    voice: [...twice(w.en, w.en), ['say/q-word', '이 낱말 글자를 찾아요']], after: [EN(w.en, w.en, 300)], ...set(text(w.en), short.map(x => text(x.en)), 3, rnd, (a, b) => a[0] === b[0]) };
 }
 
 // 검사: node -e "globalThis.window={};globalThis.navigator={};import('./js/play-en.js').then(m=>console.log(m.selfTest()))"
@@ -124,7 +124,7 @@ export function selfTest() {
       if (p.type === 'small' && (any(SMALL) || c[p.answer] !== p.word.slice(6).toLowerCase())) return `④ ${c}`;
       if (p.type === 'sent' && c.some((e, i) => i !== p.answer && looks(WORDS.find(x => x.emoji === e).en, p.word.slice(2)))) return `⑤ ${p.say} ${c}`;
       if (p.type === 'spell' && (any((a, b) => a[0] === b[0]) || c.some(x => x.length > 8))) return `⑥ ${c}`;
-      if (['abc', 'small'].includes(p.type) && !p.after) return '맞힌 뒤 말 없음';
+      if (!p.after?.length) return '맞힌 뒤 말 없음';
     }
     const k = Object.values(kinds);
     if (k.length !== KIND[level].length || k.some(v => Math.abs(v / N - 1 / k.length) > 0.04)) return `${level}단계 종류 쏠림 ${JSON.stringify(kinds)}`;

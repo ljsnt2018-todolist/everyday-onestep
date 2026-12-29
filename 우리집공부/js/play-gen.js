@@ -107,8 +107,16 @@ function choices(correct, pool, n, rnd) {
 // avoid: 최근에 정답이었던 영어 단어들 → 정답으로 안 냄
 const ROUND = new Set(['ball', 'flower', 'sun', 'snow', 'cookie', 'donut', 'plate', 'blueberry']); // 뒤집어도 똑같아 보이는 것 (색깔 동그라미도)
 // 낱말을 두 번(0.7초 쉬고) 읽음: 셋째에게 녹음이 빨라서
+// 맞힌 뒤 읽을 답(after): 낱말 녹음 ko/<영어>, 한 글자는 say/char-<16진수> (play-gen2.js charVoice 와 같은 이름)
+const koV = (w, gap = 0) => [`ko/${w.en.replace(/ /g, '-')}`, w.ko, gap];
+const charV = ch => [`say/char-${ch.charCodeAt(0).toString(16).toUpperCase()}`, ch];
 const twice = (w, dir, lang) => [[`${dir}/${w.en.replace(/ /g, '-')}`, dir === 'en' ? w.en : w.ko, 0, lang], [`${dir}/${w.en.replace(/ /g, '-')}`, dir === 'en' ? w.en : w.ko, 700, lang]];
 export function makeProblem(kind, level = 1, rnd = Math.random, avoid = new Set()) {
+  const p = make(kind, level, rnd, avoid);
+  if (!p.after) { const x = WORDS.find(w => w.emoji === p.choices[p.answer]); p.after = x ? [koV(x)] : []; } // 생각: 정답 그림의 낱말
+  return p;
+}
+function make(kind, level, rnd, avoid) {
   const n = level === 1 ? 3 : 4;
   const fresh = WORDS.filter(x => !avoid.has(x.en));
   const w = pick(fresh.length ? fresh : WORDS, rnd);
@@ -116,10 +124,13 @@ export function makeProblem(kind, level = 1, rnd = Math.random, avoid = new Set(
 
   if (kind === 'hangul') {
     if (level === 1) return { kind, say: `${w.ko}! ${w.ko} 어디 있지?`, lang: 'ko-KR', prompt: '🔊', word: w.en,
-      voice: [...twice(w, 'ko'), ['say/q-where', '어디 있지?']], ...choices(w.emoji, others.map(x => x.emoji), n, rnd) };
-    if (level === 2) return { kind, say: `${w.ko}. 첫 글자는 뭘까?`, lang: 'ko-KR', prompt: w.emoji, word: w.en, read: true,
-      voice: [...twice(w, 'ko'), ['say/q-first', '첫 글자는 뭘까?']], ...choices(w.ko[0], others.map(x => x.ko[0]), n, rnd) };
-    return { kind, say: '이 그림의 이름을 찾아요', lang: 'ko-KR', prompt: w.emoji, word: w.en, read: true, voice: [['say/q-name', '이 그림의 이름을 찾아요']],
+      voice: [...twice(w, 'ko'), ['say/q-where', '어디 있지?']], after: [koV(w)], ...choices(w.emoji, others.map(x => x.emoji), n, rnd) };
+    if (level === 2) {
+      const c = choices(w.ko[0], others.map(x => x.ko[0]), n, rnd);
+      return { kind, say: `${w.ko}. 첫 글자는 뭘까?`, lang: 'ko-KR', prompt: w.emoji, word: w.en, read: true,
+        voice: [...twice(w, 'ko'), ['say/q-first', '첫 글자는 뭘까?']], ...c, cv: c.choices.map(charV), after: [charV(w.ko[0]), koV(w, 300)] };
+    }
+    return { kind, say: '이 그림의 이름을 찾아요', lang: 'ko-KR', prompt: w.emoji, word: w.en, read: true, voice: [['say/q-name', '이 그림의 이름을 찾아요']], after: [koV(w)],
       ...choices(w.ko, others.map(x => x.ko), n, rnd) };
   }
 

@@ -80,7 +80,8 @@
 | js/sound.js | 녹음 이어 틀기 speak(조각들, 폴더)·quiet(). 녹음이 없으면 기기 목소리 (놀이 학습·일본어 같이 씀) |
 | js/jp.js, js/jp-data.js | 아이: 🇯🇵 일본어 회화 놀이(회 고르기→대화 듣기→따라 말하기 마이크(기기 메모리에만)→대답 고르기→히라가나→완료, 셋째는 듣기·따라 하기만). 대본 jp-data.js(원본 ../../학습 컨텐츠 제작/공통/일본어-시즌1.md), 녹음 audio/jp/<회>-<a·b·c>-<줄>.mp3·-q1~3·-w1~2, 그림 img/jp/<이름>.jpg. 아이 구분: 유치원 c, 6학년+ a, 그 외 b. 홈 버튼은 profiles.jp_enabled |
 | update_jp.sql | 추가분: profiles.jp_enabled, 할 일 종류 JAPANESE, ensure_jp_task() (켠 아이에게 매일 "🇯🇵 오늘의 일본어", 다 하면 submit_task 로 승인함) |
-| js/play.js | 셋째: 놀이 고르기·문제 풀기. 하루 목표(play_daily) 채우면 KINDER_PLAY 제출, 그 뒤 무제한. 단계 levelOf = play_levels[과목] → play_level → 1 (섞어서는 나온 과목의 단계) |
+| js/play.js | 셋째: 놀이 고르기·문제 풀기. 하루 목표(play_daily) 채우면 KINDER_PLAY 제출, 그 뒤 무제한. 단계 levelOf = play_levels[과목] → play_level → 1 (섞어서는 나온 과목의 단계). 맞히면 win() 한 곳에서: 답(문제의 after)을 처음부터 끝까지 → 0.4초 → 칭찬 → 다음. 틀린 글자 답은 읽던 답을 끝까지 읽고 "다시 해 볼까?" |
+| js/play-check.js | 셋째 놀이 문제 검사(node): 고르는 과목 7개 × 3단계 모두 after 가 있고 정답과 맞는지. selfTest() |
 | js/color.js | 셋째: 색칠 놀이(SVG 칸 채우기, 기기 저장)·자유 그리기(canvas, 시작할 때 화면 크기, 돌리면 비율대로 줄여 보이고 pos 가 배율 계산). 세 색칠 화면 모두 .cpage/.cstage: 세로 = 그림 위·색 아래, 가로 = 그림 왼쪽·색 오른쪽, 스크롤 없이 한 화면(CSS 만) |
 | js/color-img.js, js/color-paint.js | 셋째: 그림 파일 색칠(img/color/tp01~58.png). 누른 칸 안에만 크레용처럼 문질러 칠하기(붓 반지름 16), 칸의 50%(손 떼면 40%) 칠하면 나머지를 물결처럼 0.5초 채움 + sfx sparkle, 1500점 이하 작은 칸은 누르면 바로, 큰 칸·선을 "톡"(8점 미만 움직임) 하면 화면 24점 안의 안 칠한 작은 칸(30점 이상) 중 가장 가까운 것(nearSmall, selfTest()). 채우기는 손 뗄 때. 🔍 1→2→3배, ✋ 켜면 한 손가락으로 움직이기(색 고르면 꺼짐), 두 손가락 끌기·벌리기(두 번째 손가락이 닿으면 칠하던 것 없던 일로), 끝에서 멈춤. 확대는 보이는 크기만(저장 그림 크기 그대로). 되돌리기는 칸 하나씩, 기기 저장(다시 열면 선을 위에 다시 그림). 그림 늘리면 COUNT 수정 |
 | js/sticker.js | 셋째 📒 스티커 모으기: 48장(묶음 4개 × 12, 목록 원본 ../../학습 컨텐츠 제작/셋째/스티커도구/stickers.json, 그림 img/sticker/<영어>.png). 받기 earn(): 놀이 하루 목표 처음(play.js party) 1장, 동화책 끝(book.js finish) 하루 2장, 색칠 그날 20칸(color-img.js colorCell) 1장, 없는 것 중 하나, 다 모으면 안 줌. 가운데 톡 튀는 창(🎉 위). 스티커북 go('sticker'): 놀이방 끝 버튼, 없는 것은 회색 그림자, 누르면 크게 + 이름 읽기 |

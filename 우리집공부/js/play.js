@@ -56,6 +56,7 @@ const pics = new Map(); // 영어단어 → true(그림 있음) / false(없음).
 const PRAISE = ['잘했어요!', '맞았어요!', '최고예요!'];
 const recent = []; // 최근 10문제의 정답 단어 (반복 줄이기)
 let view = 0; // 문제가 바뀌면 늘어남
+let wrongs = 0; // 틀린 답을 고를 때마다 늘어남 (늦게 오는 "다시 해 볼까?" 막기)
 
 const ask = p => speak(p.voice || [['', p.say, 0, p.lang]]);
 const dice = n => 1 + Math.floor(Math.random() * n);
@@ -88,21 +89,23 @@ function next(kind) {
     : k === 'write' ? makeWrite(lv, Math.random, avoid) : makeProblem(k, lv, Math.random, avoid);
   recent.push(p.word ?? null);
   recent.splice(0, recent.length - 10);
-  let firstTry = true, armed = null;
+  let firstTry = true, armed = null, reading = null; // reading: 글자 답을 읽는 중인 소리 (끝나면 풀림)
   const st = load();
   const head = `
     <header class="top">
       <button class="btn ghost small" id="back" aria-label="놀이 고르기">⬅️</button>
       <span class="stars small">${stars(st.done, goal())}</span>
     </header>`;
-  // 맞힘: 별 기록, (영어는 "B is for ball" + 그림 먼저) 칭찬(right1 은 딩동댕 소리, right2·3 은 칭찬 말) 뒤 다음 문제
+  // 맞힘: 별 기록 → 답(after, 문제가 넘김)을 처음부터 끝까지 → 0.4초 → 칭찬(right1 은 딩동댕, right2·3 은 칭찬 말) → 다음 문제
+  // 답을 읽는 규칙은 여기 한 곳. 읽던 글자 답은 끊고 처음부터 다시 읽음 (칭찬이 답 위에 겹치지 않게)
   // 🔊 는 막음: 읽는 중에 끊으면 끊겼다는 알림이 최대 8초 늦게 와 화면이 멈춘 것처럼 보임
   const win = ft => {
     if (my !== view) return;
     record(k, ft);
     document.getElementById('again').onclick = null;
     if (p.show) { document.querySelector('#again .say-text')?.insertAdjacentHTML('beforebegin', `<span class="tpop">${face(p.show)}</span>`); loadPics(); }
-    speak([...(p.after || []), [`say/right${dice(3)}`, rand(PRAISE), p.after ? 400 : 0]]).then(() => { if (my === view) setTimeout(() => my === view && next(kind), 300); });
+    const ans = p.after || [];
+    speak([...ans, [`say/right${dice(3)}`, rand(PRAISE), ans.length ? 400 : 0]]).then(() => { if (my === view) setTimeout(() => my === view && next(kind), 300); });
   };
   if (p.kind === 'write') writeScreen(p, { head, face, speak, win });
   else if (p.kind === 'trace') traceScreen(p, { head, speak, win });
@@ -126,18 +129,26 @@ function next(kind) {
       armed = b;
       b.classList.add('armed');
       const w = BYKO.get(c);
-      return speak([p.cv?.[+b.dataset.i] || [w ? `ko/${file(w.en)}` : '', c]]);
+      reading = speak([p.cv?.[+b.dataset.i] || [w ? `ko/${file(w.en)}` : '', c]]);
+      return;
     }
     armed?.classList.remove('armed');
     armed = null;
-    quiet(); // "다시 해 볼까?"를 읽는 중에 눌러도 바로 멈추고 그 답을 봄
+    const wait = reading; // 글자 답을 읽는 중이면 그 답은 끝까지 읽고 나서 "다시 해 볼까?"
+    reading = null;
     if (+b.dataset.i !== p.answer) {
-      b.classList.add('wrong');
+      b.classList.add('wrong'); // ✗·흔들림은 바로
       b.disabled = true;
       firstTry = false;
-      speak([[`say/wrong${dice(2)}`, '다시 해 볼까?']]).then(ok => { if (ok && my === view) ask(p); });
+      const t = ++wrongs;
+      if (!wait) quiet();
+      (wait || Promise.resolve()).then(() => {
+        if (my !== view || t !== wrongs) return; // 그사이 다른 것을 눌렀으면 그쪽을 따름
+        speak([[`say/wrong${dice(2)}`, '다시 해 볼까?']]).then(ok => { if (ok && my === view && t === wrongs) ask(p); });
+      });
       return;
     }
+    wrongs++;
     b.classList.add('right');
     $app().querySelectorAll('.choice').forEach(x => x.disabled = true);
     win(firstTry);
