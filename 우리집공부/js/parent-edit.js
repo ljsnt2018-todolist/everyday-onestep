@@ -56,10 +56,20 @@ export async function openEdit(box, w, ctx) {
     if (!did?.unit_no) return { unit: 0 };
     return known && did.page_to ? { page: did.page_to + 1 } : { unit: find(did.unit_no) + 1 };
   };
+  // 이미 한 것을 새 목차 번호로 (이름으로 찾음). 쪽을 아는 기록은 쪽 그대로. 이름을 못 찾으면 빼지 않음
+  // (남은 공부가 사라지는 것보다 한 번 더 생기는 편이 나음)
+  const doneIn = nu => {
+    const known = (parseInt(q('.ep').value) || 0) > 0 && nu.every(u => u.p > 0);
+    return tasks.filter(t => !todo.includes(t)).flatMap(t => {
+      if (known && t.page_from > 0) return [t];
+      const nm = oldU[t.unit_no - 1]?.name, i = nm ? nu.findIndex(u => key(u.name) === key(nm)) : -1;
+      return i >= 0 ? [{ unit_no: i + 1 }] : [];
+    });
+  };
   const plan = () => {
     const nu = table.get();
     return planSchedule({ units: nu, totalPages: parseInt(q('.ep').value) || 0, start: today(), days: pickedDays(box), rest,
-      perDay: parseInt(q('.en').value) || 1, endDate: q('.ee').value || null, from: from(nu), done: tasks.filter(t => !todo.includes(t)) }); // 이미 한 것은 빼고
+      perDay: parseInt(q('.en').value) || 1, endDate: q('.ee').value || null, from: from(nu), done: doneIn(nu) }); // 이미 한 것은 빼고
   };
   const show = () => {
     const r = plan();

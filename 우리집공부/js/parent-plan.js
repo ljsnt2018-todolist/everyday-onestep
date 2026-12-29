@@ -18,6 +18,7 @@ export function drawPlan(el, ctx) {
   el.innerHTML = `
     <div class="chiprow">${chip('', '전체')}${ctx.kids.map(k => chip(k.id, named(k, ctx.kids))).join('')}</div>
     <h2 data-img="nav-plan"><i class="ico">📅</i> 이번 주</h2>
+    <p class="muted small">공부를 누르면 옮길 수 있어요</p>
     <div id="week"></div>
     <h2 data-img="workbook"><i class="ico">📚</i> 교재</h2>
     <button class="btn big" id="addWb">＋ 새 교재 등록</button>
@@ -54,7 +55,12 @@ export function drawPlan(el, ctx) {
 }
 
 // 미루기·쉬는 날 뒤: 이번 주와 교재 목록만 다시 (펼친 상자는 그대로)
-function after(ctx) { drawWeek(ctx); drawBooks(document.getElementById('books'), ctx); }
+function after(ctx) { drawWeek(ctx); books(ctx); }
+// 교재 목록 다시 (✏️·📍 칸을 펼쳐 두었으면 적던 것이 사라지지 않게 그대로 둠)
+function books(ctx) {
+  const el = document.getElementById('books');
+  if (el && ![...el.querySelectorAll('.repos')].some(x => x.innerHTML)) drawBooks(el, ctx);
+}
 
 async function onPush(e, ctx) {
   const sel = document.getElementById('pushWho');
@@ -167,5 +173,5 @@ async function drawWeek(ctx) {
         <span>${STAT[t.status] || ''}</span></div>${movePanel(t)}`).join('') || '<p class="muted small">일정이 없어요</p>'}
     </details>`;
   }).join('');
-  bindMove(el, rows, () => drawWeek(ctx)); // 할 일을 누르면 옮기기 단추
+  bindMove(el, rows, () => drawWeek(ctx), () => books(ctx)); // 할 일을 누르면 옮기기 단추, 옮기면 교재 끝 날도
 }

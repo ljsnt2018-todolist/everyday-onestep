@@ -22,20 +22,20 @@ export function movePanel(t) {
 export const moveAttr = t => movable(t) ? ` data-mv="${t.id}" role="button" tabindex="0" style="cursor:pointer;min-height:48px"` : '';
 
 // root 안의 할 일 줄 누르기·단추 누르기. rows: 지금 보이는 할 일, redraw: 다시 그리기
-export function bindMove(root, rows, redraw) {
+export function bindMove(root, rows, redraw, moved) {
   const find = id => rows.find(t => t.id === id);
   root.onclick = async e => {
     const b = e.target.closest('[data-mvto]'), row = e.target.closest('[data-mv]');
-    if (b) return go(find(b.dataset.id), b.dataset.mvto, null, b, redraw);
+    if (b) return go(find(b.dataset.id), b.dataset.mvto, null, b, redraw, moved);
     if (row && !e.target.closest('.mv')) { const id = row.dataset.mv; open.has(id) ? open.delete(id) : open.add(id); redraw(); }
   };
   root.onchange = e => {
     const i = e.target.closest('[data-mvday]');
-    if (i?.value) go(find(i.dataset.mvday), 'day', i.value, i, redraw);
+    if (i?.value) go(find(i.dataset.mvday), 'day', i.value, i, redraw, moved);
   };
 }
 
-async function go(t, how, day, btn, redraw) {
+async function go(t, how, day, btn, redraw, moved) {
   if (!t) return;
   const rest = await restSet();
   if (how === 'today') day = today();
@@ -56,4 +56,5 @@ async function go(t, how, day, btn, redraw) {
     toast(rows?.length ? `옮겼어요: ${day.slice(5).replace('-', '/')}` : '그사이 아이가 냈어요');
   } finally { btn.disabled = false; }
   redraw();
+  moved?.();
 }

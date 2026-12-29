@@ -16,7 +16,12 @@ async function reload() {
   busy = true;
   try {
     if (Date.now() - (+sessionStorage.getItem('dayflip') || 0) < 5 * 60e3) return false; // 끝없이 되풀이하지 않게
-    const ok = await fetch('manifest.json?d=' + Date.now(), { cache: 'no-store' }).then(r => r.ok, () => false);
+    // 3초 안에 답이 없으면 안 되는 것으로 (아주 느린 인터넷에서 화면이 멈춰 있지 않게, 옛 크롬도 되게 Promise.race)
+    const ac = typeof AbortController === 'function' ? new AbortController() : null;
+    const ok = await Promise.race([
+      fetch('manifest.json?d=' + Date.now(), { cache: 'no-store', signal: ac?.signal }).then(r => r.ok, () => false),
+      new Promise(r => setTimeout(() => { ac?.abort(); r(false); }, 3000)),
+    ]);
     if (!ok) return false; // 인터넷이 안 되면 빈 오류 화면이 되니 그대로
     sessionStorage.setItem('dayflip', Date.now());
     location.reload();

@@ -78,7 +78,7 @@ function drawToday(el, kids, tasks, wait) {
       <span>${face(k, kids)} <b>${esc(k.nickname)}</b></span>
       <span class="small">${late.length ? `<b class="warn">밀린 ${late.length}개</b> · ` : ''}오늘 ${done}/${mine.length} · 🔥${k.streak_days} · ⭐${k.total_points}</span></summary>
       ${mine.map(t => row(t)).join('') || '<p class="muted small">오늘 할 일이 없어요</p>'}
-      ${late.length ? `<p class="small warn" style="margin:8px 0 2px">밀린 공부 ${late.length}개</p>${late.map(t => row({ ...t, title: `${t.due_date.slice(5)} ${t.title}` }, true)).join('')}` : ''}
+      ${late.length ? `<p class="small" style="margin:8px 0 2px"><b class="warn">밀린 공부 ${late.length}개</b> <span class="muted">· 공부를 누르면 옮길 수 있어요</span></p>${late.map(t => row({ ...t, title: `${t.due_date.slice(5)} ${t.title}` }, true)).join('')}` : ''}
     </details>`;
   }).join('') + `
     ${wait ? `<button class="btn big" id="goApprove" data-img="ok"><i class="ico">✅</i> 승인 기다리는 것 ${wait}개</button>` : ''}
