@@ -4,6 +4,7 @@ import { sb, me, esc, check, toast, today } from './db.js';
 import { drawBooks } from './parent-books.js';
 import { who as named } from './face.js';
 import { movePanel, moveAttr, bindMove } from './parent-move.js';
+import { HOLIDAYS, NEXT_YEAR } from './holidays.js';
 
 const STAT = { PENDING: '', SUBMITTED: '⏳', APPROVED: '✅', REJECTED: '↩️' };
 const WD = '일월화수목금토';
@@ -34,6 +35,8 @@ export function drawPlan(el, ctx) {
       <input type="date" id="restDay" value="${today()}">
       <input id="restMemo" placeholder="메모 (예: 가족 여행)">
       <button class="btn big" id="restAdd">쉬는 날로 정하기</button>
+      <button class="btn ghost big" id="holi">🎌 공휴일 넣기</button>
+      <div id="holis"></div>
       <div id="rests"></div>
     </details>
     <button class="btn ghost big" id="act" data-img="activity"><i class="ico">🧸</i> 집안 활동</button>`;
@@ -44,6 +47,7 @@ export function drawPlan(el, ctx) {
   document.getElementById('push').onclick = e => onPush(e, ctx);
   document.getElementById('restAdd').onclick = e => onRestAdd(e, ctx);
   document.getElementById('rests').onclick = onRestDel;
+  document.getElementById('holi').onclick = () => drawHolis(ctx, true);
   drawBooks(document.getElementById('books'), ctx);
   drawRests();
   drawWeek(ctx);
@@ -87,6 +91,38 @@ async function onRestAdd(e, ctx) {
     toast(n ? `쉬는 날로 정하고 ${n}개를 옮겼어요` : '쉬는 날로 정했어요');
     drawRests(); after(ctx);
   } finally { e.target.disabled = false; }
+}
+
+// 🎌 공휴일 넣기: 오늘 이후 공휴일 체크 칸(모두 켜짐, 이미 쉬는 날이면 "넣었어요"). 끈 날은 공부하는 날로 남음
+async function drawHolis(ctx, toggle) {
+  const box = document.getElementById('holis');
+  if (toggle && box.innerHTML) { box.innerHTML = ''; return; }
+  const have = new Set((await sb.from('rest_days').select('day').eq('family_id', me.profile.family_id).gte('day', today()).then(check)).map(r => r.day));
+  const list = HOLIDAYS.filter(([d]) => d >= today());
+  const free = list.filter(([d]) => !have.has(d)).length;
+  box.innerHTML = list.map(([d, name]) => `<label class="row small" style="min-height:48px;justify-content:flex-start">
+      <input type="checkbox" value="${d}" ${have.has(d) ? 'disabled' : 'checked'}>${d.slice(2).replace(/-/g, '/')} (${WD[new Date(d + 'T00:00:00Z').getUTCDay()]}) ${esc(name)}${have.has(d) ? ' <span class="muted">· 넣었어요</span>' : ''}</label>`).join('')
+    + `<p class="muted small">${NEXT_YEAR}년 공휴일은 아직 없어요. 기획 메인에 말해 주세요</p>`
+    + (free ? '<button class="btn big" id="holiSave">고른 날 쉬는 날로 정하기</button>' : '<p class="small">더 고를 공휴일이 없어요</p>');
+  const save = document.getElementById('holiSave');
+  if (save) save.onclick = () => onHolis(ctx, save);
+}
+
+async function onHolis(ctx, btn) {
+  const days = [...document.querySelectorAll('#holis input:checked:not(:disabled)')].map(i => i.value).sort();
+  if (!days.length) return toast('고른 날이 없어요');
+  const count = await leftOn(days);
+  if (!confirm(`공휴일 ${days.length}일을 쉬는 날로 정할까요?${count ? `\n그날 남은 공부 ${count}개를 다음 공부하는 날로 옮겨요` : ''}`)) return;
+  btn.disabled = true;
+  try {
+    const name = Object.fromEntries(HOLIDAYS);
+    // 이미 정해 둔 쉬는 날(메모)은 그대로
+    await sb.from('rest_days').upsert(days.map(day => ({ family_id: me.profile.family_id, day, memo: name[day] })),
+      { onConflict: 'family_id,day', ignoreDuplicates: true }).then(check);
+    const n = count ? await sb.rpc('push_from_day', { p_day: days[0] }).then(check) : 0; // 가장 빠른 날부터 한 번만
+    toast(`공휴일 ${days.length}일을 쉬는 날로 정했어요${n ? ` · ${n}개를 옮겼어요` : ''}`);
+    drawRests(); drawHolis(ctx); after(ctx);
+  } finally { btn.disabled = false; }
 }
 
 async function drawRests() {
