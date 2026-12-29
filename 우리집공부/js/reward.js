@@ -1,6 +1,6 @@
 // 아이: 🎁 별로 바꾸기. 부모가 켠 상을 별로 신청 → 부모가 승인하면 그때 별이 줄어듦 (SQL request_reward)
 // 쓸 수 있는 별 = 모은 별 − 확인 기다리는 신청의 별. 셋째(KINDER)는 큰 그림 칸 + 읽어 주기
-import { sb, me, $app, esc, toast, route, go, offline, NET_MSG } from './db.js';
+import { sb, me, $app, esc, toast, route, go, nav, offline, NET_MSG } from './db.js';
 import { say, hush } from './play-gen.js';
 import { split } from './money-kid.js';
 
@@ -37,6 +37,7 @@ async function load(p) {
 
 route('reward', async () => {
   const p = me.profile, d = await load(p);
+  if (nav.name !== 'reward') return; // 읽는 사이 홈으로 나갔으면 그리지 않음
   if (d.err) {
     $app().innerHTML = `<div class="card center"><p>${offline(d.err) ? NET_MSG : '별로 바꾸기가 아직 준비되지 않았어요.<br>엄마·아빠에게 알려 주세요.'}</p>
       <button class="btn" id="home">처음으로</button></div>`;
@@ -98,10 +99,13 @@ async function send(p, r, b) {
   if (busy) return;
   busy = true; b.disabled = true;
   const { error } = await sb.rpc('request_reward', { p_reward: r.id });
-  if (!error) { toast('엄마·아빠가 확인하면 받을 수 있어요 👍'); return go('reward'); }
+  const here = nav.name === 'reward'; // 답이 늦게 와 그 사이 나갔으면 알림만, 화면은 그대로
+  if (!error) { toast('엄마·아빠가 확인하면 받을 수 있어요 👍'); return here && go('reward'); }
   toast(offline(error) ? NET_MSG : error.message);
+  if (!here) return;
   const d = await load(p); // 실제로 신청됐는지 다시 읽어 보여 줌 (못 읽으면 지금 화면에서 다시 누를 수 있게)
-  if (!d.err && document.getElementById('home')) return draw(p, d);
+  if (nav.name !== 'reward') return;
+  if (!d.err) return draw(p, d);
   busy = false; b.disabled = false;
 }
 
