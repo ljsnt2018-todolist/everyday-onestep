@@ -50,4 +50,6 @@ export const byOrder = list => list.sort((a, b) =>
 // 같은 탭에서 화면 이동
 const routes = {};
 export function route(name, fn) { routes[name] = fn; }
-export function go(name, arg) { (routes[name] || routes.home)(arg); window.scrollTo(0, 0); }
+export const nav = { name: null, arg: null, hook: null, show }; // 지금 화면 (dayflip.js 가 봄)
+function show(name, arg) { nav.name = name; nav.arg = arg; (routes[name] || routes.home)(arg); window.scrollTo(0, 0); }
+export function go(name, arg) { if (!nav.hook?.(name, arg)) show(name, arg); } // hook: 날이 바뀌었으면 새로 읽기

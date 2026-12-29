@@ -17,6 +17,7 @@ import './money.js';
 import './money-parent.js';
 import './history.js';
 import './jp.js';
+import './dayflip.js';
 
 route('home', () => {
   if (!me.profile) return showLogin();
