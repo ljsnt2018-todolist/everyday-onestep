@@ -44,6 +44,7 @@ export function writeScreen(p, t) {
     const parts = [pieceVoice(c), [...charVoice(p.chars[s.i]), 300]];
     if (si < p.slots.length) return t.speak(parts);
     document.getElementById('slots').classList.add('done');
+    document.getElementById('again').onclick = null; // 완성한 낱말을 읽는 동안 🔊 막음 (답이 끊기고 칭찬부터 나오지 않게)
     t.speak([...parts, ...p.done.map(([a, b, g = 0]) => [a, b, g || 500])]).then(() => t.win(firstTry));
   };
 }

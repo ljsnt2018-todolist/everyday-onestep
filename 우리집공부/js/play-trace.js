@@ -29,7 +29,9 @@ export function traceScreen(p, t) {
     return parent.appendChild(e);
   };
   // 글자 하나 시작: 흐린 글자 전체 + 지금 획 진하게 + 시작점 번호·방향 화살표
+  let held = null; // 마지막 글자를 읽는 동안 떼어 둔 🔊 (↩️·내 이름으로 다시 쓰면 돌려놓음)
   function start() {
+    if (held) { document.getElementById('again').onclick = held; held = null; }
     const ch = chars[ci];
     gen++;
     ss = strokesOf(ch).map(s => resample(s));
@@ -124,6 +126,10 @@ export function traceScreen(p, t) {
       gen++; // 별은 한 번만
       t.win(true);
     };
+    if (ci === chars.length - 1) { // 마지막 글자: 끝까지 읽고 칭찬 (🔊 로 끊지 않게)
+      const ag = document.getElementById('again');
+      held = ag.onclick || held; ag.onclick = null;
+    }
     t.speak([voiceOf(chars[ci])]).then(() => next?.());
   }
 
@@ -148,7 +154,7 @@ export function traceScreen(p, t) {
     for (const c of list?.length ? list : [e]) feed(c);
   };
   svg.onpointerup = svg.onpointercancel = e => { if (e.pointerId === pid) { pid = null; last = null; } };
-  document.getElementById('again').addEventListener('click', () => setTimeout(() => next?.())); // play.js 의 다시 듣기 뒤에 (칭찬이 묻히지 않게)
+  document.getElementById('again').addEventListener('click', () => !held && setTimeout(() => next?.())); // play.js 의 다시 듣기 뒤에 (칭찬이 묻히지 않게), 마지막 글자는 안 함
   document.getElementById('redo').onclick = () => { ci = Math.min(ci, chars.length - 1); start(); };
   document.getElementById('myname').onclick = () => {
     Object.assign(p, name); // 다시 듣기(🔊)도 이름을 읽게
