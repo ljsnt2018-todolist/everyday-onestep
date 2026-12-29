@@ -80,9 +80,11 @@ function drawToday(el, kids, tasks, wait) {
     </details>`;
   }).join('') + `
     ${wait ? `<button class="btn big" id="goApprove" data-img="ok"><i class="ico">✅</i> 승인 기다리는 것 ${wait}개</button>` : ''}
-    <button class="btn ghost big" id="money" data-img="money"><i class="ico">💰</i> 용돈 <span id="chores"></span></button>`;
+    <button class="btn ghost big" id="money" data-img="money"><i class="ico">💰</i> 용돈 <span id="chores"></span></button>
+    <button class="btn ghost big" id="hist" data-img="workbook"><i class="ico">📚</i> 공부 내역</button>`;
   document.getElementById('goApprove')?.addEventListener('click', () => go('parent', 'approve'));
   document.getElementById('money').onclick = () => ctx.leave('moneyp');
+  document.getElementById('hist').onclick = () => ctx.leave('history');
   // 확인할 집안일 숫자 (용돈 SQL 이 없으면 그냥 넘어감)
   sb.from('chore_logs').select('id', { count: 'exact', head: true }).eq('status', 'SUBMITTED').then(({ count }) => {
     const c = document.getElementById('chores');

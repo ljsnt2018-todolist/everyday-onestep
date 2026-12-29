@@ -15,6 +15,7 @@ import { syncProgress } from './progress.js';
 import './voice.js';
 import './money.js';
 import './money-parent.js';
+import './history.js';
 import './jp.js';
 
 route('home', () => {

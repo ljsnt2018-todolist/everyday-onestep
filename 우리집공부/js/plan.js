@@ -117,6 +117,13 @@ export function planSchedule(o) {
   return { items, first, last, daily, warn, note };
 }
 
+// 같은 교재인지 (교재 등록 겹침 알림): 띄어쓰기·대소문자·기호 빼고 같거나 한쪽이 다른 쪽을 포함. 숫자가 다르면(6-1·6-2) 다른 교재
+export function sameBook(a, b) {
+  const key = s => String(s || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, ''), num = s => (String(s || '').match(/\d+/g) || []).join('-');
+  const x = key(a), y = key(b);
+  return !!x && !!y && num(a) === num(b) && (x.includes(y) || y.includes(x));
+}
+
 // 자체 검사: node 로 import('./plan.js').then(m => m.selfTest()) → 'ok'
 export function selfTest() {
   const ok = (c, m) => { if (!c) throw new Error('plan.js 검사 실패: ' + m); };
@@ -154,5 +161,7 @@ export function selfTest() {
   ok(r3.daily === '하루 2회차' && r3.last === '2026-12-25' && !r3.warn, '회차 나누기');
   ok(planSchedule({ units: u, start, days, endDate: '2026-12-23' }).warn.startsWith('하루 4회차'), '많으면 경고');
   ok(planSchedule({ units: u, from: { unit: 4 }, start, days }).items[0].unit_no === 5, '회차 위치');
+  ok(sameBook('개념원리 6-1', '개념원리6-1') && sameBook('쎈 수학 6-1', '쎈수학6-1') && sameBook('Wonder Skills', 'wonder skills!'), '같은 교재');
+  ok(!sameBook('개념원리 6-1', '개념원리 6-2') && sameBook('개념원리 수학 6-1', '수학 6-1') && !sameBook('', '수학'), '다른 교재');
   return 'ok';
 }

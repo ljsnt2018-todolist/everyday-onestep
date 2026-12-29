@@ -1,6 +1,6 @@
 // 부모: 교재 등록 → 목차대로 일정 자동 만들기 (총 쪽수·끝낼 날·이미 하던 교재는 선택). 등록된 목록은 부모 📅 일정 탭(parent-books.js)
 import { sb, byOrder, me, $app, esc, check, toast, today, route, go } from './db.js';
-import { planDates, planSchedule, parseToc } from './plan.js';
+import { planDates, planSchedule, parseToc, sameBook } from './plan.js';
 import { hasCols, SQL_NOTE, planText, replan } from './parent-books.js';
 import { tocTable } from './toc-edit.js';
 import { PHOTO_HELP, fillTotal } from './toc-ask.js';
@@ -44,6 +44,7 @@ route('workbook', async pick => { // pick: 일정 탭에서 고른 아이 (미�
       <select id="sub">${subs.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>
       <label class="f">교재 이름</label>
       <input id="title" placeholder="예: 개념원리 6-1">
+      <p class="small warn" id="dup"></p>
       <label class="f"><input type="checkbox" id="lec"> 인터넷 강의가 있어요</label>
       <input id="url" type="url" placeholder="강의실 주소 (https://…) — 비밀번호는 적지 마세요" hidden>
       <label class="f">회차 이름</label>
@@ -101,6 +102,7 @@ route('workbook', async pick => { // pick: 일정 탭에서 고른 아이 (미�
   preview();
 
   $('back').onclick = () => go('parent', 'plan');
+  $('title').onchange = () => dupNote($('title').value, kids, $('dup'));
   $('save').onclick = async e => {
     const title = $('title').value.trim();
     const url = $('lec').checked ? $('url').value.trim() : '';
@@ -130,6 +132,22 @@ route('workbook', async pick => { // pick: 일정 탭에서 고른 아이 (미�
     go('parent', 'plan');
   };
 });
+
+// 우리 가족 교재와 이름이 겹치면 알려 주기 (막지는 않음): "둘째가 2026년 10월에 끝낸 교재와 이름이 같아요"
+async function dupNote(title, kids, el) {
+  el.textContent = '';
+  if (!title.trim()) return;
+  const { data } = await sb.from('workbooks').select('id,title,child_id,is_done').eq('family_id', me.profile.family_id);
+  const w = (data || []).find(x => sameBook(x.title, title));
+  if (!w) return;
+  const { data: t } = await sb.from('study_tasks').select('status,approved_at').eq('workbook_id', w.id).eq('task_type', 'MAIN_STUDY');
+  const left = (t || []).some(x => ['PENDING', 'REJECTED'].includes(x.status));
+  const last = (t || []).map(x => x.approved_at).filter(Boolean).sort().at(-1);
+  const nick = kids.find(k => k.id === w.child_id)?.nickname || '가족';
+  const c = nick.charCodeAt(nick.length - 1) - 0xAC00, ga = c >= 0 && c < 11172 && c % 28 ? '이' : '가';
+  const when = !left && last ? `${last.slice(0, 4)}년 ${+last.slice(5, 7)}월에 끝낸` : w.is_done ? '보관함에 있는' : '지금 하고 있는';
+  el.textContent = `⚠️ ${nick}${ga} ${when} 교재와 이름이 같아요 (${w.title})`;
+}
 
 // 저장 실패 안내: "주" 종류는 update_workbook3.sql 을 실행해야 저장됨
 export const saveError = e => e.code === '23514' && /unit_label_type/.test(e.message)

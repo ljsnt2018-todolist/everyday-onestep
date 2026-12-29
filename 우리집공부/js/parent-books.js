@@ -59,6 +59,10 @@ export async function drawBooks(el, ctx) {
 }
 
 export async function onDelete(w, ctx) {
+  // 한 공부가 있는 교재는 지우지 않음 (지우면 이름을 잃어 공부 내역에서 사라짐) → 보관함으로
+  const { count, error } = await sb.from('study_tasks').select('id', { count: 'exact', head: true }).eq('workbook_id', w.id).in('status', ['SUBMITTED', 'APPROVED']);
+  if (error) return toast('문제가 생겼어요: ' + error.message);
+  if (count) return toast(`한 공부가 ${count}개 있는 교재는 지울 수 없어요 (지우면 공부 내역에서 사라져요). 다 끝나면 📦 보관하기로 넣어 두세요`);
   if (!confirm(`'${w.title}' 교재와 아직 안 한 일정을 지울까요?\n(이미 한 공부 기록과 별은 남아요)`)) return;
   await sb.from('study_tasks').delete().eq('workbook_id', w.id).in('status', ['PENDING', 'REJECTED']).then(check);
   await sb.from('workbooks').delete().eq('id', w.id).then(check);
