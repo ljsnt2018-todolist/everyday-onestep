@@ -2,14 +2,16 @@
 import { say, hush } from './play-gen.js';
 
 let snd = null, talk = 0; // talk: 읽던 소리를 멈추면 늘어남
+const ends = new Set(); // 읽는 중인 조각의 끝내기: 멈추면 바로 끝냄 (멈춘 소리는 끝 알림이 안 와 시간 상한 8초까지 기다리던 것)
 
-export function quiet() { talk++; snd?.pause(); snd = null; hush(); }
+export function quiet() { talk++; snd?.pause(); snd = null; hush(); for (const end of [...ends]) end(); }
 
 // 조각 하나: 녹음을 틀고, 없거나 못 틀면 기기 목소리. 끝 알림이 안 오는 기기 대비로 시간 상한
 function one(a, text, lang, rate = 1) {
   return new Promise(done => {
     let over = false, fell = false, t = setTimeout(() => end(), (a ? 8000 : 4000) / rate);
-    const end = () => { if (!over) { over = true; clearTimeout(t); done(); } };
+    const end = () => { if (!over) { over = true; clearTimeout(t); ends.delete(end); done(); } };
+    ends.add(end);
     const tts = () => {
       if (fell || over) return;
       fell = true; snd = null;

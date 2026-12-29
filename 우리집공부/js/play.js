@@ -113,7 +113,7 @@ function next(kind) {
     </header>`;
   // 맞힘: 별 기록 → 답(after, 문제가 넘김)을 처음부터 끝까지 → 0.4초 → 칭찬(right1 은 딩동댕, right2·3 은 칭찬 말) → 다음 문제
   // 답을 읽는 규칙은 여기 한 곳. 읽던 글자 답은 끊고 처음부터 다시 읽음 (칭찬이 답 위에 겹치지 않게)
-  // 🔊 는 막음: 읽는 중에 끊으면 끊겼다는 알림이 최대 8초 늦게 와 화면이 멈춘 것처럼 보임
+  // 🔊 는 막음: 답·칭찬을 읽는 중에 질문을 다시 읽으면 칭찬이 묻힘
   // helped: 두 번 틀려 정답을 알려 준 뒤 누름 → 다음으로 가되 ⭐ 은 안 늘어남
   const win = (ft, helped = false) => {
     if (my !== view) return;
@@ -148,7 +148,8 @@ function next(kind) {
       armed = b;
       b.classList.add('armed');
       const w = BYKO.get(c);
-      reading = speak([p.cv?.[+b.dataset.i] || [w ? `ko/${file(w.en)}` : '', c]]);
+      const r = reading = speak([p.cv?.[+b.dataset.i] || [w ? `ko/${file(w.en)}` : '', c]]);
+      r.then(() => { if (reading === r) reading = null; }); // 다 읽었거나 멈췄으면 기다릴 것 없음
       return;
     }
     armed?.classList.remove('armed');
@@ -161,13 +162,14 @@ function next(kind) {
       firstTry = false;
       const t = ++wrongs, two = ++miss >= 2;
       if (two) st2(s => s.redo = (s.redo || 0) + 1); // 승인함 글 "다시 볼 것 N개"
-      lock = Infinity;
+      lock = Date.now() + 3000; // 잠금은 많아야 3초씩
       if (!wait) quiet();
-      (wait || Promise.resolve()).then(() => {
+      (wait || Promise.resolve(true)).then(ok => {
         if (my !== view || t !== wrongs) return; // 그사이 다른 것을 눌렀으면 그쪽을 따름
-        lock = Date.now() + 3000;
         // 두 번 틀림: 정답을 반짝이고 답을 읽어 줌. 한 번: "다시 해 볼까?" 뒤 질문 다시
         if (two) $app().querySelectorAll('.choice')[p.answer].classList.add('hint');
+        if (!ok) { lock = 0; return; } // 읽던 답을 🔊 로 끊음: 질문을 듣는 중이니 "다시 해 볼까?"는 안 함
+        lock = Date.now() + 3000;
         speak(two ? (p.after?.length ? p.after : [['', p.choices[p.answer]]]) : [[`say/wrong${dice(2)}`, '다시 해 볼까?']]).then(ok => {
           if (t === wrongs) lock = 0;
           if (ok && my === view && t === wrongs && !two) ask(p);
