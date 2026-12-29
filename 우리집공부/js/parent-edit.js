@@ -6,7 +6,7 @@ import { tocTable, diffView } from './toc-edit.js';
 import { dayPicker, pickedDays, restSet, UNIT, saveError } from './workbook.js';
 import { PHOTO_HELP, fillTotal } from './toc-ask.js';
 import { photoReady } from './toc-photo.js';
-import { unitsOf, planText, replan, onDelete, onStop, hasStopped } from './parent-books.js';
+import { unitsOf, planText, replan, onDelete, onStop, hasStopped, byUnit } from './parent-books.js';
 
 const key = s => s.replace(/\s+/g, '');
 
@@ -17,7 +17,7 @@ export async function openEdit(box, w, ctx) {
     restSet(), hasStopped(),
   ]);
   const oldU = unitsOf(w, tasks);
-  const todo = tasks.filter(t => ['PENDING', 'REJECTED'].includes(t.status)).sort((x, y) => x.due_date.localeCompare(y.due_date) || x.unit_no - y.unit_no);
+  const todo = tasks.filter(t => ['PENDING', 'REJECTED'].includes(t.status)).sort(byUnit); // 옮겨서 날짜 순서가 바뀌어도 회차가 가장 앞선 것이 지금 위치
   const stop = canStop && todo.length && tasks.some(t => ['SUBMITTED', 'APPROVED'].includes(t.status)); // 한 것도 남은 것도 있음
   const did = tasks.filter(t => !todo.includes(t)).sort((x, y) => x.unit_no - y.unit_no).at(-1); // 이미 한 것 중 마지막
   const days = w.study_days?.length ? w.study_days : [...new Set(todo.map(t => new Date(t.due_date + 'T00:00:00Z').getUTCDay()))];
@@ -59,7 +59,7 @@ export async function openEdit(box, w, ctx) {
   const plan = () => {
     const nu = table.get();
     return planSchedule({ units: nu, totalPages: parseInt(q('.ep').value) || 0, start: today(), days: pickedDays(box), rest,
-      perDay: parseInt(q('.en').value) || 1, endDate: q('.ee').value || null, from: from(nu) });
+      perDay: parseInt(q('.en').value) || 1, endDate: q('.ee').value || null, from: from(nu), done: tasks.filter(t => !todo.includes(t)) }); // 이미 한 것은 빼고
   };
   const show = () => {
     const r = plan();

@@ -65,7 +65,8 @@ function chunkTitle(c, known) {
   return `${c.map(x => x.name).join(' · ')} (${pg})`;
 }
 
-// o: { units:[{name,p}], totalPages?, from?: {unit: 0부터 번호} | {page: 이 쪽부터}, start, days, rest?, perDay?, endDate? }
+// o: { units:[{name,p}], totalPages?, from?: {unit: 0부터 번호} | {page: 이 쪽부터}, start, days, rest?, perDay?, endDate?,
+//      done?: [{unit_no, page_from, page_to}] 이미 한 것 (쪽 범위에 다 들어가는 조각, 쪽이 없으면 같은 회차 번호는 뺌) }
 // 반환: { items:[{unit_no, title, page_from, page_to, due}], first, last, daily, warn, note }
 export function planSchedule(o) {
   const U = o.units || [], rest = o.rest || new Set(), per = Math.max(1, o.perDay || 1);
@@ -74,6 +75,11 @@ export function planSchedule(o) {
   if (o.from?.page && !known) return { items: [], warn: '쪽으로 정하려면 목차 셋째 칸(시작 쪽)과 총 쪽수가 있어야 해요' };
   if (known && o.from?.page) pieces = pieces.filter(x => x.b >= o.from.page).map(x => x.a < o.from.page ? { ...x, a: o.from.page } : x);
   else pieces = pieces.slice(Math.max(0, o.from?.unit || 0));
+  if (o.done?.length) { // 미뤄 둔 사이 먼저 한 회차는 또 만들지 않음
+    const got = p => o.done.some(d => d.page_from > 0 && d.page_from <= p && p <= (d.page_to || d.page_from));
+    const cover = x => { for (let p = x.a; p <= x.b; p++) if (!got(p)) return false; return true; };
+    pieces = pieces.filter(x => !(known && x.a > 0 && cover(x)) && !o.done.some(d => !(known && d.page_from > 0) && d.unit_no === x.i + 1));
+  }
   if (!pieces.length) return { items: [], warn: '남은 회차가 없어요' };
   if (!o.days?.length) return { items: [], warn: '공부하는 요일을 골라 주세요' };
   const D = o.endDate ? countDays(o.start, o.endDate, o.days, rest) : 0;
@@ -161,6 +167,15 @@ export function selfTest() {
   ok(r3.daily === '하루 2회차' && r3.last === '2026-12-25' && !r3.warn, '회차 나누기');
   ok(planSchedule({ units: u, start, days, endDate: '2026-12-23' }).warn.startsWith('하루 4회차'), '많으면 경고');
   ok(planSchedule({ units: u, from: { unit: 4 }, start, days }).items[0].unit_no === 5, '회차 위치');
+  // 이미 한 것 빼기: 5강을 미루고 6강을 했으면 5강부터 다시 짜도 6강은 안 생김
+  const skip = planSchedule({ units: u, from: { unit: 4 }, start, days, done: [{ unit_no: 6 }] }).items.map(x => x.unit_no);
+  ok(skip.join() === '5,7,8,9,10', '한 회차 빼기 ' + skip);
+  ok(planSchedule({ units: u, from: { unit: 0 }, start, days }).items.length === 10, '빼기 끄면 모두');
+  const pg = planSchedule({ units: toc, totalPages: 24, start, days, perDay: 1, endDate: '2026-12-25', done: [{ unit_no: 1, page_from: 1, page_to: 4 }] }).items;
+  ok(pg[0].page_from === 5 && pg.at(-1).page_to === 24, '한 쪽 빼기 ' + JSON.stringify(pg[0]));
+  const half = planSchedule({ units: toc, totalPages: 24, start, days, done: [{ unit_no: 3, page_from: 5, page_to: 10 }] }).items;
+  ok(half.some(x => x.unit_no === 3), '조각 일부만 했으면 남김');
+  ok(planSchedule({ units: u, start, days, done: u.map((_, i) => ({ unit_no: i + 1 })) }).warn === '남은 회차가 없어요', '다 했음');
   ok(sameBook('개념원리 6-1', '개념원리6-1') && sameBook('쎈 수학 6-1', '쎈수학6-1') && sameBook('Wonder Skills', 'wonder skills!'), '같은 교재');
   ok(!sameBook('개념원리 6-1', '개념원리 6-2') && sameBook('개념원리 수학 6-1', '수학 6-1') && !sameBook('', '수학'), '다른 교재');
   return 'ok';

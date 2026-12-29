@@ -3,6 +3,7 @@
 import { sb, me, esc, check, toast, today } from './db.js';
 import { drawBooks } from './parent-books.js';
 import { who as named } from './face.js';
+import { movePanel, moveAttr, bindMove } from './parent-move.js';
 
 const STAT = { PENDING: '', SUBMITTED: '⏳', APPROVED: '✅', REJECTED: '↩️' };
 const WD = '일월화수목금토';
@@ -112,21 +113,23 @@ async function onRestDel(e) {
 // 오늘부터 7일: 날짜마다 접는 상자(오늘은 펼침). 전체일 때는 아이 얼굴·이름도
 async function drawWeek(ctx) {
   const d = today(), end = addDay(d, 6), pick = ctx.who;
-  let q = sb.from('study_tasks').select('id,child_id,title,status,due_date,subjects(name)')
+  let q = sb.from('study_tasks').select('id,child_id,title,status,due_date,task_type,workbook_id,subjects(name)')
     .eq('family_id', me.profile.family_id).gte('due_date', d).lte('due_date', end);
   if (pick) q = q.eq('child_id', pick);
   const rows = await q.order('due_date').then(check);
   const el = document.getElementById('week');
   if (!el || ctx.who !== pick) return; // 그사이 다른 칩을 눌렀으면 그만
   const kid = Object.fromEntries(ctx.kids.map(k => [k.id, k]));
+  const was = el.children.length ? new Set([...el.querySelectorAll('details[open]')].map(x => x.dataset.day)) : null; // 다시 그려도 펼친 날 그대로
   el.innerHTML = Array.from({ length: 7 }, (_, i) => {
     const day = addDay(d, i), mine = rows.filter(t => t.due_date === day);
     const done = mine.filter(t => t.status === 'APPROVED').length;
-    return `<details class="card set day" ${i ? '' : 'open'}><summary class="row">
+    return `<details class="card set day" data-day="${day}" ${(was ? was.has(day) : !i) ? 'open' : ''}><summary class="row">
       <b>${i ? '' : '오늘 · '}${day.slice(5).replace('-', '/')} (${WD[new Date(day + 'T00:00:00Z').getUTCDay()]})</b>
       <span class="muted small">${mine.length ? `${done}/${mine.length}` : '없음'}</span></summary>
-      ${mine.map(t => `<div class="row small"><span>${[pick ? '' : named(kid[t.child_id], ctx.kids), esc(t.subjects?.name || ''), esc(t.title)].filter(Boolean).join(' · ')}</span>
-        <span>${STAT[t.status] || ''}</span></div>`).join('') || '<p class="muted small">일정이 없어요</p>'}
+      ${mine.map(t => `<div class="row small"${moveAttr(t)}><span>${[pick ? '' : named(kid[t.child_id], ctx.kids), esc(t.subjects?.name || ''), esc(t.title)].filter(Boolean).join(' · ')}</span>
+        <span>${STAT[t.status] || ''}</span></div>${movePanel(t)}`).join('') || '<p class="muted small">일정이 없어요</p>'}
     </details>`;
   }).join('');
+  bindMove(el, rows, () => drawWeek(ctx)); // 할 일을 누르면 옮기기 단추
 }

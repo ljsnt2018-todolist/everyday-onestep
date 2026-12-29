@@ -7,6 +7,7 @@ import { drawPlan } from './parent-plan.js';
 import { drawSet } from './parent-set.js';
 import { face } from './face.js';
 import { reviewReady, REVIEW_COLS } from './review.js';
+import { movePanel, moveAttr, bindMove } from './parent-move.js';
 
 const TABS = [['🏠', '오늘', 'today'], ['✅', '승인', 'approve'], ['📅', '일정', 'plan'], ['⚙️', '설정', 'set']];
 const STAT = { PENDING: '아직', SUBMITTED: '⏳ 확인 대기', APPROVED: '✅ 완료', REJECTED: '↩️ 다시' };
@@ -46,7 +47,7 @@ async function refresh(first) {
     sb.from('profiles').select('id,nickname,avatar,streak_days,total_points,level_type,grade')
       .eq('family_id', fid).eq('role', 'CHILD').then(check).then(byOrder),
     sb.from('study_tasks')
-      .select(`id,child_id,title,status,due_date,task_type,active_seconds,away_seconds,child_note,submitted_at${ctx.rv ? REVIEW_COLS : ''},subjects(name,color_hex),workbooks(has_lecture)`)
+      .select(`id,child_id,workbook_id,title,status,due_date,task_type,carried_over,active_seconds,away_seconds,child_note,submitted_at${ctx.rv ? REVIEW_COLS : ''},subjects(name,color_hex),workbooks(has_lecture)`)
       // 오늘 것 + 승인 기다리는 것 + 밀린 공부(지난 날 PENDING·REJECTED, 공부만)
       .eq('family_id', fid).or(`due_date.eq.${d},status.eq.SUBMITTED,and(due_date.lt.${d},status.in.(PENDING,REJECTED),task_type.eq.MAIN_STUDY)`)
       .order('submitted_at').then(check),
@@ -64,24 +65,26 @@ async function refresh(first) {
 
 function drawToday(el, kids, tasks, wait) {
   const d = today();
+  const was = new Set([...el.querySelectorAll('details[open]')].map(x => x.dataset.kid)); // 다시 그려도 펼친 아이 그대로
   el.innerHTML = kids.map(k => {
     const mine = tasks.filter(t => t.child_id === k.id && t.due_date === d);
     const done = mine.filter(t => ['SUBMITTED', 'APPROVED'].includes(t.status)).length;
     const late = tasks.filter(t => t.child_id === k.id && t.due_date < d && t.task_type === 'MAIN_STUDY' && ['PENDING', 'REJECTED'].includes(t.status))
       .sort((a, b) => a.due_date.localeCompare(b.due_date));
-    const row = t => `<div class="row small"><span>${esc(t.subjects?.name || '')} · ${esc(t.title)}</span>
-        <span class="muted">${STAT[t.status] || ''}</span></div>`;
+    const row = (t, mv) => `<div class="row small"${mv ? moveAttr(t) : ''}><span>${esc(t.subjects?.name || '')} · ${esc(t.title)}</span>
+        <span class="muted">${STAT[t.status] || ''}</span></div>${mv ? movePanel(t) : ''}`;
     // 누르면 오늘 할 일 목록과 상태가 펼쳐짐
-    return `<details class="card kid-today"><summary class="row">
+    return `<details class="card kid-today" data-kid="${k.id}" ${was.has(k.id) ? 'open' : ''}><summary class="row">
       <span>${face(k, kids)} <b>${esc(k.nickname)}</b></span>
       <span class="small">${late.length ? `<b class="warn">밀린 ${late.length}개</b> · ` : ''}오늘 ${done}/${mine.length} · 🔥${k.streak_days} · ⭐${k.total_points}</span></summary>
-      ${mine.map(row).join('') || '<p class="muted small">오늘 할 일이 없어요</p>'}
-      ${late.length ? `<p class="small warn" style="margin:8px 0 2px">밀린 공부 ${late.length}개</p>${late.map(t => row({ ...t, title: `${t.due_date.slice(5)} ${t.title}` })).join('')}` : ''}
+      ${mine.map(t => row(t)).join('') || '<p class="muted small">오늘 할 일이 없어요</p>'}
+      ${late.length ? `<p class="small warn" style="margin:8px 0 2px">밀린 공부 ${late.length}개</p>${late.map(t => row({ ...t, title: `${t.due_date.slice(5)} ${t.title}` }, true)).join('')}` : ''}
     </details>`;
   }).join('') + `
     ${wait ? `<button class="btn big" id="goApprove" data-img="ok"><i class="ico">✅</i> 승인 기다리는 것 ${wait}개</button>` : ''}
     <button class="btn ghost big" id="money" data-img="money"><i class="ico">💰</i> 용돈 <span id="chores"></span></button>
     <button class="btn ghost big" id="hist" data-img="workbook"><i class="ico">📚</i> 공부 내역</button>`;
+  bindMove(el, tasks, () => refresh()); // 밀린 공부를 누르면 옮기기 단추
   document.getElementById('goApprove')?.addEventListener('click', () => go('parent', 'approve'));
   document.getElementById('money').onclick = () => ctx.leave('moneyp');
   document.getElementById('hist').onclick = () => ctx.leave('history');
