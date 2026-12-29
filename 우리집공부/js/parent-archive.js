@@ -2,13 +2,13 @@
 // 기록 보기(한 날짜·별), 다시 꺼내기, 지우기(보관함 안에서만, 확인 창. 공부 기록·별은 남음)
 import { sb, esc, check, toast } from './db.js';
 import { who } from './face.js';
-import { md, onDelete } from './parent-books.js';
+import { md, onDelete, hasStopped } from './parent-books.js';
 
 export function drawArchive(el, list, ctx) {
   if (!list.length) return;
   el.innerHTML = `<details class="card set"><summary><b>📦 보관함</b> <span class="muted small">${list.length}권</span></summary>
     ${list.map(w => `<div class="arcwb" data-w="${w.id}">
-      <div class="row"><span><span class="small">${who(ctx.kids.find(k => k.id === w.child_id), ctx.kids)} · ${esc(w.subjects?.name || '')}</span><br><b>${esc(w.title)}</b></span></div>
+      <div class="row"><span><span class="small">${who(ctx.kids.find(k => k.id === w.child_id), ctx.kids)} · ${esc(w.subjects?.name || '')}</span><br><b>${esc(w.title)}</b>${w.stopped ? ' <span class="small muted">⏸ 중간에 멈춤</span>' : ''}</span></div>
       <div class="actions">
         <button class="btn ghost small" data-rec>📖 기록 보기</button>
         <button class="btn ghost small" data-out>다시 꺼내기</button>
@@ -23,7 +23,7 @@ export function drawArchive(el, list, ctx) {
     const w = list.find(x => x.id === box.dataset.w);
     if (b.dataset.rm !== undefined) return onDelete(w, ctx);
     if (b.dataset.out !== undefined) {
-      await sb.from('workbooks').update({ is_done: false }).eq('id', w.id).then(check);
+      await sb.from('workbooks').update({ is_done: false, ...(await hasStopped() ? { stopped: false } : {}) }).eq('id', w.id).then(check);
       toast('교재 목록으로 꺼냈어요');
       return ctx.redraw();
     }

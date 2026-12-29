@@ -6,18 +6,19 @@ import { tocTable, diffView } from './toc-edit.js';
 import { dayPicker, pickedDays, restSet, UNIT, saveError } from './workbook.js';
 import { PHOTO_HELP, fillTotal } from './toc-ask.js';
 import { photoReady } from './toc-photo.js';
-import { unitsOf, planText, replan, onDelete } from './parent-books.js';
+import { unitsOf, planText, replan, onDelete, onStop, hasStopped } from './parent-books.js';
 
 const key = s => s.replace(/\s+/g, '');
 
 export async function openEdit(box, w, ctx) {
   if (box.innerHTML) { box.innerHTML = ''; return; }
-  const [tasks, rest] = await Promise.all([
+  const [tasks, rest, canStop] = await Promise.all([
     sb.from('study_tasks').select('id,unit_no,title,status,due_date,page_from,page_to').eq('workbook_id', w.id).eq('task_type', 'MAIN_STUDY').order('due_date').then(check), // 다시 풀기는 빼고
-    restSet(),
+    restSet(), hasStopped(),
   ]);
   const oldU = unitsOf(w, tasks);
   const todo = tasks.filter(t => ['PENDING', 'REJECTED'].includes(t.status)).sort((x, y) => x.due_date.localeCompare(y.due_date) || x.unit_no - y.unit_no);
+  const stop = canStop && todo.length && tasks.some(t => ['SUBMITTED', 'APPROVED'].includes(t.status)); // 한 것도 남은 것도 있음
   const did = tasks.filter(t => !todo.includes(t)).sort((x, y) => x.unit_no - y.unit_no).at(-1); // 이미 한 것 중 마지막
   const days = w.study_days?.length ? w.study_days : [...new Set(todo.map(t => new Date(t.due_date + 'T00:00:00Z').getUTCDay()))];
   box.innerHTML = `
@@ -38,7 +39,8 @@ export async function openEdit(box, w, ctx) {
     </details>
     <p class="small eprev"></p>
     <button class="btn big esave">저장하기</button>
-    <button type="button" class="link edel">🗑 이 교재 지우기</button>`;
+    ${stop ? '<button type="button" class="btn ghost estop" data-img="rest"><i class="ico">⏸</i> 그만하기</button>'
+      : '<button type="button" class="link edel">🗑 이 교재 지우기</button>'}`;
   const q = s => box.querySelector(s);
   const table = tocTable(q('.etoc'), oldU);
   // 일정에 닿는 칸만 (최소 학습 시간만 바꾸면 일정을 다시 짜지 않고 그것만 저장)
@@ -80,7 +82,8 @@ export async function openEdit(box, w, ctx) {
     toast('목차에 반영했어요. 저장해야 바뀌어요');
     show();
   };
-  q('.edel').onclick = () => onDelete(w, ctx);
+  if (stop) q('.estop').onclick = () => onStop(w, ctx);
+  else q('.edel').onclick = () => onDelete(w, ctx);
 
   q('.esave').onclick = async e => {
     const nu = table.get(), title = q('.et').value.trim(), r = plan();

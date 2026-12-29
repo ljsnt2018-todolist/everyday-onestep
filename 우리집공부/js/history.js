@@ -1,12 +1,13 @@
 // 부모 📚 공부 내역 (부모 [오늘] 탭 버튼): 아이 칩, [교재] 교재별 상태·한 날·개수·시간 → 펼치면 채점·많이 틀린 단원·아직 어려워요, 이름 찾기
 // [날짜별] 달력은 history-cal.js. 교재 계산은 승인된 MAIN_STUDY, "한 날" 은 submitted_at 의 한국 날짜
-import { sb, byOrder, me, $app, esc, check, route, go } from './db.js';
+import { sb, byOrder, me, $app, esc, check, route, go, today } from './db.js';
 import { who as named } from './face.js';
 import { reviewReady } from './review.js';
 import { drawCal } from './history-cal.js';
 
 export const kst = t => t ? new Date(Date.parse(t) + 9 * 3600e3).toISOString().slice(0, 10) : '';
-export const md = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '';
+// 올해가 아니면 연도도: 2025/11/3
+export const md = d => d ? `${d.slice(0, 4) === today().slice(0, 4) ? '' : d.slice(0, 4) + '/'}${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '';
 export const hm = sec => { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`; };
 // 1000줄씩 나눠 모두 받기 (한 번에 1000줄까지만 옴). make() 는 순서(order)가 정해진 새 질의
 export async function pages(make) {
@@ -26,7 +27,7 @@ route('history', async () => {
   $app().innerHTML = '<p class="card center muted">불러오는 중…</p>';
   const [kids, books, tasks] = await Promise.all([
     sb.from('profiles').select('id,nickname,avatar,level_type,grade').eq('family_id', fid).eq('role', 'CHILD').then(check).then(byOrder),
-    sb.from('workbooks').select('id,title,child_id,is_done,created_at,subjects(name,color_hex)').eq('family_id', fid).order('created_at', { ascending: false }).then(check),
+    sb.from('workbooks').select('*,subjects(name,color_hex)').eq('family_id', fid).order('created_at', { ascending: false }).then(check),
     pages(() => sb.from('study_tasks')
       .select(`id,workbook_id,task_type,status,title,active_seconds,submitted_at${rv ? ',wrong_count,wrong_note,review_step,review_what' : ''}`)
       .eq('family_id', fid).not('workbook_id', 'is', null).in('task_type', ['MAIN_STUDY', 'REVIEW']).order('id')),
@@ -61,7 +62,7 @@ route('history', async () => {
 function bookCard(w, ts, rv, kids) {
   const main = ts.filter(t => t.task_type === 'MAIN_STUDY'), done = main.filter(t => t.status === 'APPROVED');
   const left = main.some(t => ['PENDING', 'REJECTED'].includes(t.status));
-  const st = !left && done.length ? '✅ 끝냄' : w.is_done && left ? '⏸ 중간에 멈춤' : '📖 하는 중';
+  const st = w.stopped || (w.is_done && left) ? '⏸ 중간에 멈춤' : !left && done.length ? '✅ 끝냄' : '📖 하는 중'; // stopped: ⏸ 그만하기(남은 일정은 지워짐)
   const days = done.map(t => kst(t.submitted_at)).filter(Boolean).sort();
   const sec = done.reduce((n, t) => n + (t.active_seconds || 0), 0);
   const name = t => t.title.replace(/^다시 풀기 · /, '').replace(`${w.title} - `, '');

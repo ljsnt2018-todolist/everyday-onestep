@@ -14,6 +14,20 @@ export async function hasCols() {
   if (cols === null) cols = !(await sb.from('workbooks').select('end_date,toc').limit(1)).error;
   return cols;
 }
+let stopCol = null; // update_review.sql 의 workbooks.stopped 가 있는지
+export async function hasStopped() {
+  if (stopCol === null) stopCol = !(await sb.from('workbooks').select('stopped').limit(1)).error;
+  return stopCol;
+}
+// ⏸ 그만하기: 남은 일정(다시 풀기 포함)을 지우고 보관함에 "중간에 멈춤" 으로. 중간에 실패해도 다시 누르면 이어서 됨
+export async function onStop(w, ctx) {
+  const { count } = await sb.from('study_tasks').select('id', { count: 'exact', head: true }).eq('workbook_id', w.id).in('status', ['PENDING', 'REJECTED']);
+  if (!confirm(`남은 일정 ${count ?? 0}개를 지우고 보관함에 넣을까요?\n한 공부 기록과 별은 남아요`)) return;
+  await sb.from('study_tasks').delete().eq('workbook_id', w.id).in('status', ['PENDING', 'REJECTED']).then(check);
+  await sb.from('workbooks').update({ is_done: true, stopped: true }).eq('id', w.id).then(check);
+  toast('⏸ 그만하고 보관함에 넣었어요');
+  ctx.redraw();
+}
 export const SQL_NOTE = '<p class="card note small">📍 위치 바꾸기·쪽수·끝낼 날을 쓰려면 Supabase SQL Editor 에서 <b>update_workbook2.sql</b> 을 먼저 실행해 주세요.</p>';
 
 // 미리보기 글 (등록 화면도 같이 씀)
@@ -43,7 +57,8 @@ export async function drawBooks(el, ctx) {
       <b>${esc(w.title)}</b>
       ${pos ? `<div class="small">지금 ${pos} · 남은 ${mine.length}개 · 끝 ${md(mine.at(-1).due_date)}${w.end_date ? ` (목표 ${md(w.end_date)})` : ''}</div>
       ${ok ? `<button class="btn ghost small" data-pos="${w.id}" data-img="pin"><i class="ico">📍</i> 위치 바꾸기</button>` : ''}`
-      : `<div class="small">🎉 끝남 (남은 일정 없음)</div><button class="btn ghost small" data-arc="${w.id}">📦 보관하기</button>`}
+      : `<div class="small">🎉 끝남 (남은 일정 없음)</div><div class="actions"><button class="btn ghost small" data-arc="${w.id}">📦 보관하기</button>
+        ${ok ? `<button class="btn ghost small" data-pos="${w.id}" data-img="pin"><i class="ico">📍</i> 이어서 일정 짜기</button>` : ''}</div>`}
       <div class="repos"></div>
     </div>`;
   }).join('') : '<p class="card center muted">아직 없어요</p>') + '<div id="arc"></div>';
@@ -85,6 +100,8 @@ async function openRepos(box, w, ctx) {
     restSet(),
   ]);
   const units = unitsOf(w, tasks), todo = tasks.filter(t => ['PENDING', 'REJECTED'].includes(t.status));
+  // 남은 것이 없으면(다 했거나 ⏸ 그만했다 꺼냄) 마지막으로 한 것 다음부터
+  const at = todo[0]?.unit_no || Math.min(units.length, Math.max(0, ...tasks.map(t => t.unit_no || 0)) + 1);
   const pages = w.total_pages > 0 && units.every(u => u.p > 0);
   // 예전 교재는 요일·하루 회차가 비어 있음 → 남은 일정 날짜에서 짐작 (부모가 고칠 수 있음)
   const days = w.study_days?.length ? w.study_days : [...new Set(todo.map(t => new Date(t.due_date + 'T00:00:00Z').getUTCDay()))];
@@ -93,7 +110,7 @@ async function openRepos(box, w, ctx) {
     <div class="actions">
       <select class="rmode" style="flex:0 0 auto;width:auto">
         <option value="unit">이것부터</option>${pages ? '<option value="page">이 쪽까지 했어요</option>' : ''}</select>
-      <select class="ru">${units.map((u, i) => `<option value="${i + 1}" ${i + 1 === (todo[0]?.unit_no || 1) ? 'selected' : ''}>${esc(u.name)}${u.p ? ` (${u.p}쪽)` : ''}</option>`).join('')}</select>
+      <select class="ru">${units.map((u, i) => `<option value="${i + 1}" ${i + 1 === at ? 'selected' : ''}>${esc(u.name)}${u.p ? ` (${u.p}쪽)` : ''}</option>`).join('')}</select>
       <input type="number" class="rn" min="1" placeholder="다 한 쪽" hidden>
     </div>
     <label class="f">끝낼 날 (선택)</label><input type="date" class="rend" value="${w.end_date || ''}">

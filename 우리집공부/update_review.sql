@@ -24,6 +24,9 @@ alter table study_tasks add constraint study_tasks_review_step_check check (revi
 -- 같은 공부의 같은 차례 다시 풀기는 하나만 (승인을 두 번 눌러도, 돌려보냈다 다시 승인해도)
 create unique index if not exists study_tasks_review_once on study_tasks (review_of, review_step) where review_of is not null;
 
+-- 하다 만 교재 ⏸ 그만하기: 보관함에 넣되 "중간에 멈춤" 으로 보이게 (앱이 남은 일정을 지우고 is_done·stopped 를 켬)
+alter table workbooks add column if not exists stopped boolean not null default false;
+
 -- 2. 아이: 제출하면서 틀린 것 적기. 제출 규칙(내 것인지, 낼 수 있는 상태인지)은 지금 있는 submit_task 가 검사
 create or replace function submit_study(
   p_task uuid, p_active int, p_away int, p_note text default null,

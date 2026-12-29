@@ -137,7 +137,7 @@ route('workbook', async pick => { // pick: 일정 탭에서 고른 아이 (미�
 async function dupNote(title, kids, el) {
   el.textContent = '';
   if (!title.trim()) return;
-  const { data } = await sb.from('workbooks').select('id,title,child_id,is_done').eq('family_id', me.profile.family_id);
+  const { data } = await sb.from('workbooks').select('*').eq('family_id', me.profile.family_id);
   const w = (data || []).find(x => sameBook(x.title, title));
   if (!w) return;
   const { data: t } = await sb.from('study_tasks').select('status,approved_at').eq('workbook_id', w.id).eq('task_type', 'MAIN_STUDY');
@@ -145,7 +145,7 @@ async function dupNote(title, kids, el) {
   const last = (t || []).map(x => x.approved_at).filter(Boolean).sort().at(-1);
   const nick = kids.find(k => k.id === w.child_id)?.nickname || '가족';
   const c = nick.charCodeAt(nick.length - 1) - 0xAC00, ga = c >= 0 && c < 11172 && c % 28 ? '이' : '가';
-  const when = !left && last ? `${last.slice(0, 4)}년 ${+last.slice(5, 7)}월에 끝낸` : w.is_done ? '보관함에 있는' : '지금 하고 있는';
+  const when = w.stopped ? '하다가 멈춘' : !left && last ? `${last.slice(0, 4)}년 ${+last.slice(5, 7)}월에 끝낸` : w.is_done ? '보관함에 있는' : '지금 하고 있는';
   el.textContent = `⚠️ ${nick}${ga} ${when} 교재와 이름이 같아요 (${w.title})`;
 }
 
