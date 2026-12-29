@@ -83,6 +83,7 @@ function drawToday(el, kids, tasks, wait) {
   }).join('') + `
     ${wait ? `<button class="btn big" id="goApprove" data-img="ok"><i class="ico">✅</i> 승인 기다리는 것 ${wait}개</button>` : ''}
     <button class="btn ghost big" id="money" data-img="money"><i class="ico">💰</i> 용돈 <span id="chores"></span></button>
+    <button class="btn ghost big" id="reward" data-img="star" hidden><i class="ico">🎁</i> 별로 바꾸기 <span id="rwn"></span></button>
     <button class="btn ghost big" id="hist" data-img="workbook"><i class="ico">📚</i> 공부 내역</button>`;
   bindMove(el, tasks, () => refresh()); // 밀린 공부를 누르면 옮기기 단추
   document.getElementById('goApprove')?.addEventListener('click', () => go('parent', 'approve'));
@@ -92,6 +93,14 @@ function drawToday(el, kids, tasks, wait) {
   sb.from('chore_logs').select('id', { count: 'exact', head: true }).eq('status', 'SUBMITTED').then(({ count }) => {
     const c = document.getElementById('chores');
     if (c && count) c.textContent = `· 확인할 집안일 ${count}개`;
+  });
+  // 🎁 별로 바꾸기: update_reward.sql 전(표 없음)에는 단추를 안 보임
+  sb.from('reward_logs').select('id', { count: 'exact', head: true }).eq('status', 'SUBMITTED').then(({ count, error }) => {
+    const b = document.getElementById('reward');
+    if (!b || error) return;
+    b.hidden = false;
+    b.onclick = () => ctx.leave('rewardp');
+    if (count) document.getElementById('rwn').textContent = `· 확인할 것 ${count}개`;
   });
 }
 

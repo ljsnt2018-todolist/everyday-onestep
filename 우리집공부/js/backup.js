@@ -2,10 +2,10 @@
 import { sb, me, $app, check, toast, today, route, go } from './db.js';
 
 const ALL = ['families', 'profiles', 'subjects', 'workbooks', 'study_tasks', 'point_ledger', 'rest_days',
-  'chores', 'chore_logs', 'money_ledger', 'kid_progress'];
-const OPTIONAL = ['chores', 'chore_logs', 'money_ledger', 'kid_progress']; // update_money.sql·update_progress.sql 을 안 했으면 없는 표 → 건너뜀
+  'chores', 'chore_logs', 'money_ledger', 'kid_progress', 'rewards', 'reward_logs'];
+const OPTIONAL = ['chores', 'chore_logs', 'money_ledger', 'kid_progress', 'rewards', 'reward_logs']; // update_money.sql·update_progress.sql·update_reward.sql 을 안 했으면 없는 표 → 건너뜀
 // 부모가 되돌릴 수 있는 표 (순서 중요: 과목 → 교재 → 할 일). 사람·별·용돈 기록은 보안상 되돌리지 않음(파일에는 남음)
-const RESTORE = ['subjects', 'workbooks', 'study_tasks', 'rest_days', 'chores'];
+const RESTORE = ['subjects', 'workbooks', 'study_tasks', 'rest_days', 'chores', 'rewards'];
 
 // 한 번에 1000줄까지만 오므로 나눠서 모두 받기
 async function fetchAll(t) {
@@ -30,9 +30,9 @@ route('backup', () => {
     </div>
     <div class="card">
       <b>가져오기 (되돌리기)</b>
-      <p class="muted small">저장해 둔 파일로 과목·교재·일정·쉬는 날·집안일 목록을 되돌려요.
+      <p class="muted small">저장해 둔 파일로 과목·교재·일정·쉬는 날·집안일 목록·별로 바꿀 상을 되돌려요.
         파일에 있는 것은 파일 내용으로 덮어쓰고, 그 뒤에 새로 만든 것은 그대로 남아요.
-        별·용돈 기록과 가족 정보는 파일에는 저장되지만 되돌리지는 않아요.</p>
+        별·용돈·별로 바꾸기 기록과 가족 정보는 파일에는 저장되지만 되돌리지는 않아요.</p>
       <input type="file" id="file" accept=".json,application/json">
       <button class="btn big" id="imp">가져오기</button>
       <p id="msg" class="small muted"></p>

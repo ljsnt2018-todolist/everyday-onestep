@@ -4,6 +4,7 @@ import { sb, me, $app, esc, check, today, route, go } from './db.js';
 import { logout, themeOf } from './app.js';
 import { isDone, bubbleText, mascot, showMascot, pathHtml, sheetHtml, navHtml, askOut } from './home-path.js';
 import { drawPush } from './push.js';
+import { rewardShown } from './reward.js';
 
 route('today', async (tab = 'today') => {
   const p = me.profile;
@@ -14,6 +15,7 @@ route('today', async (tab = 'today') => {
   const kinder = p.level_type === 'KINDER';
   if (kinder) await sb.rpc('ensure_play_task'); // 매일 오늘의 놀이 학습 만들기 (SQL 이 없으면 그냥 넘어감)
   if (p.jp_enabled) await sb.rpc('ensure_jp_task'); // 일본어 켠 아이: 오늘의 일본어 할 일
+  const rw = (tab === 'me' || tab === 'room') && await rewardShown(p); // 🎁 별로 바꾸기 (상이 없거나 SQL 전이면 단추 없음)
 
   const tasks = await sb.from('study_tasks')
     .select('*, workbooks(has_lecture,site_url), subjects(name,color_hex)')
@@ -46,12 +48,13 @@ route('today', async (tab = 'today') => {
   const body = {
     today: () => mascot(t, say) + pathHtml(list, next, allDone) + more,
     room: () => `<h2>🎈 놀이방</h2><div class="grid2">
-      ${big('play', '🎈', 'play', '놀이 학습', '')}${big('color', '🎨', 'color', '색칠 놀이', '')}${p.jp_enabled ? big('jp', '🇯🇵', 'jp', '일본어', '') : ''}${big('sticker', '📒', 'sticker', '스티커북', '')}${p.money_enabled ? big('money', '💰', 'money', '내 용돈', '') : ''}
+      ${big('play', '🎈', 'play', '놀이 학습', '')}${big('color', '🎨', 'color', '색칠 놀이', '')}${p.jp_enabled ? big('jp', '🇯🇵', 'jp', '일본어', '') : ''}${big('sticker', '📒', 'sticker', '스티커북', '')}${p.money_enabled ? big('money', '💰', 'money', '내 용돈', '') : ''}${rw ? big('reward', '🎁', 'gift', '별로 바꾸기', '') : ''}
       </div><button class="btn ghost out" id="out" data-img="door"><i class="ico">🚪</i> 나가기</button>`,
     more: () => `<h2>➕ 더 하기</h2>${big('jp', '🇯🇵', 'jp', '일본어 회화')}`,
     me: () => `<h2>🏅 내 기록</h2><div class="card center"><div class="recs">
         <span data-img="streak"><i class="ico">🔥</i><b>${fresh.streak_days}일</b><small class="muted">연속</small></span>
         <span data-img="star"><i class="ico">⭐</i><b>${fresh.total_points}</b><small class="muted">별</small></span></div></div>
+      ${rw ? big('reward', '🎁', 'gift', '별로 바꾸기') : ''}
       ${p.money_enabled ? big('money', '💰', 'money', '내 용돈') : ''}
       ${kinder ? '' : '<div class="card"><b>🔔 알림</b><div id="push"></div></div>'}
       <button class="btn ghost out" id="out" data-img="door"><i class="ico">🚪</i> 나가기</button>`,
@@ -73,6 +76,7 @@ route('today', async (tab = 'today') => {
   on('door', () => askOut(logout));
   on('out', () => askOut(logout));
   on('money', () => go('money'));
+  on('reward', () => go('reward'));
   on('jp', () => go('jp'));
   on('play', () => go('play'));
   on('color', () => go('color'));
