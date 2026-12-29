@@ -28,15 +28,21 @@ export function items(n, k) {
   return out;
 }
 
+// 셋째 그림 고르기: 뜻이 비슷해 헷갈리는 회끼리는 같이 안 냄 (ありがとう–どうぞ·おめでとう, こんにちは–おはよう·はじめまして·またね, いってきます–ただいま·またね, ごめんね–だいじょうぶ)
+const NEAR = [[5, 6], [5, 14], [1, 3], [1, 2], [1, 15], [9, 10], [9, 15], [11, 13]];
+const picNear = (x, y) => NEAR.some(([p, q]) => (p === x && q === y) || (p === y && q === x));
 // 같이 보기로 내면 안 되는 두 말
+// 맨 앞 맞장구(はい、 / 네,)는 빼고 비교: "はい、たのしかったです" 는 "…たのしかったです" 안에 든 것으로 봄
+const core = s => plain(String(s || '').replace(/^\s*(はい|ええ|いいえ|うん|네|아니요|응)[、,]\s*/, ''));
+const inside = (a, b) => !!a && !!b && (a.includes(b) || b.includes(a));
 function clash(x, y, kind) {
   const a = plain(x.hira), b = plain(y.hira);
   if (a === b) return true;
   if (kind === 'kana') return x.ko.replace(/[-\s]/g, '') === y.ko.replace(/[-\s]/g, ''); // 소리가 같은 글자 (お·を, じ·ぢ, ず·づ)
-  const p = mean0(x.mean), q = mean0(y.mean);
-  if (p === q || p.includes(q) || q.includes(p)) return true; // 한쪽 뜻이 다른 쪽에 들어 있음
-  const m = Math.min(4, a.length, b.length);
-  return a.includes(b) || b.includes(a) || (m >= 2 && a.slice(0, m) === b.slice(0, m));
+  if (inside(plain(mean0(x.mean)), plain(mean0(y.mean))) || inside(core(mean0(x.mean)), core(mean0(y.mean)))) return true; // 한쪽 뜻이 다른 쪽에 통째로
+  if (inside(a, b) || inside(core(x.hira), core(y.hira))) return true; // 한쪽 말이 다른 쪽에 통째로
+  const same = (u, v) => { const m = Math.min(4, u.length, v.length); return m >= 2 && u.slice(0, m) === v.slice(0, m); };
+  return same(a, b) || same(core(x.hira), core(y.hira)); // 앞이 같은 말 (はい、いいですよ / いいですね 도)
 }
 
 // 정답과 겹치지 않는 보기 n-1 개: 그 회 먼저, 모자라면 다른 회
@@ -81,7 +87,7 @@ export function build(s, k, rnd = Math.random) {
   if (!d) return null;
   const q = { id: s.id, kind: s.kind, n: s.n, k };
   if (s.kind === 'pic') {
-    const others = shuffle(ALL.filter(e => e.n !== s.n && e.c?.pic && e.c.pic !== d.pic), rnd);
+    const others = shuffle(ALL.filter(e => e.n !== s.n && e.c?.pic && e.c.pic !== d.pic && !picNear(s.n, e.n)), rnd);
     if (!others.length) return null;
     const opts = shuffle([d.pic, others[0].c.pic], rnd);
     const say = { path: `${s.n}-c-1`, text: d.line[1] };
@@ -172,6 +178,10 @@ export function selfTest() {
     ok(again.every(q => !mix.some(x => x.id === q.id)), '같은 날 같은 문제 ' + k);
   }
   ok(clash({ hira: 'ありがとうございます。', mean: '감사합니다', ko: '' }, { hira: 'ありがとうございました!', mean: '감사합니다! (가게)', ko: '' }, 'mean'), '앞부분 같은 말');
+  ok(clash({ hira: 'また あした!', mean: '내일 또 봐요!', ko: '' }, { hira: 'さようなら。また あした。', mean: '잘 가요. 내일 또 만나요', ko: '' }, 'word')
+    && clash({ hira: 'はい、たのしかったです!', mean: '네, 즐거웠어요', ko: '' }, { hira: 'きょうは とても たのしかったです。', mean: '오늘은 정말 즐거웠어요.', ko: '' }, 'word'), '통째로 든 말');
+  ok(clash({ hira: 'はい、いいですよ!', mean: '네, 좋아요!', ko: '' }, { hira: 'いいですね!', mean: '좋네요!', ko: '' }, 'word'), '맞장구 빼고 앞이 같은 말');
+  for (let t = 0; t < 40; t++) for (const e of ALL) { const q = fromId(`${e.n}-c-pic`, 'c', rnd); if (q) ok(!q.opts.some(o => o.pic !== e.c.pic && picNear(e.n, ALL.find(x => x.c?.pic === o.pic).n)), '헷갈리는 그림 ' + e.n); }
   ok(clash({ hira: 'お', ko: '오' }, { hira: 'を', ko: '오' }, 'kana') && !clash({ hira: 'か', ko: '카' }, { hira: 'き', ko: '키' }, 'kana'), '소리 같은 글자');
   ok(todaySet(2, 'a', rnd).every(q => q.kind !== 'order') && todaySet(1, 'a', rnd).length === 6, '순서 맞추기 없는 회');
   return 'ok';
