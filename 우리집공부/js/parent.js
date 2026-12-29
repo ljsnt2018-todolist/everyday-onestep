@@ -44,8 +44,9 @@ async function refresh(first) {
     sb.from('profiles').select('id,nickname,avatar,streak_days,total_points,level_type,grade')
       .eq('family_id', fid).eq('role', 'CHILD').then(check).then(byOrder),
     sb.from('study_tasks')
-      .select('id,child_id,title,status,due_date,active_seconds,away_seconds,child_note,submitted_at,subjects(name,color_hex)')
-      .eq('family_id', fid).or(`due_date.eq.${d},status.eq.SUBMITTED`)
+      .select('id,child_id,title,status,due_date,task_type,active_seconds,away_seconds,child_note,submitted_at,subjects(name,color_hex),workbooks(has_lecture)')
+      // 오늘 것 + 승인 기다리는 것 + 밀린 공부(지난 날 PENDING·REJECTED, 공부만)
+      .eq('family_id', fid).or(`due_date.eq.${d},status.eq.SUBMITTED,and(due_date.lt.${d},status.in.(PENDING,REJECTED),task_type.eq.MAIN_STUDY)`)
       .order('submitted_at').then(check),
   ]);
   ctx.now = kids; ctx.tasks = tasks;
@@ -64,12 +65,16 @@ function drawToday(el, kids, tasks, wait) {
   el.innerHTML = kids.map(k => {
     const mine = tasks.filter(t => t.child_id === k.id && t.due_date === d);
     const done = mine.filter(t => ['SUBMITTED', 'APPROVED'].includes(t.status)).length;
+    const late = tasks.filter(t => t.child_id === k.id && t.due_date < d && t.task_type === 'MAIN_STUDY' && ['PENDING', 'REJECTED'].includes(t.status))
+      .sort((a, b) => a.due_date.localeCompare(b.due_date));
+    const row = t => `<div class="row small"><span>${esc(t.subjects?.name || '')} · ${esc(t.title)}</span>
+        <span class="muted">${STAT[t.status] || ''}</span></div>`;
     // 누르면 오늘 할 일 목록과 상태가 펼쳐짐
     return `<details class="card kid-today"><summary class="row">
       <span>${face(k, kids)} <b>${esc(k.nickname)}</b></span>
-      <span class="small">오늘 ${done}/${mine.length} · 🔥${k.streak_days} · ⭐${k.total_points}</span></summary>
-      ${mine.map(t => `<div class="row small"><span>${esc(t.subjects?.name || '')} · ${esc(t.title)}</span>
-        <span class="muted">${STAT[t.status] || ''}</span></div>`).join('') || '<p class="muted small">오늘 할 일이 없어요</p>'}
+      <span class="small">${late.length ? `<b class="warn">밀린 ${late.length}개</b> · ` : ''}오늘 ${done}/${mine.length} · 🔥${k.streak_days} · ⭐${k.total_points}</span></summary>
+      ${mine.map(row).join('') || '<p class="muted small">오늘 할 일이 없어요</p>'}
+      ${late.length ? `<p class="small warn" style="margin:8px 0 2px">밀린 공부 ${late.length}개</p>${late.map(t => row({ ...t, title: `${t.due_date.slice(5)} ${t.title}` })).join('')}` : ''}
     </details>`;
   }).join('') + `
     ${wait ? `<button class="btn big" id="goApprove" data-img="ok"><i class="ico">✅</i> 승인 기다리는 것 ${wait}개</button>` : ''}

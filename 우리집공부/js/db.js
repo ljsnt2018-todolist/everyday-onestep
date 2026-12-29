@@ -33,9 +33,13 @@ export function fmtTime(sec) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+// 인터넷이 잠깐 끊긴 오류 (크롬 Failed to fetch, 파이어폭스 NetworkError, 사파리 Load failed)
+export const offline = e => /Failed to fetch|NetworkError|Load failed/.test(e?.message || String(e ?? ''));
+export const NET_MSG = '인터넷이 잠깐 끊겼어요. 조금 뒤 다시 눌러 주세요';
+
 // 오류를 아이도 알아볼 수 있게
 export function check({ data, error }) {
-  if (error) { console.error(error); toast('문제가 생겼어요: ' + error.message); throw error; }
+  if (error) { console.error(error); toast(offline(error) ? NET_MSG : '문제가 생겼어요: ' + error.message); throw error; }
   return data;
 }
 

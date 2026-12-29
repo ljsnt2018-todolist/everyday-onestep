@@ -27,7 +27,7 @@ export function drawInbox(el, ctx, refresh) {
           <button class="btn small" data-act="ok" data-id="${t.id}" data-img="star"><i class="ico">⭐</i> 승인</button>
         </div>
         <div class="apmore">
-          ${away ? `<p class="muted small">앱 밖에 있던 ${away}분은 뺐어요</p>` : ''}
+          ${away ? `<p class="muted small">${t.workbooks?.has_lecture ? `강의 보느라 앱 밖에 있던 ${away}분 포함` : `앱 밖에 있던 ${away}분은 뺐어요`}</p>` : ''}
           ${t.child_note ? `<div class="note">💬 ${esc(t.child_note)}</div>` : ''}
           <div class="actions">
             <input type="number" class="pts" min="0" value="${star}" style="flex:0 0 80px" aria-label="별 개수">

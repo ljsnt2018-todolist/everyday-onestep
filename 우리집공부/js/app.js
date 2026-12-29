@@ -1,5 +1,5 @@
 // 앱 시작: 로그인 확인 → 부모/아이 화면으로 나눔
-import { sb, me, $app, esc, check, toast, route, go } from './db.js';
+import { sb, me, $app, esc, check, toast, route, go, offline, NET_MSG } from './db.js';
 import './today.js';
 import './timer.js';
 import './parent.js';
@@ -126,6 +126,11 @@ async function start() {
 // 어떤 오류든 화면에 보여 주기 (원인을 알 수 있게)
 function showError(e) {
   console.error(e);
+  // 이미 화면이 떠 있는데 인터넷이 잠깐 끊긴 것이면 화면은 그대로 두고 짧게 알림 (처음 시작 실패는 아래 오류 화면)
+  if (offline(e) && me.profile && !$app().textContent.includes('불러오는 중')) {
+    if (![...document.querySelectorAll('.toast')].some(t => t.textContent === NET_MSG)) toast(NET_MSG);
+    return;
+  }
   $app().innerHTML = `
     <div class="card">
       <h1>⚠️ 문제가 생겼어요</h1>

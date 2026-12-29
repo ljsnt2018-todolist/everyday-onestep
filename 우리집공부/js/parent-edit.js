@@ -1,4 +1,4 @@
-// 부모 📅 일정 탭 교재 ✏️ 고치기: 이름·종류·총 쪽수·끝낼 날·요일·하루 개수 + 목차 표(toc-edit.js)
+// 부모 📅 일정 탭 교재 ✏️ 고치기: 이름·종류·총 쪽수·끝낼 날·요일·하루 개수·최소 학습 시간 + 목차 표(toc-edit.js)
 // 목차 다시 붙여넣기 → 예전 목차와 비교해 고른 것만 반영. 저장하면 이미 한 것(승인·제출·별)은 그대로, 남은 PENDING·REJECTED 만 다시 짬
 import { sb, esc, check, toast, today } from './db.js';
 import { planSchedule, parseToc } from './plan.js';
@@ -28,6 +28,7 @@ export async function openEdit(box, w, ctx) {
     <label class="f">끝낼 날 (선택)</label><input type="date" class="ee" value="${w.end_date || ''}">
     <label class="f">공부하는 요일</label>${dayPicker(days.length ? days : [1, 2, 3, 4, 5])}
     <label class="f">하루에 몇 회차 (끝낼 날이 없을 때)</label><input type="number" class="en" min="1" value="${w.per_day || 1}">
+    <label class="f">최소 학습 시간 (분)</label><input type="number" class="em" min="0" value="${w.min_minutes ?? 10}">
     <label class="f">목차 (이름 · 시작 쪽)</label><div class="etoc"></div>
     <details class="card set"><summary><b>📋 목차 다시 붙여넣기</b> <span class="muted small">예전 목차와 비교</span></summary>
       ${PHOTO_HELP}
@@ -40,6 +41,9 @@ export async function openEdit(box, w, ctx) {
     <button type="button" class="link edel">🗑 이 교재 지우기</button>`;
   const q = s => box.querySelector(s);
   const table = tocTable(q('.etoc'), oldU);
+  // 일정에 닿는 칸만 (최소 학습 시간만 바꾸면 일정을 다시 짜지 않고 그것만 저장)
+  const snap = () => JSON.stringify([q('.et').value, q('.eu').value, q('.ep').value, q('.ee').value, pickedDays(box), q('.en').value, table.get()]);
+  const first = snap();
   photoReady();
 
   // 다시 짤 위치: 지금 할 회차(목차가 바뀌어도 이름으로 찾음), 다 했으면 마지막으로 한 것 다음
@@ -80,12 +84,23 @@ export async function openEdit(box, w, ctx) {
 
   q('.esave').onclick = async e => {
     const nu = table.get(), title = q('.et').value.trim(), r = plan();
+    const min = Math.max(0, parseInt(q('.em').value) || 0);
+    if (snap() === first) {
+      if (min === w.min_minutes) return toast('바뀐 것이 없어요');
+      e.target.disabled = true;
+      try {
+        const { error } = await sb.from('workbooks').update({ min_minutes: min }).eq('id', w.id);
+        if (error) return toast(saveError(error));
+        toast(`최소 학습 시간을 ${min}분으로 고쳤어요`);
+        return ctx.redraw();
+      } finally { e.target.disabled = false; }
+    }
     if (!title) return toast('교재 이름을 적어 주세요');
     if (!nu.length) return toast('목차가 비어 있어요');
     if (!r.items.length && todo.length) return toast(r.warn || '일정을 만들 수 없어요');
     if (!confirm(`교재를 고치고 남은 일정 ${todo.length}개를 ${r.items.length}개로 다시 짤까요?\n(이미 한 것과 별은 그대로예요)`)) return;
     const patch = { title, unit_label_type: q('.eu').value, total_pages: parseInt(q('.ep').value) || null,
-      end_date: q('.ee').value || null, study_days: pickedDays(box), per_day: parseInt(q('.en').value) || 1, toc: nu, total_units: nu.length };
+      end_date: q('.ee').value || null, study_days: pickedDays(box), per_day: parseInt(q('.en').value) || 1, toc: nu, total_units: nu.length, min_minutes: min };
     e.target.disabled = true;
     try {
       const { error } = await sb.from('workbooks').update(patch).eq('id', w.id); // 교재 먼저 (실패하면 일정은 그대로)

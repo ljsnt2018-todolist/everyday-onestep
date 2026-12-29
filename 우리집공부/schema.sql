@@ -287,7 +287,8 @@ begin
   if d >= today then return; end if;
 
   -- 처리하지 않은 날짜만 하루씩 (최대 60일)
-  d := greatest(d + 1, today - 60);
+  -- 마지막 처리한 날(그날 앱을 연 날)은 그때 아직 안 끝나서 안 셌음 → 그날부터 셈
+  d := greatest(d, today - 60);
   while d < today loop
     if not exists (select 1 from rest_days where family_id = f and day = d) then
       for c in select id from profiles where family_id = f and role = 'CHILD' loop

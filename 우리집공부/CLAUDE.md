@@ -51,14 +51,14 @@
 | ../worker/push.js, webpush.js | Cloudflare Worker(wrangler.jsonc main): 파일은 그대로 정적 배포, /api/push/key(공개 키)·/api/push(DB 가 보낸 알림 하나를 암호화 RFC 8291·서명 VAPID 해서 푸시 서버로, PUSH_SECRET 맞을 때만, 알려진 푸시 서버 https 만). 비밀 값 VAPID_JWK·PUSH_SECRET 은 Cloudflare Secret 에만(사용자가 `node worker/make-keys.mjs` 로 직접 만듦). 검사 `node worker/test.mjs` |
 | update_push.sql | 추가분: 알림. push_subs(기기 등록, RLS 정책 없음 → push_register·push_unregister·push_test 함수로만), private 영역(비밀 값 push_config·보낸 기록, API 에 안 보임), 트리거(집안일 했어요 → 부모, 승인·다시 → 아이, 용돈 기록 → 아이, CHORE 는 승인 알림 하나로), pg_cron 19시 아이 남은 공부·21시 부모 요약·매시간 410 기기 지우기. 유치원은 안 보냄, 알림 실패해도 저장은 됨 |
 | css/style.css | 디자인 (KINDER 는 글씨·버튼 크게) |
-| js/db.js | Supabase 연결, 공통 도구(today, esc, toast, check, route/go) |
-| js/app.js | 로그인, 부모/아이 분기, daily_rollover 호출, 오류 화면 |
-| js/today.js, js/home-path.js | 아이 홈: 맨 위 줄(아바타·🔥·⭐), 캐릭터 말풍선(셋째는 소리로), 할 일 길(오늘 + 밀린 학습, 지그재그 동그라미 → 🎁), 일반 과목은 아래 시트에서 학습 시작, 아래 메뉴 줄(첫째·둘째 오늘·더 하기·내 기록 / 셋째 오늘·놀이방·동화책). 나가기는 내 기록·놀이방 맨 아래 |
-| js/timer.js | 아이: 집중 타이머(시작 시각 기준, 앱 벗어난 시간 제외), 제출 |
-| js/parent.js | 부모 홈 틀: 아래 탭 4개(🏠 오늘·✅ 승인(빨간 숫자, 실시간)·📅 일정·⚙️ 설정), 고른 탭 기억(sessionStorage ptab, go('parent', 탭)), 오늘 탭(아이별 현황·용돈) |
-| js/parent-inbox.js | 부모 ✅ 승인 탭: 아이 칩, 한 줄 카드 + 바로 승인, 누르면 별·한마디·다시 하기, 보이는 것 모두 승인 |
+| js/db.js | Supabase 연결, 공통 도구(today, esc, toast, check, route/go). offline(e)·NET_MSG: 인터넷 끊김 오류는 쉬운 한국어 안내 |
+| js/app.js | 로그인, 부모/아이 분기, daily_rollover 호출, 오류 화면(이미 화면이 떠 있을 때 인터넷 끊김이면 화면 그대로 + 짧은 안내, 처음 시작 실패·진짜 오류는 오류 화면) |
+| js/today.js, js/home-path.js | 아이 홈: 맨 위 줄(아바타·🔥·⭐), 캐릭터 말풍선(셋째는 소리로), 할 일 길(오늘 + 밀린 학습, 지그재그 동그라미 → 🎁), 일반 과목은 아래 시트에서 학습 시작, 아래 메뉴 줄(첫째·둘째 오늘·더 하기·내 기록 / 셋째 오늘·놀이방·동화책). 나가기는 내 기록·놀이방 맨 아래. 길 순서: 밀린 교재 공부 → 오늘 → 그 밖의 밀린 것(양치 등), 밀린 공부가 carryover_limit 보다 많으면 길 아래 한 줄(셋째 빼고) |
+| js/timer.js | 아이: 집중 타이머(시작 시각 기준). 앱 밖 시간: 강의 교재(has_lecture)는 공부 시간에 넣음(한 번에 90분까지, away 로도 보냄), 아니면 뺌. 앱이 닫혔다 열려도 hiddenAt 으로 이어 셈. 한마디도 timer_<id> 에 저장. 완료 실패하면 화면 그대로·다시 누르기, 저장됐는데 답만 못 받았으면 상태 읽어 성공. selfTest() |
+| js/parent.js | 부모 홈 틀: 아래 탭 4개(🏠 오늘·✅ 승인(빨간 숫자, 실시간)·📅 일정·⚙️ 설정), 고른 탭 기억(sessionStorage ptab, go('parent', 탭)), 오늘 탭(아이별 현황·용돈). 오늘 탭 아이 줄에 밀린 공부(지난 날 PENDING·REJECTED, MAIN_STUDY 만) 개수, 펼치면 날짜와 함께 오래된 순 |
+| js/parent-inbox.js | 부모 ✅ 승인 탭: 아이 칩, 한 줄 카드 + 바로 승인, 누르면 별·한마디·다시 하기, 보이는 것 모두 승인. 앱 밖 시간 글: 강의 교재면 "포함", 아니면 "뺐어요" |
 | js/parent-plan.js, js/parent-books.js | 부모 📅 일정 탭: 아이 칩(전체/아이별, sessionStorage pwho, 교재 목록·교재 등록·내일로 밀기에 미리 들어감), 이번 주 7일 날짜별 접기, 교재 목록(지금 위치·남은 개수·끝 날) + 📍 위치 바꾸기(회차/쪽, 끝낼 날, 요일 → 남은 PENDING·REJECTED 만 다시 짜기, 새 일정 먼저 넣고 예전 것 지움), 내일로 밀기, 쉬는 날, 집안 활동 |
-| js/parent-edit.js, js/parent-archive.js, js/toc-edit.js | 교재 ✏️ 고치기(이름·종류·쪽수·끝낼 날·요일·하루 개수·목차 표, 목차 다시 붙여넣기 → 비교 새 줄 초록·쪽 바뀜 노랑·없어짐 회색 → 고른 것만 반영, 저장 시 남은 PENDING·REJECTED 만 다시 짬, 맨 아래 지우기), 📦 보관함(남은 일정 없으면 🎉 끝남·보관하기 = is_done, 기록 보기·다시 꺼내기·지우기), 목차 표 편집 부품(등록·고치기 같이 씀) |
+| js/parent-edit.js, js/parent-archive.js, js/toc-edit.js | 교재 ✏️ 고치기(이름·종류·쪽수·끝낼 날·요일·하루 개수·목차 표, 목차 다시 붙여넣기 → 비교 새 줄 초록·쪽 바뀜 노랑·없어짐 회색 → 고른 것만 반영, 저장 시 남은 PENDING·REJECTED 만 다시 짬, 맨 아래 지우기), 📦 보관함(남은 일정 없으면 🎉 끝남·보관하기 = is_done, 기록 보기·다시 꺼내기·지우기), 목차 표 편집 부품(등록·고치기 같이 씀). 최소 학습 시간(분) 칸, 그것만 바꾸면 일정 다시 짜지 않고 저장 |
 | js/toc-photo.js, js/toc-prompt.js | 📷 목차 사진 찍기(등록·고치기, Worker 에 구글 키가 있을 때만 보임 /api/toc/ready): 목차 최대 6장 + 표지 1장(교재 이름 칸이 비었을 때만), 기기에서 줄여 다시 그려(위치 정보 빠짐, 한 장 base64 42만 자 이하) /api/toc 로 → 받은 글을 목차 칸에 넣어 붙여넣기와 똑같이 parseToc → 표·비교. 자동 등록 안 함, 실패하면 적던 것 그대로. 부탁 글 ASK 는 toc-prompt.js(Worker 도 씀) |
 | ../worker/toc.js, update_toc.sql | /api/toc: 부모 로그인 토큰으로 DB toc_quota()(부모인지 + 가족 하루 20번, private.toc_usage, 백업 안 함: 쓴 횟수일 뿐) → 구글 Gemini 무료 gemini-3.8-flash(Interactions API, 키는 Secret GEMINI_API_KEY 에만) → 정해진 JSON(번호·제목·쪽)만 받아 "번호 \| 제목 \| 쪽" 글로. 사진 저장 안 함, 키·구글 오류 글은 응답에 안 넣음. 검사 `node worker/test-toc.mjs`(가짜 응답) |
 | js/toc-ask.js | 목차 사진 도움: 📋 Claude에 부탁할 글 복사(클립보드, 안 되면 글 칸 보여 줌) + 📷 안내(Claude 앱 먼저, 렌즈는 간단한 목차만), 붙여 넣은 "총 쪽수: ○○" → 총 쪽수 칸(이미 있으면 그대로 두고 알림) |
@@ -93,13 +93,14 @@
 | update_security.sql | 추가분: 로그인 안 한 사람(anon)의 함수 실행·표 접근 막기 (데이터 안 바꿈) |
 | update_money.sql | 추가분: 용돈(chores, chore_logs, money_ledger, 함수 5개). 원래 claude.ai 채팅에서 만든 money.sql 을 여러 번 실행해도 되게 고침. app.js 가 시작 때 pay_due_allowances() 부름 |
 | img/color/ | tp01~24 부모가 준 선 그림, tp25~36 agy 로 만든 요정 그림(2026-12-21), tp37~46 Flow 로 만든 그림(2026-12-22, 공룡·케이크·고래·기차 등), tp47~58 Flow 2x2 한 장을 넷으로 자른 그림(2026-12-23, 공주 4·아기 동물 4·요정 4, 작은 칸 줄임). 도구: ../../학습 컨텐츠 제작/셋째/색칠그림도구. 앞으로 그림은 Flow 로만 |
-| css/themes.css | 아이별 테마: block(블록 세상)·racing(레이싱)·ping(하트 요정). 실제 캐릭터·로고는 저작권 때문에 안 씀, 느낌만 직접 그림 |
+| css/themes.css | 아이별 테마: block(블록 세상)·racing(레이싱)·ping(하트 요정). 실제 캐릭터·로고는 저작권 때문에 안 씀, 느낌만 직접 그림. 끝에 못 누르는 버튼(.btn:disabled) 세 테마 모두 회색 |
 | img/theme/<block·racing·ping>/ | 가족이 직접 넣는 그림: bg.jpg(배경), mascot.png(오른쪽 아래), PNG 아이콘 avatar·play·color·start·party·hangul·number·english·think·mix·tens·write·shape·clock·sticker·book·subj-(kor·math·eng·sci·soc·art·etc, home-path.js SUBJ 가 과목 이름으로 고름)·gift(길 끝 🎁)·jp·money·nav-today·nav-more·nav-me·nav-room(아래 메뉴 줄)·streak·star(🔥·⭐)·door(🚪)·timer(자리만, 아직 안 씀). 2026-12-18 새 그림 256px, 색 5비트로 줄여 넣음. 크기는 CSS --img (app.js IMG_SLOTS, data-img 자리의 이모지 대신). 없으면 무늬만. Claude 는 캐릭터 그림을 그리거나 받아 오지 않음 |
 | update_theme.sql | 추가분: profiles.theme (비우면 나이로 자동: 유치원 ping, 6학년+ block, 그 외 racing) |
 | update_play.sql | 추가분: profiles.play_daily·play_level, ensure_play_task() (매일 놀이 할 일 생성) |
 | update_play2.sql | 추가분: profiles.play_levels jsonb 기본 {} (과목별 단계, 열 하나만) |
 | ../../자료/ | 첫째·둘째 교재 목차(목차/)와 문제집 사진. 앱 기록(git) 밖, 어디에도 안 올림 |
 | schema.sql | 전체 DB (표, RLS, 함수, 사진 보관함 proofs, 실시간, grant). 이미 실행됨 |
+| update_streak.sql | 추가분: daily_rollover() 다시 만듦(🔥 연속일이 늘 0이던 것: 마지막 처리일부터 셈). schema.sql 의 같은 줄도 고쳐 둠(기록용) |
 | setup_family.sql | 가족·계정 연결. 이미 실행됨 |
 | update_parent.sql | 추가분: families.star_per_task, push_from_day(). 사용자가 실행해야 함 |
 
@@ -149,6 +150,7 @@
 - [x] 셋째 🔠 영어 단계 새로 (2026-12-26, ../../요청서-영어단계.md, SQL 없음): selfTest(단계마다 3000문제: 정답 하나·보기 안 겹침·같이 안 내는 글자·낱말이 WORDS 에·종류 고르게·정답 자리 고르게·최근 10문제 안 나옴). 미리보기(가짜 DB) 일곱 종류 틀림 → 맞음 → 다음·기록 1, 맞힌 뒤 읽는 중 🔊·보기 눌러도 10초 동안 한 번만 넘어감, ⬅️ 면 안 넘어감, 섞어서, 녹음 없을 때 영어는 en-US 기기 목소리, 962×520·601×880 스크롤 없음(세로에서 낱말 보기는 한 줄에 하나). [ ] 녹음 92개는 컨텐츠 채팅 파일(커밋 안 함) [ ] 셋째 탭에서 글꼴(I·l)·소리
 - [x] 동화책 내용 둘로 나눔 (2026-12-27, books.js 289줄 → 앞 11권 + books2.js 8권): 나누기 전후 BOOKS JSON 똑같음(19권), 미리보기 책장 19권·axe·sorry 열림. 동화책 채팅 녹음 도구(import BOOKS)는 그대로 됨
 - [x] 효과음 이어샷 파일로 (2026-12-27, audio/fx 29개, drip·music 은 코드 소리): 미리보기에서 29개 파일로 나고 끝남, drip·music 코드 소리, 파일 없음(404)·2초 늦음이면 코드 소리로 대신하고 다음 번엔 파일, 끝 신호 안 오면 길이+0.5초에 넘어감, 동화책 axe 2쪽 찍기 → 목소리 → 퐁당 → 다음 쪽까지 이어짐, race 6쪽 발소리 중 ▶️ 면 멈추고 다음 쪽 목소리만, sparkle 0.1초 간격 10번 겹쳐 남. [ ] 셋째 탭에서 소리 크기·느낌
+- [x] 고장 6가지 (2026-12-29, ../../요청서-고장수리.md 1~6): ① update_streak.sql(연속일 모델 계산 0·1·2·3·4 / 0·1·2·0·1 / 0·1·2·2·3, 같은 날 두 번 열어도 같음, pglast 문법) ② 부모 [오늘] 밀린 공부(공부만, 오래된 순, 0개면 안 보임)·아이 길 아래 "밀린 공부 N개 중 M개만"(셋째 안 보임) ③ 길 순서 밀린 교재 → 오늘 → 그 밖의 밀린 것 ④ 강의 교재 앱 밖 시간 포함(90분까지)·앱 닫힘 이어 셈·승인 화면 글·교재 고치기 최소 학습 시간(그것만 바꾸면 일정 그대로) ⑤ 못 누르는 버튼 세 테마 회색(themes.css 끝) ⑥ 완료 인터넷 끊김·답만 못 받음·한마디 저장·화면 떠 있을 때 끊김은 안내만. 미리보기(가짜 DB, 360·601×962)에서 밀린 0·1·7개, 나갔다 오기 30·200분, 닫혔다 열기, 끊김·답 못 받음·여러 번 누르기(1번만), 시작 실패 오류 화면 확인. [ ] update_streak.sql 실행 [ ] 실제 기기에서 강의 보고 오기
 - [x] 셋째 화면 당겨서 새로고침 막기 (2026-12-26, style.css KINDER 일 때만 html·body overscroll-behavior: none): 미리보기에서 KINDER 는 none, 첫째·부모는 auto, 긴 화면 휠 스크롤 됨. 셋째 화면 안에 따로 위아래로 스크롤되는 칸 없음. [ ] 셋째 탭에서 화면 끝을 당겨도 새로고침 안 되는지
 - [x] 셋째 스티커 모으기 (2026-12-21): 놀이·동화책·색칠에서 받기, 📒 스티커북. 미리보기(가로 800)에서 세 곳 받기·하루 한도·스티커북·48장 다 모음 확인. [ ] 셋째 탭 확인
 - [x] 더 하기 탭 일본어 버튼 글씨 "일본어 다른 회" → "일본어 회화" (2026-12-18, 말이 끊겨 잘린 것처럼 보였음)
