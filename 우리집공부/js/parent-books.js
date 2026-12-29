@@ -31,7 +31,7 @@ export async function drawBooks(el, ctx) {
   const all = await sb.from('workbooks').select(`*,subjects(name,color_hex)`)
     .eq('family_id', fid).order('created_at', { ascending: false }).then(check);
   const left = await sb.from('study_tasks').select(`workbook_id,unit_no,due_date${ok ? ',page_from' : ''}`)
-    .eq('family_id', fid).not('workbook_id', 'is', null).in('status', ['PENDING', 'REJECTED']).order('due_date').then(check);
+    .eq('family_id', fid).not('workbook_id', 'is', null).eq('task_type', 'MAIN_STUDY').in('status', ['PENDING', 'REJECTED']).order('due_date').then(check);
   const mineOf = x => !ctx.who || x.child_id === ctx.who; // 일정 탭에서 고른 아이만
   const list = all.filter(w => !w.is_done && mineOf(w));
   el.innerHTML = (ok ? '' : SQL_NOTE) + (list.length ? list.map(w => {
@@ -77,7 +77,7 @@ export function unitsOf(w, tasks) {
 async function openRepos(box, w, ctx) {
   if (box.innerHTML) { box.innerHTML = ''; return; }
   const [tasks, rest] = await Promise.all([
-    sb.from('study_tasks').select('id,unit_no,title,status,due_date').eq('workbook_id', w.id).order('due_date').then(check),
+    sb.from('study_tasks').select('id,unit_no,title,status,due_date').eq('workbook_id', w.id).eq('task_type', 'MAIN_STUDY').order('due_date').then(check), // 다시 풀기는 빼고 (다시 짜도 남음)
     restSet(),
   ]);
   const units = unitsOf(w, tasks), todo = tasks.filter(t => ['PENDING', 'REJECTED'].includes(t.status));

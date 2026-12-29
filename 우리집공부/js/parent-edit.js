@@ -13,7 +13,7 @@ const key = s => s.replace(/\s+/g, '');
 export async function openEdit(box, w, ctx) {
   if (box.innerHTML) { box.innerHTML = ''; return; }
   const [tasks, rest] = await Promise.all([
-    sb.from('study_tasks').select('id,unit_no,title,status,due_date,page_from,page_to').eq('workbook_id', w.id).order('due_date').then(check),
+    sb.from('study_tasks').select('id,unit_no,title,status,due_date,page_from,page_to').eq('workbook_id', w.id).eq('task_type', 'MAIN_STUDY').order('due_date').then(check), // 다시 풀기는 빼고
     restSet(),
   ]);
   const oldU = unitsOf(w, tasks);

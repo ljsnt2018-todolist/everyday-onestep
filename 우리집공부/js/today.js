@@ -18,23 +18,27 @@ route('today', async (tab = 'today') => {
   const tasks = await sb.from('study_tasks')
     .select('*, workbooks(has_lecture,site_url), subjects(name,color_hex)')
     .eq('child_id', p.id)
-    .or(`due_date.eq.${d},and(carried_over.eq.true,status.in.(PENDING,REJECTED))`)
+    // 오늘 한 다시 풀기도 (밀린 것을 했어도 하루 2개에 셈)
+    .or(`due_date.eq.${d},and(carried_over.eq.true,status.in.(PENDING,REJECTED)),and(task_type.eq.REVIEW,submitted_at.gte.${d}T00:00:00+09:00)`)
     .order('due_date').order('created_at')
     .then(check);
 
-  const todays = tasks.filter(t => t.due_date === d);
+  const rv = tasks.filter(t => t.task_type === 'REVIEW'), rest = tasks.filter(t => t.task_type !== 'REVIEW');
+  // 다시 풀기: 하루 2개까지 (오늘 이미 한 것 포함, 오래된 것부터). 밀린 공부 수(carryover_limit)와 따로 셈
+  const rvDone = rv.filter(isDone), reviews = [...rvDone, ...rv.filter(t => !isDone(t)).slice(0, Math.max(0, 2 - rvDone.length))];
+  const todays = rest.filter(t => t.due_date === d);
   // 순서: 밀린 교재 공부(오래된 것부터) → 오늘 할 일 → 그 밖의 밀린 것(양치 등). 보이는 밀린 것은 carryover_limit 개까지
   // 셋째는 지난 날의 집안 활동(양치 등)을 쌓지 않음 (화면에서만 뺌, 기록은 그대로). 다시 하라고 돌려보낸 것은 보임
-  const old = tasks.filter(t => t.due_date < d && !(kinder && t.task_type === 'HOME_ACTIVITY' && t.status !== 'REJECTED'));
+  const old = rest.filter(t => t.due_date < d && !(kinder && t.task_type === 'HOME_ACTIVITY' && t.status !== 'REJECTED'));
   const late = [...old.filter(t => t.workbook_id), ...old.filter(t => !t.workbook_id)].slice(0, fam.carryover_limit);
-  const list = [...late.filter(t => t.workbook_id), ...todays, ...late.filter(t => !t.workbook_id)];
+  const list = [...late.filter(t => t.workbook_id), ...reviews, ...todays, ...late.filter(t => !t.workbook_id)];
   const study = l => l.filter(x => x.task_type === 'MAIN_STUDY').length; // "밀린 공부" 는 공부만 셈 (양치 등 빼고)
   const more = !kinder && study(old) > study(late)
     ? `<p class="card center small">밀린 공부 ${study(old)}개 중 ${study(late)}개만 보여요. 하나씩 하면 돼요</p>` : '';
   const next = list.find(t => !isDone(t)); // 지금 할 것 (순서는 강제하지 않음)
-  const allDone = todays.length > 0 && todays.every(isDone);
+  const allDone = todays.length + reviews.length > 0 && [...reviews, ...todays].every(isDone); // 안 보이는 다시 풀기는 🎁 을 막지 않음
   const t = themeOf(p) !== 'plain' ? themeOf(p) : '';
-  const say = bubbleText(todays, next);
+  const say = bubbleText([...reviews.filter(t => t.due_date === d), ...todays], next);
   const tabs = kinder ? [['🏠', '오늘', 'today'], ['🎈', '놀이방', 'room'], ['📖', '동화책', 'books']]
     : [['🏠', '오늘', 'today'], ...(p.jp_enabled ? [['➕', '더 하기', 'more']] : []), ['🏅', '내 기록', 'me']];
 

@@ -9,7 +9,8 @@ const subjKey = n => (SUBJ.find(([k]) => (n || '').includes(k)) || [, 'etc'])[1]
 const STATUS = { PENDING: '', SUBMITTED: '⏳ 확인 기다리는 중', APPROVED: '✅ 완료', REJECTED: '↩️ 다시 해볼까요?' };
 
 export const isDone = t => ['SUBMITTED', 'APPROVED'].includes(t.status);
-export const nameOf = t => t.task_type === 'KINDER_PLAY' ? '놀이 학습' : t.task_type === 'JAPANESE' ? '일본어' : t.subjects?.name || t.title;
+export const nameOf = t => t.task_type === 'KINDER_PLAY' ? '놀이 학습' : t.task_type === 'JAPANESE' ? '일본어'
+  : t.task_type === 'REVIEW' ? `${t.subjects?.name || ''} 다시 풀기`.trim() : t.subjects?.name || t.title;
 // 받침이 있으면 "이야", 없으면 "야"
 const ya = w => { const c = (w || '').trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '이야' : '야'; };
 
@@ -37,6 +38,7 @@ function nodeIco(t) {
   if (t.task_type === 'HOME_ACTIVITY' && me.profile.level_type === 'KINDER') return `<span><i class="ico">${actIco(t.title)}</i></span>`;
   if (t.task_type === 'KINDER_PLAY') return '<span data-img="play"><i class="ico">🎈</i></span>';
   if (t.task_type === 'JAPANESE') return '<span data-img="jp"><i class="ico">🇯🇵</i></span>';
+  if (t.task_type === 'REVIEW') return '<span><i class="ico">🔁</i></span>';
   const k = subjKey(t.subjects?.name);
   return `<span data-img="subj-${k}"><i class="ico">${SUBJ_ICO[k]}</i></span>`;
 }
@@ -61,10 +63,11 @@ export function pathHtml(list, next, allDone) {
 // 일반 과목 상세 (아래 시트): 강의실 열기·학습 시작, 다시 하기면 부모 말
 export function sheetHtml(t) {
   const canDo = ['PENDING', 'REJECTED'].includes(t.status);
-  const lecture = t.workbooks?.has_lecture && t.workbooks?.site_url;
+  const lecture = t.task_type !== 'REVIEW' && t.workbooks?.has_lecture && t.workbooks?.site_url; // 다시 풀기는 강의 없음
   return `<div class="sheet-bg" id="sheet"><div class="card task sheet" style="border-left-color:${esc(t.subjects?.color_hex || '#999')}">
     <div class="muted small" data-img="subj-${subjKey(t.subjects?.name)}">${esc(t.subjects?.name || '')}${t.due_date < today() ? ' · ' + t.due_date.slice(5) : ''}</div>
     <div class="title">${esc(t.title)}</div>
+    ${t.review_what ? `<div class="note" style="font-size:22px">🔁 다시 풀 곳: <b>${esc(t.review_what)}</b></div>` : ''}
     ${t.status === 'REJECTED' && t.parent_note ? `<div class="note">💬 ${esc(t.parent_note)}</div>` : ''}
     ${STATUS[t.status] ? `<div class="status">${STATUS[t.status]}</div>` : ''}
     <div class="actions">
