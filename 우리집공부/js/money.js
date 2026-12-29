@@ -1,6 +1,7 @@
-// 아이: 내 용돈 (남은 돈, 모으는 목표, 집안일 했어요, 용돈 기입장)
+// 아이: 내 용돈 (남은 돈, 모으는 목표, 집안일 했어요, 용돈 기입장). 셋째(KINDER)는 그림 화면 money-kid.js
 // 실제 돈은 부모가 직접 주고, 앱은 기록만 함. 쓰기는 SQL 함수(report_chore)로만
 import { sb, me, $app, esc, toast, route, go } from './db.js';
+import { drawKinder } from './money-kid.js';
 
 export const won = n => `${(n || 0).toLocaleString('ko-KR')}원`;
 export const KIND = { ALLOWANCE: '💵 기본 용돈', CHORE: '🧹 집안일', SPEND: '🛒 쓴 돈', EXTRA: '🎁 더 받은 돈' };
@@ -23,6 +24,9 @@ route('money', async () => {
     return;
   }
   const g = prof.data || {}, rows = led.data, total = rows.reduce((n, r) => n + r.delta, 0);
+  // 이 아이 집안일만 (for_kids 가 비어 있으면 모두, update_money2.sql 전에는 열이 없어서 모두)
+  chores.data = chores.data.filter(c => !c.for_kids?.length || c.for_kids.includes(p.id));
+  if (p.level_type === 'KINDER') return drawKinder({ total, goal: g, chores: chores.data, logs: logs.data || [] });
   const pct = g.goal_amount ? Math.min(100, Math.round(Math.max(total, 0) / g.goal_amount * 100)) : 0;
 
   $app().innerHTML = `

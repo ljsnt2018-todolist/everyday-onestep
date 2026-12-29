@@ -6,12 +6,14 @@ import { who } from './face.js';
 
 route('moneyp', async () => {
   const fid = me.profile.family_id;
-  const [kids, led, chores, logs] = await Promise.all([
+  const [kids, led, chores, logs, col] = await Promise.all([
     sb.from('profiles').select('*').eq('family_id', fid).eq('role', 'CHILD'),
     sb.from('money_ledger').select('*').order('created_at', { ascending: false }),
     sb.from('chores').select('*').eq('is_active', true).order('amount', { ascending: false }),
     sb.from('chore_logs').select('*').eq('status', 'SUBMITTED').order('created_at'),
+    sb.from('chores').select('for_kids').limit(1), // 아이별 집안일 열(update_money2.sql)이 있는지
   ]);
+  const perKid = !col.error;
   if (led.error || chores.error) {
     $app().innerHTML = `<div class="card"><b>용돈 기능을 쓰려면</b>
       <p class="small">Supabase → SQL Editor 에서 <b>update_money.sql</b> 을 한 번 실행해 주세요.</p>
@@ -22,6 +24,14 @@ route('moneyp', async () => {
   }
   const K = byOrder(kids.data || []), nick = id => { const k = K.find(x => x.id === id); return k ? who(k, K) : ''; };
   const sum = id => led.data.filter(r => r.child_id === id).reduce((n, r) => n + r.delta, 0);
+  // 누가 하는지 고르기: 비어 있으면 모두. 세 명 다 고르면 비워서 저장, 아무도 안 고르면 막음
+  const pick = c => perKid ? `<div class="row small chkids">${K.map(k => `<label><input type="checkbox" data-k="${k.id}"
+    ${!c?.for_kids?.length || c.for_kids.includes(k.id) ? 'checked' : ''}> ${nick(k.id)}</label>`).join(' ')}</div>` : '';
+  const kidsOf = el => {
+    if (!perKid) return {};
+    const on = [...el.querySelectorAll('[data-k]')].filter(x => x.checked).map(x => x.dataset.k);
+    return on.length === K.length ? { for_kids: null } : on.length ? { for_kids: on } : false;
+  };
 
   $app().innerHTML = `
     <header class="top">
@@ -73,16 +83,17 @@ route('moneyp', async () => {
 
     <h2>집안일 목록</h2>
     <div class="card">
-      ${chores.data.map(c => `<div class="row small" data-ch="${c.id}">
+      <p class="muted small">${perKid ? '집안일마다 누가 하는지 골라요.' : 'update_money2.sql 을 실행하면 집안일마다 누가 하는지 고를 수 있어요.'} 셋째용은 이름 앞에 이모지를 붙이면 그림으로 보여요 (예: 🧸 장난감 정리)</p>
+      ${chores.data.map(c => `<div data-ch="${c.id}"><div class="row small">
         <input data-n value="${esc(c.name)}" style="flex:1">
         <input type="number" min="0" step="100" data-a value="${c.amount}" style="width:100px">
         <button class="btn ghost small" data-chsave>저장</button>
-        <button class="link" data-choff aria-label="빼기">🗑</button></div>`).join('')}
-      <div class="row small">
+        <button class="link" data-choff aria-label="빼기">🗑</button></div>${pick(c)}</div>`).join('')}
+      <div id="newChore"><div class="row small">
         <input id="newName" placeholder="새 집안일 (예: 신발 정리)" style="flex:1">
         <input type="number" min="0" step="100" id="newAmt" placeholder="금액" style="width:100px">
         <button class="btn small" id="addChore">추가</button>
-      </div>
+      </div>${pick(null)}</div>
     </div>`;
 
   const app = $app(), again = () => go('moneyp');
@@ -179,7 +190,9 @@ route('moneyp', async () => {
   app.querySelectorAll('[data-chsave]').forEach(b => b.onclick = async () => {
     const r = b.closest('[data-ch]'), name = r.querySelector('[data-n]').value.trim();
     if (!name) return toast('이름을 적어 주세요');
-    await sb.from('chores').update({ name, amount: Math.max(0, +r.querySelector('[data-a]').value || 0) })
+    const sel = kidsOf(r);
+    if (!sel) return toast('누가 하는지 한 명 이상 골라 주세요');
+    await sb.from('chores').update({ name, amount: Math.max(0, +r.querySelector('[data-a]').value || 0), ...sel })
       .eq('id', r.dataset.ch).then(check);
     toast('저장했어요');
   });
@@ -191,7 +204,9 @@ route('moneyp', async () => {
   document.getElementById('addChore').onclick = async () => {
     const name = document.getElementById('newName').value.trim(), amount = Math.max(0, +document.getElementById('newAmt').value || 0);
     if (!name) return toast('집안일 이름을 적어 주세요');
-    await sb.from('chores').insert({ family_id: fid, name, amount }).then(check);
+    const sel = kidsOf(document.getElementById('newChore'));
+    if (!sel) return toast('누가 하는지 한 명 이상 골라 주세요');
+    await sb.from('chores').insert({ family_id: fid, name, amount, ...sel }).then(check);
     again();
   };
 });

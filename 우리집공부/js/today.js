@@ -41,7 +41,7 @@ route('today', async (tab = 'today') => {
   const body = {
     today: () => mascot(t, say) + pathHtml(list, next, allDone) + more,
     room: () => `<h2>🎈 놀이방</h2><div class="grid2">
-      ${big('play', '🎈', 'play', '놀이 학습', '')}${big('color', '🎨', 'color', '색칠 놀이', '')}${p.jp_enabled ? big('jp', '🇯🇵', 'jp', '일본어', '') : ''}${big('sticker', '📒', 'sticker', '스티커북', '')}
+      ${big('play', '🎈', 'play', '놀이 학습', '')}${big('color', '🎨', 'color', '색칠 놀이', '')}${p.jp_enabled ? big('jp', '🇯🇵', 'jp', '일본어', '') : ''}${big('sticker', '📒', 'sticker', '스티커북', '')}${p.money_enabled ? big('money', '💰', 'money', '내 용돈', '') : ''}
       </div><button class="btn ghost out" id="out" data-img="door"><i class="ico">🚪</i> 나가기</button>`,
     more: () => `<h2>➕ 더 하기</h2>${big('jp', '🇯🇵', 'jp', '일본어 회화')}`,
     me: () => `<h2>🏅 내 기록</h2><div class="card center"><div class="recs">
