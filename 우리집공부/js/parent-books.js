@@ -55,7 +55,7 @@ export async function drawBooks(el, ctx) {
       <div class="row"><span class="muted small">${who(kid[w.child_id], ctx.kids)} · ${esc(w.subjects?.name || '')}${w.has_lecture ? ' · 🎬' : ''}</span>
         ${ok ? `<button class="link" data-edit="${w.id}">✏️ 고치기</button>` : ''}</div>
       <b>${esc(w.title)}</b>
-      ${pos ? `<div class="small">지금 ${pos} · 남은 ${mine.length}개 · 끝 ${md(mine.at(-1).due_date)}${w.end_date ? ` (목표 ${md(w.end_date)})` : ''}</div>
+      ${pos ? `<div class="small">지금 ${pos} · 남은 ${mine.length}개 · 끝 ${md(mine.at(-1).due_date)}${w.end_date ? (mine.at(-1).due_date > w.end_date ? ` <span class="warn">목표(${md(w.end_date)})보다 늦어요</span>` : ` (목표 ${md(w.end_date)})`) : ''}</div>
       ${ok ? `<button class="btn ghost small" data-pos="${w.id}" data-img="pin"><i class="ico">📍</i> 위치 바꾸기</button>` : ''}`
       : `<div class="small">🎉 끝남 (남은 일정 없음)</div><div class="actions"><button class="btn ghost small" data-arc="${w.id}">📦 보관하기</button>
         ${ok ? `<button class="btn ghost small" data-pos="${w.id}" data-img="pin"><i class="ico">📍</i> 이어서 일정 짜기</button>` : ''}</div>`}

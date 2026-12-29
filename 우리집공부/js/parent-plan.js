@@ -20,12 +20,12 @@ export function drawPlan(el, ctx) {
     <h2 data-img="workbook"><i class="ico">📚</i> 교재</h2>
     <button class="btn big" id="addWb">＋ 새 교재 등록</button>
     <div id="books"></div>
-    <details class="card set"><summary data-img="push"><i class="ico">⏩</i> <b>오늘 일정 내일로 밀기</b></summary>
-      <p class="muted small">오늘과 그 뒤의 남은 일정이 모두 하루씩 뒤로 가요. 끝낸 것은 그대로예요.</p>
+    <details class="card set"><summary data-img="push"><i class="ico">⏩</i> <b>오늘 공부 미루기</b></summary>
+      <p class="muted small">오늘 남은 교재 공부가 다음 공부하는 날로 가요. 뒤 일정은 겹치는 만큼만 차례로 밀리고, 주말·쉬는 날은 건너뛰어요. 양치·놀이·일본어는 그대로예요.</p>
       <div class="actions">
         <select id="pushWho"><option value="">모든 아이</option>
           ${ctx.kids.map(k => `<option value="${k.id}" ${k.id === pick ? 'selected' : ''}>${esc(k.nickname)}</option>`).join('')}</select>
-        <button class="btn" id="push">밀기</button>
+        <button class="btn" id="push">미루기</button>
       </div>
     </details>
     <details class="card set"><summary data-img="rest"><i class="ico">🏖</i> <b>쉬는 날</b> <span class="muted small" id="restN"></span></summary>
@@ -40,37 +40,52 @@ export function drawPlan(el, ctx) {
   el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { sessionStorage.setItem('pwho', b.dataset.pick); drawPlan(el, ctx); });
   document.getElementById('addWb').onclick = () => ctx.leave('workbook', pick);
   document.getElementById('act').onclick = () => ctx.leave('activity');
-  document.getElementById('push').onclick = onPush;
-  document.getElementById('restAdd').onclick = onRestAdd;
+  document.getElementById('push').onclick = e => onPush(e, ctx);
+  document.getElementById('restAdd').onclick = e => onRestAdd(e, ctx);
   document.getElementById('rests').onclick = onRestDel;
   drawBooks(document.getElementById('books'), ctx);
   drawRests();
   drawWeek(ctx);
 }
 
-async function onPush() {
+// 미루기·쉬는 날 뒤: 이번 주와 교재 목록만 다시 (펼친 상자는 그대로)
+function after(ctx) { drawWeek(ctx); drawBooks(document.getElementById('books'), ctx); }
+
+async function onPush(e, ctx) {
   const sel = document.getElementById('pushWho');
   const who = sel.options[sel.selectedIndex].text;
-  if (!confirm(`${who}의 오늘부터 남은 일정을 모두 하루씩 미룰까요?`)) return;
-  const n = await sb.rpc('push_all_tomorrow', { p_child: sel.value || null }).then(check);
-  toast(`${n}개를 하루씩 미뤘어요`);
+  if (!confirm(`${who}의 오늘 남은 교재 공부를 다음 공부하는 날로 미룰까요?`)) return;
+  e.target.disabled = true; // 두 번 안 밀리게
+  try {
+    const n = await sb.rpc('push_all_tomorrow', { p_child: sel.value || null }).then(check);
+    toast(n ? `${n}개를 미뤘어요` : '오늘 미룰 교재 공부가 없어요');
+    after(ctx);
+  } finally { e.target.disabled = false; }
 }
 
-async function onRestAdd() {
+// 그날 남은 교재 공부 개수 (쉬는 날로 정하면 옮겨지는 것)
+export async function leftOn(days) {
+  const { count } = await sb.from('study_tasks').select('id', { count: 'exact', head: true })
+    .eq('family_id', me.profile.family_id).eq('task_type', 'MAIN_STUDY').in('due_date', days).in('status', ['PENDING', 'REJECTED']);
+  return count || 0;
+}
+
+async function onRestAdd(e, ctx) {
   const day = document.getElementById('restDay').value;
   if (!day) return toast('날짜를 골라 주세요');
   if (day < today()) return toast('지난 날은 정할 수 없어요');
-  await sb.from('rest_days').upsert({
-    family_id: me.profile.family_id, day, memo: document.getElementById('restMemo').value.trim() || null,
-  }).then(check);
-  document.getElementById('restMemo').value = '';
-  const { count } = await sb.from('study_tasks').select('id', { count: 'exact', head: true })
-    .eq('family_id', me.profile.family_id).eq('due_date', day).in('status', ['PENDING', 'REJECTED']);
-  if (count && confirm(`그날 남은 일정이 ${count}개 있어요. 그날부터 일정을 모두 하루씩 미룰까요?`)) {
-    const n = await sb.rpc('push_from_day', { p_day: day }).then(check);
-    toast(`쉬는 날로 정하고 ${n}개를 미뤘어요`);
-  } else toast('쉬는 날로 정했어요');
-  drawRests();
+  const count = await leftOn([day]);
+  if (count && !confirm(`그날 남은 공부 ${count}개를 다음 공부하는 날로 옮겨요. 쉬는 날로 정할까요?`)) return;
+  e.target.disabled = true;
+  try {
+    await sb.from('rest_days').upsert({
+      family_id: me.profile.family_id, day, memo: document.getElementById('restMemo').value.trim() || null,
+    }).then(check);
+    document.getElementById('restMemo').value = '';
+    const n = count ? await sb.rpc('push_from_day', { p_day: day }).then(check) : 0;
+    toast(n ? `쉬는 날로 정하고 ${n}개를 옮겼어요` : '쉬는 날로 정했어요');
+    drawRests(); after(ctx);
+  } finally { e.target.disabled = false; }
 }
 
 async function drawRests() {
@@ -90,6 +105,7 @@ async function onRestDel(e) {
   const day = e.target.dataset.day;
   if (!day) return;
   await sb.from('rest_days').delete().eq('family_id', me.profile.family_id).eq('day', day).then(check);
+  toast('쉬는 날을 지웠어요. 옮긴 일정은 그대로예요');
   drawRests();
 }
 
