@@ -1,7 +1,7 @@
 // 아이: 🇯🇵 일본어 회화 놀이. 회 고르기 → 오늘의 표현 → 대화 듣기 → 따라 말하기(마이크, 기기 안에만) → 히라가나 → 문제(jp-ask.js) → 완료
 // 듣고 풀어야 넘어감: 표현·모든 줄·따라 할 줄을 끝까지 한 번씩 들음(🐢 도, 소리가 안 나는 기기도 speak 가 끝나면), 문제는 모두 맞힘
 // 회는 차례대로 하루에 새 회 하나(jp-prog.js), 다 하면 🔁 섞어서 복습. 셋째: 큰 그림 + 듣기 → 그림 고르기. 대본은 jp-data.js + jp-data2.js
-import { sb, me, $app, esc, today, toast, route, go } from './db.js';
+import { sb, me, $app, esc, today, toast, route, go, nav } from './db.js';
 import { WHO, WORLD, spoken } from './jp-data.js';
 import { speak, quiet } from './sound.js';
 import { ALL, todaySet, reviewSet, REVIEW, MIX } from './jp-quiz.js';
@@ -33,6 +33,7 @@ const named = s => s.replaceAll('○○', me.profile.nickname); // 화면에서�
 const MARK = { done: '⭐', next: '👉 오늘 할 것', tomorrow: '🔒 내일 열려요', lock: '🔒' };
 route('jp', () => {
   const my = ++view; quiet();
+  const here = () => my === view && nav.name === 'jp'; // 🏠 로 나간 뒤 늦게 온 답이 홈 위에 그리지 않게
   const k = kidKey(me.profile), c = k === 'c';
   const draw = () => {
     const st = states();
@@ -55,11 +56,11 @@ route('jp', () => {
     });
     // 오늘 할 회가 보이게 (show() 의 scrollTo(0,0) 뒤에)
     const to = [...$app().querySelectorAll('[data-n]')].find(b => st[b.dataset.n] === 'next' || st[b.dataset.n] === 'tomorrow');
-    setTimeout(() => { if (my === view && to && !allDone()) to.scrollIntoView({ block: 'center' }); }, 0);
+    setTimeout(() => { if (here() && to && !allDone()) to.scrollIntoView({ block: 'center' }); }, 0);
     return JSON.stringify(st);
   };
   const was = draw(); // 기기 기록으로 먼저 그림
-  syncDone().then(() => { if (my === view && JSON.stringify(states()) !== was) draw(); }); // 낸 기록(폰을 바꿔도)으로 바뀐 것이 있을 때만 다시
+  syncDone().then(() => { if (here() && JSON.stringify(states()) !== was) draw(); }); // 낸 기록(폰을 바꿔도)으로 바뀐 것이 있을 때만 다시
 });
 
 route('jpep', n => {
