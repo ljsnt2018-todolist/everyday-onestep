@@ -179,3 +179,7 @@ body[data-theme="parent"] { --tf: var(--bf); background: #F5F3FF url("../img/the
 /* 셋째 놀이: 두 번 틀리면 정답 칸 반짝 (play.js, style.css 가 300줄이라 여기) */
 .choice.hint { border-color: #F59E0B; box-shadow: 0 0 0 6px #FDE68A; animation: hintb .9s ease-in-out infinite; }
 @keyframes hintb { 50% { transform: scale(1.08); box-shadow: 0 0 0 10px #FEF3C7; } }
+/* 일본어 문제 (jp-ask.js): 아직 못 넘어가는 [다음] 흐리게, 들은 줄 ✓, 글자 보기 크게, 셋째 그림 보기 크게 */
+.btn.dim { opacity: .45; } .jok { color: #16A34A; font-weight: 700; min-width: 1em; }
+.jopt { min-height: 56px; } .jopt.jk .jjp { font-size: 40px; } .jrow { min-height: 56px; font-size: 26px; text-align: center; }
+.jpic .in { font-size: 96px; line-height: 1.2; } .jrec .btn.jsay { font-size: 48px; min-width: 120px; min-height: 96px; }
