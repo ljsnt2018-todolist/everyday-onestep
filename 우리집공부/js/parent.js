@@ -6,6 +6,7 @@ import { drawInbox } from './parent-inbox.js';
 import { drawPlan } from './parent-plan.js';
 import { drawSet } from './parent-set.js';
 import { face } from './face.js';
+import { reviewReady, REVIEW_COLS } from './review.js';
 
 const TABS = [['🏠', '오늘', 'today'], ['✅', '승인', 'approve'], ['📅', '일정', 'plan'], ['⚙️', '설정', 'set']];
 const STAT = { PENDING: '아직', SUBMITTED: '⏳ 확인 대기', APPROVED: '✅ 완료', REJECTED: '↩️ 다시' };
@@ -40,11 +41,12 @@ async function refresh(first) {
   const el = document.getElementById('ptab');
   if (!el) return stopListen(); // 다른 화면으로 갔으면 그만
   const fid = me.profile.family_id, d = today();
+  ctx.rv = await reviewReady(); // update_review.sql 을 했으면 틀린 것 칸도 읽음
   const [kids, tasks] = await Promise.all([
     sb.from('profiles').select('id,nickname,avatar,streak_days,total_points,level_type,grade')
       .eq('family_id', fid).eq('role', 'CHILD').then(check).then(byOrder),
     sb.from('study_tasks')
-      .select('id,child_id,title,status,due_date,task_type,active_seconds,away_seconds,child_note,submitted_at,subjects(name,color_hex),workbooks(has_lecture)')
+      .select(`id,child_id,title,status,due_date,task_type,active_seconds,away_seconds,child_note,submitted_at${ctx.rv ? REVIEW_COLS : ''},subjects(name,color_hex),workbooks(has_lecture)`)
       // 오늘 것 + 승인 기다리는 것 + 밀린 공부(지난 날 PENDING·REJECTED, 공부만)
       .eq('family_id', fid).or(`due_date.eq.${d},status.eq.SUBMITTED,and(due_date.lt.${d},status.in.(PENDING,REJECTED),task_type.eq.MAIN_STUDY)`)
       .order('submitted_at').then(check),

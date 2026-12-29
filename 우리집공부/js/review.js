@@ -1,0 +1,41 @@
+// 첫째·둘째 교재 공부: 틀린 것 적기·다시 풀기(update_review.sql) 공통 도구
+// SQL 을 아직 안 했으면 reviewReady() 가 false → 틀린 것 칸은 안 보이고 예전 submit_task·approve_task 로 냄
+import { sb } from './db.js';
+
+let ready = null;
+// 칸이 있는지 한 번 물어봄. 인터넷이 끊겨 모르면 이번엔 false (다음에 다시 물음)
+export async function reviewReady() {
+  if (ready !== null) return ready;
+  const { error } = await sb.from('study_tasks').select('wrong_count').limit(1);
+  if (!error) return (ready = true);
+  if (/wrong_count|42703|PGRST204/.test(`${error.code} ${error.message}`)) ready = false;
+  return false;
+}
+export const REVIEW_COLS = ',wrong_count,wrong_note,review_of,review_step,review_what';
+
+// 함수가 없다는 답 (SQL 전, 또는 칸만 있고 함수가 아직 없을 때)
+const missing = e => !!e && (e.code === 'PGRST202' || e.code === '42883' || /Could not find the function/i.test(e.message || ''));
+
+// 아이 제출: { p_task, p_active, p_away, p_note, p_wrong, p_wrong_note } → { error }
+export async function submitStudy(a) {
+  if (await reviewReady()) {
+    const r = await sb.rpc('submit_study', a);
+    if (!missing(r.error)) return r;
+  }
+  const { p_wrong, p_wrong_note, ...old } = a;
+  return sb.rpc('submit_task', { ...old, p_photo: null });
+}
+
+// 부모 승인: { p_task, p_points, p_note, p_wrong, p_wrong_note } → { error }
+export async function approveStudy(a) {
+  if (await reviewReady()) {
+    const r = await sb.rpc('approve_study', a);
+    if (!missing(r.error)) return r;
+  }
+  const { p_wrong, p_wrong_note, ...old } = a;
+  return sb.rpc('approve_task', old);
+}
+
+export const isStudy = t => t.task_type === 'MAIN_STUDY' || t.task_type === 'REVIEW';
+// 채점 글: null = 채점 안 함, 0 = 다 맞음
+export const gradeText = n => n == null ? '채점 안 함' : n > 0 ? `❌ ${n}개` : '⭕ 다 맞음';

@@ -2,6 +2,7 @@
 // 시작 시각 기준으로 계산하고, 앱을 벗어난 시간은 따로 셉니다(away). 강의 교재(has_lecture)는 같은 폰으로
 // 강의를 보니까 앱 밖 시간도 공부 시간에 넣음(한 번에 90분까지). 앱이 닫혔다 다시 열려도 hiddenAt 으로 이어 셈
 import { sb, me, $app, esc, check, toast, fmtTime, route, go, offline, NET_MSG } from './db.js';
+import { reviewReady, submitStudy, isStudy } from './review.js';
 
 const AWAY_MAX = 90 * 60000; // 켜 둔 채 자는 경우
 
@@ -17,10 +18,13 @@ let tick = null, wake = null, onVis = null;
 
 route('timer', async (task) => {
   stop();
-  const wb = task.workbook_id
+  let wb = task.workbook_id
     ? await sb.from('workbooks').select('min_minutes,exclude_away,has_lecture').eq('id', task.workbook_id).single().then(check)
     : { min_minutes: 0, exclude_away: false, has_lecture: false };
+  const review = task.task_type === 'REVIEW';
+  if (review) wb = { ...wb, min_minutes: 0, has_lecture: false }; // 다시 풀기: 최소 시간 없음, 강의 안 봄
   const isKinder = me.profile.level_type === 'KINDER' || task.task_type === 'HOME_ACTIVITY';
+  const grade = !isKinder && isStudy(task) && await reviewReady(); // 완료 때 "채점했나요?" (SQL 전이면 안 물음)
   const minSec = isKinder ? 0 : (wb.min_minutes || 0) * 60;
 
   await sb.rpc('start_task', { p_task: task.id });
@@ -38,6 +42,7 @@ route('timer', async (task) => {
     <div class="focus">
       <div class="muted">${esc(task.subjects?.name || '')}</div>
       <h1>${esc(task.title)}</h1>
+      ${review && task.review_what ? `<div class="card note" style="font-size:20px">🔁 다시 풀 곳: <b>${esc(task.review_what)}</b></div>` : ''}
       ${isKinder ? '' : `<div class="clock" id="clock">0:00</div>
         <div class="muted" id="need">${minSec ? `${wb.min_minutes}분 하면 완료할 수 있어요` : ''}</div>
         <div class="muted small" id="away"></div>`}
@@ -85,32 +90,75 @@ route('timer', async (task) => {
   const note = document.getElementById('note');
   note.oninput = () => { st.note = note.value; save(); }; // 다시 열어도 한마디가 남게
   document.getElementById('back').onclick = () => { stop(); go('today'); };
-  document.getElementById('done').onclick = async (e) => {
-    const btn = e.currentTarget;
-    if (busy) return;
+  const btn = document.getElementById('done');
+  // 제출: wrong = 틀린 개수(null 채점 안 함, 0 다 맞음), wnote = 틀린 쪽·번호. 실패하면 false (화면·적은 것 그대로)
+  const send = async (wrong = null, wnote = null) => {
+    if (busy) return false;
     busy = btn.disabled = true;
-    const { error } = await sb.rpc('submit_task', {
-      p_task: task.id,
-      p_active: Math.floor(st.active / 1000),
-      p_away: Math.floor(st.away / 1000),
-      p_photo: null,
-      p_note: note.value.trim() || null,
-    });
+    const a = { p_task: task.id, p_active: Math.floor(st.active / 1000), p_away: Math.floor(st.away / 1000), p_note: note.value.trim() || null };
+    const { error } = grade ? await submitStudy({ ...a, p_wrong: wrong, p_wrong_note: wnote })
+      : await sb.rpc('submit_task', { ...a, p_photo: null });
     if (error) {
       // 저장은 됐는데 답만 못 받았을 수 있음 → 지금 상태를 읽어 보고 이미 냈으면 성공
       const { data: now } = await sb.from('study_tasks').select('status').eq('id', task.id).maybeSingle();
       if (!['SUBMITTED', 'APPROVED'].includes(now?.status)) {
         console.error(error);
         busy = btn.disabled = false; // 화면·시간·한마디는 그대로
-        return toast(offline(error) || !now ? NET_MSG : '문제가 생겼어요: ' + error.message);
+        toast(offline(error) || !now ? NET_MSG : '문제가 생겼어요: ' + error.message);
+        return false;
       }
     }
     localStorage.removeItem(key);
     stop();
+    document.getElementById('grade')?.remove();
     toast(isKinder ? '최고야! 🌟' : '잘했어요! 확인을 기다려요');
     go('today');
+    return true;
   };
+  btn.onclick = () => grade ? askGrade(st, save, send) : send();
 });
+
+// 완료 → 아래에서 올라오는 "채점했나요?" 창. 적던 개수·쪽은 timer_<id> 에 (st.gx 열림, st.gn 개수, st.gw 쪽)
+function askGrade(st, save, send) {
+  document.getElementById('grade')?.remove();
+  $app().insertAdjacentHTML('beforeend', `<div class="sheet-bg" id="grade"><div class="card sheet center ask">
+    <div class="ask-q">채점했나요?</div>
+    <div class="gmain actions" style="flex-direction:column">
+      <button class="btn big" data-g="ok">⭕ 다 맞았어요</button>
+      <button class="btn big" data-g="x">✏️ 틀린 게 있어요</button>
+      <button class="btn ghost big" data-g="none">아직 채점 안 했어요</button>
+    </div>
+    <div class="gx">
+      <div class="row" style="justify-content:center;gap:16px">
+        <button class="btn" data-n="-1" aria-label="하나 빼기" style="flex:0 0 64px">－</button><b id="gn" style="font-size:32px">1</b>개
+        <button class="btn" data-n="1" aria-label="하나 더하기" style="flex:0 0 64px">＋</button></div>
+      <input id="gw" maxlength="200" placeholder="몇 쪽 몇 번? (예: 35쪽 3번, 7번)">
+      <button class="btn big" id="gsend">제출</button>
+    </div>
+    <button class="link" id="gclose" style="min-height:48px">← 타이머로 돌아가기</button></div></div>`);
+  const box = document.getElementById('grade'), q = s => box.querySelector(s);
+  st.gn = Math.min(999, Math.max(1, st.gn || 1));
+  const show = () => { q('.gmain').style.display = st.gx ? 'none' : ''; q('.gx').style.display = st.gx ? '' : 'none'; q('#gn').textContent = st.gn; };
+  q('#gw').value = st.gw || '';
+  show();
+  const lock = on => box.querySelectorAll('button').forEach(b => { b.disabled = on; });
+  const go2 = async (w, n) => { lock(true); if (!await send(w, n)) lock(false); };
+  box.onclick = e => {
+    const b = e.target.closest('button');
+    if (e.target === box || b?.id === 'gclose') { st.gx = false; save(); return box.remove(); }
+    if (!b || b.disabled) return;
+    if (b.dataset.g === 'ok') return go2(0, null);
+    if (b.dataset.g === 'none') return go2(null, null);
+    if (b.dataset.g === 'x') { st.gx = true; save(); return show(); }
+    if (b.dataset.n) { st.gn = Math.min(999, Math.max(1, st.gn + +b.dataset.n)); save(); return show(); }
+    if (b.id === 'gsend') {
+      const w = q('#gw').value.trim();
+      if (!w) { q('#gw').focus(); return toast('어디를 틀렸는지 적어 주세요'); }
+      return go2(st.gn, w);
+    }
+  };
+  q('#gw').oninput = () => { st.gw = q('#gw').value; save(); };
+}
 
 async function keepAwake() {
   try { wake = await navigator.wakeLock?.request('screen'); } catch { /* 지원 안 하면 그냥 둠 */ }
