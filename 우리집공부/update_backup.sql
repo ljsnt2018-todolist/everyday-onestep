@@ -17,6 +17,7 @@ create table if not exists private.backup_users (
   user_id   uuid primary key references auth.users(id) on delete cascade,
   family_id uuid not null references families(id) on delete cascade
 );
+alter table private.backup_users enable row level security;
 revoke all on private.backup_users from public, anon, authenticated;
 
 create table if not exists backup_status (
