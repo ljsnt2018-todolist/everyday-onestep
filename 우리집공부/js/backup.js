@@ -1,6 +1,7 @@
 // 부모: 데이터 내보내기(JSON 파일 저장) / 가져오기(되돌리기)
-import { sb, me, $app, check, toast, today, route, go } from './db.js';
+import { sb, me, $app, check, toast, today, route, go, nav } from './db.js';
 
+// 새 표를 만들면 여기와 update_backup.sql 의 backup_export() 목록에 같이 넣기 (구글 드라이브 자동 백업이 같은 모양으로 저장)
 const ALL = ['families', 'profiles', 'subjects', 'workbooks', 'study_tasks', 'point_ledger', 'rest_days',
   'chores', 'chore_logs', 'money_ledger', 'kid_progress', 'rewards', 'reward_logs'];
 const OPTIONAL = ['chores', 'chore_logs', 'money_ledger', 'kid_progress', 'rewards', 'reward_logs']; // update_money.sql·update_progress.sql·update_reward.sql 을 안 했으면 없는 표 → 건너뜀
@@ -23,6 +24,7 @@ route('backup', () => {
   $app().innerHTML = `
     <header class="top"><button class="link" id="back">← 부모 홈</button></header>
     <h1>💾 백업</h1>
+    <p class="small muted" id="auto" hidden></p>
     <div class="card">
       <b>내보내기</b>
       <p class="muted small">우리 집 기록 전체를 파일 하나로 저장해요. 휴대폰 '다운로드' 폴더에 생겨요.</p>
@@ -39,6 +41,15 @@ route('backup', () => {
     </div>`;
 
   document.getElementById('back').onclick = () => go('parent');
+  // 구글 드라이브 자동 백업 한 줄 (update_backup.sql 전에는 표가 없어 안 보임)
+  sb.from('backup_status').select('last_at, task_rows').maybeSingle().then(({ data, error }) => {
+    const el = document.getElementById('auto');
+    if (!el || error || nav.name !== 'backup') return;
+    const k = data && new Date(Date.parse(data.last_at) + 9 * 3600e3).toISOString(); // 한국 시간
+    el.textContent = data ? `자동 백업: ${k.slice(5, 10)} ${k.slice(11, 16)} 에 저장했어요 (할 일 ${data.task_rows}개)`
+      : '자동 백업은 아직 켜지 않았어요';
+    el.hidden = false;
+  }, () => {});
 
   document.getElementById('exp').onclick = async e => {
     e.target.disabled = true;

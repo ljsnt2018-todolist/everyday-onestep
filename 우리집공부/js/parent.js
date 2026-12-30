@@ -84,6 +84,7 @@ function drawToday(el, kids, tasks, wait) {
     ${wait ? `<button class="btn big" id="goApprove" data-img="ok"><i class="ico">✅</i> 승인 기다리는 것 ${wait}개</button>` : ''}
     <button class="btn ghost big" id="money" data-img="money"><i class="ico">💰</i> 용돈 <span id="chores"></span></button>
     <button class="btn ghost big" id="reward" data-img="star" hidden><i class="ico">🎁</i> 별로 바꾸기 <span id="rwn"></span></button>
+    <button class="btn ghost big" id="autoBk" data-img="backup" hidden></button>
     <button class="btn ghost big" id="hist" data-img="workbook"><i class="ico">📚</i> 공부 내역</button>`;
   bindMove(el, tasks, () => refresh()); // 밀린 공부를 누르면 옮기기 단추
   document.getElementById('goApprove')?.addEventListener('click', () => go('parent', 'approve'));
@@ -102,6 +103,15 @@ function drawToday(el, kids, tasks, wait) {
     b.onclick = () => ctx.leave('rewardp');
     if (count) document.getElementById('rwn').textContent = `· 확인할 것 ${count}개`;
   });
+  // 💾 자동 백업이 한 번이라도 된 뒤 3일 넘게 안 됐을 때만 (표가 없거나 읽기 실패면 아무것도 안 함)
+  sb.from('backup_status').select('last_at').maybeSingle().then(({ data, error }) => {
+    const b = document.getElementById('autoBk');
+    const days = data && Math.floor((Date.now() - Date.parse(data.last_at)) / 864e5);
+    if (!b || error || !(days >= 3)) return;
+    b.innerHTML = `<i class="ico">💾</i> 자동 백업이 ${days}일째 안 됐어요`;
+    b.hidden = false;
+    b.onclick = () => ctx.leave('backup');
+  }, () => {});
 }
 
 function listen() {
