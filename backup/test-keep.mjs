@@ -18,7 +18,7 @@ const days400 = Array.from({ length: 400 }, (_, i) => iso(i));
 const k = [...keepDates(days400)].sort();
 const want = [
   ...Array.from({ length: 7 }, (_, i) => iso(i)),         // 최근 7일 12-25 ~ 12-31
-  '2026-12-24', '2026-12-17', '2026-12-10',               // 4주 (이번 주는 위에 있음)
+  '2026-12-20', '2026-12-13',                             // 달력 주(월요일 시작): 12-21~27 주는 위 12-27, 그 앞 두 주의 일요일
   '2026-11-30', '2026-10-31', '2026-09-30', '2026-08-31', '2026-07-31', '2026-06-30',
   '2026-05-31', '2026-04-30', '2026-03-31', '2026-02-28', '2026-01-31', // 12개월 (12월은 위에 있음)
 ].sort();
@@ -34,6 +34,30 @@ for (let s = 1; s <= 200; s++) {
   assert.ok(kk.size <= 23);
   // 지난 7일 안에 있는 날짜는 모두 남음
   for (const d of ds) if (d >= iso(6)) assert.ok(kk.has(d));
+}
+// 매일 하나 넣고 keepDates 로 지우며 돌리기 (진짜로 쓰는 모양): 400일, 그리고 며칠씩 빠진 날
+const dayN = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5;
+const weekN = s => Math.floor((dayN(s) + 3) / 7);
+const monN = s => +s.slice(0, 4) * 12 + +s.slice(5, 7);
+for (const skip of [0, 0.3, 0.6]) {
+  let r = 7;
+  const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  let have = [];
+  const made = [];
+  for (let i = 399; i >= 0; i--) {
+    if (i > 0 && rnd() < skip) continue; // 이날은 백업 실패
+    const d = iso(i);
+    made.push(d);
+    have = [...keepDates([...have, d])];
+    const has = new Set(have);
+    // 최근 7일 + 지난 3주의 마지막 파일 + 지난 11달의 마지막 파일이 남아 있어야 함
+    const last = (key, k) => made.filter(x => key(x) === k).at(-1);
+    for (const x of made) if (dayN(d) - dayN(x) < 7) assert.ok(has.has(x), `${skip} ${d}: 7일 ${x}`);
+    for (let w = 1; w < 4; w++) { const x = last(weekN, weekN(d) - w); if (x) assert.ok(has.has(x), `${skip} ${d}: ${w}주 전 ${x}`); }
+    for (let m = 1; m < 12; m++) { const x = last(monN, monN(d) - m); if (x) assert.ok(has.has(x), `${skip} ${d}: ${m}달 전 ${x}`); }
+    assert.ok(has.size <= 7 + 4 + 12);
+  }
+  if (!skip) assert.deepEqual(have.sort(), want, '하루씩 400일 = 한꺼번에 400일');
 }
 assert.equal(keepDates([]).size, 0);
 assert.deepEqual([...keepDates(['2026-12-31', '2026-12-31'])], ['2026-12-31']);

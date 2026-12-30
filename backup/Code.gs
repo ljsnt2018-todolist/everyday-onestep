@@ -137,19 +137,21 @@ function cleanup_(folder, newId) {
 }
 
 // 남길 날짜 고르기 (날짜 'YYYY-MM-DD' 목록만 받음, 검사: node backup/test-keep.mjs)
-// 가장 새 날짜 기준: 최근 7일은 매일, 4주는 주마다 가장 새 것, 12개월은 달마다 가장 새 것
+// 가장 새 날짜 기준: 최근 7일은 매일, 이번 주 포함 4주는 주마다 가장 새 것, 12개월은 달마다 가장 새 것
+// 주·달은 달력으로 고정(주는 월요일 시작): 매일 지우며 돌려도 지난 주의 마지막 파일이 계속 남음
 function keepDates(dates) {
   const keep = new Set();
   if (!dates.length) return keep;
   const all = [...new Set(dates)].sort().reverse(); // 새 것부터
   const ref = all[0];
   const dayN = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5;
+  const weekN = s => Math.floor((dayN(s) + 3) / 7); // 1970-01-01 은 목요일 → +3 이면 월요일에 바뀜
   const monN = s => +s.slice(0, 4) * 12 + +s.slice(5, 7);
   const week = new Set();
   const mon = new Set();
   for (const d of all) {
     const ago = dayN(ref) - dayN(d);
-    const w = Math.floor(ago / 7);
+    const w = weekN(ref) - weekN(d);
     const m = monN(ref) - monN(d);
     if (ago < 7) keep.add(d);
     if (w < 4 && !week.has(w)) { week.add(w); keep.add(d); }
