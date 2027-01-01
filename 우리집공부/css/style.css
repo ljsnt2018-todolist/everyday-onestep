@@ -257,6 +257,13 @@ body[data-level="KINDER"] .grid2 .btn.tile { --img: min(24vw, 180px); }
 .tocpic { display: none; margin: 6px 0; } body.toc-ai .tocpic { display: block; } .tocpic p { margin: 4px 0; }
 .tocpanel { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; border: 1px dashed #CBD5E1; border-radius: 10px; }
 .tocpanel p { flex-basis: 100%; } .tocpanel .tocgo { flex-basis: 100%; }
+.tocthumbs { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+.tocth { position: relative; display: grid; grid-template-columns: 48px 48px; width: 96px; background: #F1F5F9; border-radius: 8px; overflow: hidden; }
+.tocth img { grid-column: 1 / 3; width: 96px; height: 96px; object-fit: cover; cursor: zoom-in; }
+.tocth i { position: absolute; top: 4px; left: 4px; background: #fff; border-radius: 10px; padding: 0 6px; font-style: normal; font-size: 13px; font-weight: 700; }
+.tocth button { height: 48px; border: 0; background: none; font-size: 20px; cursor: pointer; }
+.tocview { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; }
+.tocview img { max-width: 100%; max-height: 100%; }
 .arcwb { border-top: 1px solid #E5E7EB; padding-top: 8px; margin-top: 8px; } .arcwb .link, .edel { white-space: nowrap; }
 /* 📒 스티커 (js/sticker.js): 받을 때 톡 튀어나오는 창(🎉 위), 스티커북 칸. 없는 것은 흐린 그림자 */
 .stk-pop { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); cursor: pointer; }
