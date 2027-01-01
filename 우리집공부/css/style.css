@@ -24,7 +24,7 @@ h2 { font-size: 17px; margin: 20px 4px 8px; }
 .task { border-left: 6px solid #999; }
 .task .title { font-size: 18px; font-weight: 600; margin: 2px 0 6px; }
 .status { font-size: 14px; color: #4B5563; }
-.note { background: #FEF3C7; border-radius: 8px; padding: 6px 10px; font-size: 14px; margin: 6px 0; }
+.note { background: #FEF3C7; color: #1F2937; border-radius: 8px; padding: 6px 10px; font-size: 14px; margin: 6px 0; } /* 흰 글씨 테마(.focus) 안에서도 노란 바탕 위 어두운 글씨 */
 .actions { display: flex; gap: 8px; margin-top: 8px; }
 .late summary { font-weight: 600; cursor: pointer; }
 
