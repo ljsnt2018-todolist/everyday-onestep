@@ -1,4 +1,4 @@
-// 부모 📅 일정 탭 교재 ✏️ 고치기: 이름·종류·총 쪽수·끝낼 날·요일·하루 개수·최소 학습 시간 + 목차 표(toc-edit.js)
+// 부모 📚 교재 탭 교재 ✏️ 고치기: 이름·종류·총 쪽수·끝낼 날·요일·하루 개수·최소 학습 시간 + 목차 표(toc-edit.js)
 // 목차 다시 붙여넣기 → 예전 목차와 비교해 고른 것만 반영. 저장하면 이미 한 것(승인·제출·별)은 그대로, 남은 PENDING·REJECTED 만 다시 짬
 import { sb, esc, check, toast, today } from './db.js';
 import { planSchedule, parseToc } from './plan.js';

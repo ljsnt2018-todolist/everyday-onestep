@@ -1,7 +1,7 @@
-// 부모 📅 일정 탭: 아이 칩(전체/아이별, 기억) → 이번 주 일정(날짜별 접기), 📚 교재(등록·목록·위치 바꾸기는 parent-books.js),
-// 내일로 밀기, 쉬는 날, 🧸 집안 활동. 고른 아이는 교재 목록·교재 등록·내일로 밀기에 미리 들어감
-import { sb, me, esc, check, toast, today } from './db.js';
-import { drawBooks } from './parent-books.js';
+// 부모 📅 일정 탭: 아이 칩(전체/아이별, 기억, 📚 교재 탭과 같이 씀) → 이번 주 일정(날짜별 접기), 오늘 공부 미루기, 쉬는 날, ✅ 매일 하는 것
+// 교재 등록·목록·고치기는 📚 교재 탭(parent-booktab.js). 고른 아이는 내일로 밀기에 미리 들어감
+import { sb, me, esc, check, toast, today, go } from './db.js';
+import { kidChips } from './parent-booktab.js';
 import { who as named } from './face.js';
 import { movePanel, moveAttr, bindMove } from './parent-move.js';
 import { HOLIDAYS, NEXT_YEAR } from './holidays.js';
@@ -11,18 +11,12 @@ const WD = '일월화수목금토';
 const addDay = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 
 export function drawPlan(el, ctx) {
-  let pick = sessionStorage.getItem('pwho') || '';
-  if (pick && !ctx.kids.some(k => k.id === pick)) pick = '';
-  ctx.who = pick;
-  const chip = (id, label) => `<button class="chip ${pick === id ? 'on' : ''}" data-pick="${id}">${label}</button>`;
+  const c = kidChips(ctx, () => drawPlan(el, ctx)), pick = ctx.who;
   el.innerHTML = `
-    <div class="chiprow">${chip('', '전체')}${ctx.kids.map(k => chip(k.id, named(k, ctx.kids))).join('')}</div>
+    ${c.html}
     <h2 data-img="nav-plan"><i class="ico">📅</i> 이번 주</h2>
     <p class="muted small">공부를 누르면 옮길 수 있어요</p>
     <div id="week"></div>
-    <h2 data-img="workbook"><i class="ico">📚</i> 교재</h2>
-    <button class="btn big" id="addWb">＋ 새 교재 등록</button>
-    <div id="books"></div>
     <details class="card set"><summary data-img="push"><i class="ico">⏩</i> <b>오늘 공부 미루기</b></summary>
       <p class="muted small">오늘 남은 교재 공부가 다음 공부하는 날로 가요. 뒤 일정은 겹치는 만큼만 차례로 밀리고, 주말·쉬는 날은 건너뛰어요. 양치·놀이·일본어는 그대로예요.</p>
       <div class="actions">
@@ -40,27 +34,22 @@ export function drawPlan(el, ctx) {
       <div id="holis"></div>
       <div id="rests"></div>
     </details>
-    <button class="btn ghost big" id="act" data-img="activity"><i class="ico">✅</i> 매일 하는 것 (밀크T·집안 활동)</button>`;
+    <button class="btn ghost big" id="act" data-img="activity"><i class="ico">✅</i> 매일 하는 것 (밀크T·집안 활동)</button>
+    <button class="btn ghost big" id="toWb" data-img="workbook"><i class="ico">📚</i> 교재 등록·고치기는 교재 탭에서</button>`;
 
-  el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { sessionStorage.setItem('pwho', b.dataset.pick); drawPlan(el, ctx); });
-  document.getElementById('addWb').onclick = () => ctx.leave('workbook', pick);
+  c.bind(el);
+  document.getElementById('toWb').onclick = () => go('parent', 'wb');
   document.getElementById('act').onclick = () => ctx.leave('activity');
   document.getElementById('push').onclick = e => onPush(e, ctx);
   document.getElementById('restAdd').onclick = e => onRestAdd(e, ctx);
   document.getElementById('rests').onclick = onRestDel;
   document.getElementById('holi').onclick = () => drawHolis(ctx, true);
-  drawBooks(document.getElementById('books'), ctx);
   drawRests();
   drawWeek(ctx);
 }
 
-// 미루기·쉬는 날 뒤: 이번 주와 교재 목록만 다시 (펼친 상자는 그대로)
-function after(ctx) { drawWeek(ctx); books(ctx); }
-// 교재 목록 다시 (✏️·📍 칸을 펼쳐 두었으면 적던 것이 사라지지 않게 그대로 둠)
-function books(ctx) {
-  const el = document.getElementById('books');
-  if (el && ![...el.querySelectorAll('.repos')].some(x => x.innerHTML)) drawBooks(el, ctx);
-}
+// 미루기·쉬는 날 뒤: 이번 주만 다시 (교재 탭은 열 때마다 새로 읽음)
+function after(ctx) { drawWeek(ctx); }
 
 async function onPush(e, ctx) {
   const sel = document.getElementById('pushWho');
@@ -182,5 +171,5 @@ async function drawWeek(ctx) {
         <span>${STAT[t.status] || ''}</span></div>${movePanel(t)}`).join('') || '<p class="muted small">일정이 없어요</p>'}
     </details>`;
   }).join('');
-  bindMove(el, rows, () => drawWeek(ctx), () => books(ctx)); // 할 일을 누르면 옮기기 단추, 옮기면 교재 끝 날도
+  bindMove(el, rows, () => drawWeek(ctx)); // 할 일을 누르면 옮기기 단추 (교재 끝 날은 교재 탭을 열 때 새로 읽음)
 }

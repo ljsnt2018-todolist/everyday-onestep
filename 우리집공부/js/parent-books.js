@@ -1,4 +1,4 @@
-// 부모 📅 일정 탭의 교재 목록: "지금 12회차 · 남은 18개 · 끝 3/15" + [📍 위치 바꾸기] → 남은 일정 다시 짜기
+// 부모 📚 교재 탭의 교재 목록: "지금 12회차 · 남은 18개 · 끝 3/15" + [📍 위치 바꾸기] → 남은 일정 다시 짜기
 // 다시 짤 때 PENDING·REJECTED 만 바꿈 (끝낸 기록·별은 그대로). 계산은 plan.js planSchedule
 import { sb, me, esc, check, toast, today } from './db.js';
 import { planSchedule } from './plan.js';
@@ -47,7 +47,7 @@ export async function drawBooks(el, ctx) {
     .eq('family_id', fid).order('created_at', { ascending: false }).then(check);
   const left = await sb.from('study_tasks').select(`workbook_id,unit_no,due_date${ok ? ',page_from' : ''}`)
     .eq('family_id', fid).not('workbook_id', 'is', null).eq('task_type', 'MAIN_STUDY').in('status', ['PENDING', 'REJECTED']).order('due_date').then(check);
-  const mineOf = x => !ctx.who || x.child_id === ctx.who; // 일정 탭에서 고른 아이만
+  const mineOf = x => !ctx.who || x.child_id === ctx.who; // 교재·일정 탭에서 고른 아이만
   const list = all.filter(w => !w.is_done && mineOf(w));
   el.innerHTML = (ok ? '' : SQL_NOTE) + (list.length ? list.map(w => {
     const mine = left.filter(t => t.workbook_id === w.id).sort(byUnit), now = mine[0], end = mine.map(t => t.due_date).sort().at(-1);

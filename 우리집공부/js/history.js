@@ -44,7 +44,7 @@ route('history', async () => {
       <div class="chiprow">${chip('', '전체')}${kids.map(k => chip(k.id, named(k, kids))).join('')}</div>
       <div class="actions">${tb('book', '📖 교재')}${tb('cal', '📅 날짜별')}</div>
       ${tab === 'book' ? `<input id="hq" placeholder="교재 이름으로 찾기" value="${esc(q)}" style="margin-top:8px"><div id="hlist"></div>` : '<div id="hcal"></div>'}`;
-    document.getElementById('back').onclick = () => go('parent', 'today');
+    document.getElementById('back').onclick = () => go('parent'); // 온 탭(오늘·교재)으로
     $app().querySelectorAll('[data-who]').forEach(b => b.onclick = () => { who = b.dataset.who; draw(); });
     $app().querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; draw(); });
     if (tab === 'cal') return drawCal(document.getElementById('hcal'), { kids, who, rv });

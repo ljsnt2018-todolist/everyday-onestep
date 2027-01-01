@@ -1,4 +1,4 @@
-// 부모: 교재 등록 → 목차대로 일정 자동 만들기 (총 쪽수·끝낼 날·이미 하던 교재는 선택). 등록된 목록은 부모 📅 일정 탭(parent-books.js)
+// 부모: 교재 등록 → 목차대로 일정 자동 만들기 (총 쪽수·끝낼 날·이미 하던 교재는 선택). 등록된 목록은 부모 📚 교재 탭(parent-booktab.js·parent-books.js)
 import { sb, byOrder, me, $app, esc, check, toast, today, route, go } from './db.js';
 import { planDates, planSchedule, parseToc, sameBook } from './plan.js';
 import { hasCols, SQL_NOTE, planText, replan } from './parent-books.js';
@@ -24,7 +24,7 @@ export async function restSet() {
   return new Set(rows.map(r => r.day));
 }
 
-route('workbook', async pick => { // pick: 일정 탭에서 고른 아이 (미리 골라 둠)
+route('workbook', async pick => { // pick: 교재 탭에서 고른 아이 (미리 골라 둠)
   const fid = me.profile.family_id;
   const [kids, subs, rest, ok] = await Promise.all([
     sb.from('profiles').select('id,nickname,avatar,level_type,grade').eq('family_id', fid).eq('role', 'CHILD')
@@ -34,7 +34,7 @@ route('workbook', async pick => { // pick: 일정 탭에서 고른 아이 (미�
   ]);
 
   $app().innerHTML = `
-    <header class="top"><button class="link" id="back">← 일정</button></header>
+    <header class="top"><button class="link" id="back">← 교재</button></header>
     <h1>📚 교재 등록</h1>
     ${ok ? '' : SQL_NOTE}
     <div class="card" id="form">
@@ -101,7 +101,7 @@ route('workbook', async pick => { // pick: 일정 탭에서 고른 아이 (미�
   $('was').onchange = e => { $('wasBox').hidden = !e.target.checked; preview(); };
   preview();
 
-  $('back').onclick = () => go('parent', 'plan');
+  $('back').onclick = () => go('parent', 'wb');
   $('title').onchange = () => dupNote($('title').value, kids, $('dup'));
   $('save').onclick = async e => {
     const title = $('title').value.trim();
@@ -129,7 +129,7 @@ route('workbook', async pick => { // pick: 일정 탭에서 고른 아이 (미�
       throw err;
     }
     toast(`${r.items.length}개 일정을 만들었어요 (마지막 ${r.last.slice(5)})`);
-    go('parent', 'plan');
+    go('parent', 'wb');
   };
 });
 

@@ -1,21 +1,23 @@
-// 부모 홈: 아래 탭 4개 [오늘][승인][일정][설정]. 고른 탭은 기억(sessionStorage). 승인 숫자는 실시간
-// 탭 내용: 승인 parent-inbox.js, 일정 parent-plan.js(+교재 parent-books.js), 설정 parent-set.js
+// 부모 홈: 아래 탭 5개 [오늘][승인][교재][일정][설정]. 고른 탭은 기억(sessionStorage). 승인 숫자는 실시간
+// 탭 내용: 승인 parent-inbox.js, 교재 parent-booktab.js(+목록 parent-books.js), 일정 parent-plan.js, 설정 parent-set.js
 import { sb, byOrder, me, $app, esc, check, today, route, go } from './db.js';
 import { navHtml } from './home-path.js';
 import { drawInbox } from './parent-inbox.js';
 import { drawPlan } from './parent-plan.js';
+import { drawBookTab } from './parent-booktab.js';
 import { drawSet } from './parent-set.js';
 import { face } from './face.js';
 import { reviewReady, REVIEW_COLS } from './review.js';
 import { movePanel, moveAttr, bindMove } from './parent-move.js';
 
-const TABS = [['🏠', '오늘', 'today'], ['✅', '승인', 'approve'], ['📅', '일정', 'plan'], ['⚙️', '설정', 'set']];
+const TABS = [['🏠', '오늘', 'today'], ['✅', '승인', 'approve'], ['📚', '교재', 'wb'], ['📅', '일정', 'plan'], ['⚙️', '설정', 'set']];
 const STAT = { PENDING: '아직', SUBMITTED: '⏳ 확인 대기', APPROVED: '✅ 완료', REJECTED: '↩️ 다시' };
 let ch = null; // 실시간 구독
 const ctx = { kids: [], fam: null, tasks: [] };
 
 route('parent', async tab => {
   tab = tab || sessionStorage.getItem('ptab') || 'today';
+  if (!TABS.some(t => t[2] === tab)) tab = 'today';
   sessionStorage.setItem('ptab', tab);
   const p = me.profile;
   ctx.tab = tab;
@@ -59,6 +61,7 @@ async function refresh(first) {
   if (wait) nav?.insertAdjacentHTML('beforeend', `<b class="badge">${wait}</b>`);
   if (ctx.tab === 'today') drawToday(el, kids, tasks, wait);
   if (ctx.tab === 'approve') drawInbox(el, ctx, refresh);
+  if (first && ctx.tab === 'wb') drawBookTab(el, ctx);
   if (first && ctx.tab === 'plan') drawPlan(el, ctx);
   if (first && ctx.tab === 'set') drawSet(el, ctx);
 }
