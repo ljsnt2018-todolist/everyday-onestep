@@ -20,4 +20,7 @@ end $$;
 revoke execute on function toc_quota() from public, anon;
 grant execute on function toc_quota() to authenticated;
 
+-- 2) ✅ 끝냈어요: 끝낸 날 (비어 있으면 예전에 보관한 교재). 열만 추가, 있는 줄은 그대로 (null)
+alter table workbooks add column if not exists finished_on date;
+
 notify pgrst, 'reload schema';

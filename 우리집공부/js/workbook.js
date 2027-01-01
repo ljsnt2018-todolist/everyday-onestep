@@ -142,10 +142,11 @@ async function dupNote(title, kids, el) {
   if (!w) return;
   const { data: t } = await sb.from('study_tasks').select('status,approved_at').eq('workbook_id', w.id).eq('task_type', 'MAIN_STUDY');
   const left = (t || []).some(x => ['PENDING', 'REJECTED'].includes(x.status));
-  const last = (t || []).map(x => x.approved_at).filter(Boolean).sort().at(-1);
+  let last = (t || []).map(x => x.approved_at).filter(Boolean).sort().at(-1);
   const nick = kids.find(k => k.id === w.child_id)?.nickname || '가족';
   const c = nick.charCodeAt(nick.length - 1) - 0xAC00, ga = c >= 0 && c < 11172 && c % 28 ? '이' : '가';
-  const when = w.stopped ? '하다가 멈춘' : !left && last ? `${last.slice(0, 4)}년 ${+last.slice(5, 7)}월에 끝낸` : w.is_done ? '보관함에 있는' : '지금 하고 있는';
+  if (w.finished_on) last = w.finished_on; // ✅ 끝냈어요로 넣은 날
+  const when = w.stopped ? '하다가 멈춘' : (w.finished_on || !left) && last ? `${last.slice(0, 4)}년 ${+last.slice(5, 7)}월에 끝낸` : w.is_done ? '보관함에 있는' : '지금 하고 있는';
   el.textContent = `⚠️ ${nick}${ga} ${when} 교재와 이름이 같아요 (${w.title})`;
 }
 

@@ -5,7 +5,7 @@ import { planSchedule } from './plan.js';
 import { who } from './face.js';
 import { dayPicker, pickedDays, restSet, UNIT } from './workbook.js';
 import { openEdit } from './parent-edit.js';
-import { drawArchive } from './parent-archive.js';
+import { drawArchive, openFinish } from './parent-archive.js';
 
 export const md = s => s ? s.slice(5).replace('-', '/') : '';
 // 회차 번호·시작 쪽 순서 (하나만 옮기면 날짜 순서와 달라질 수 있음)
@@ -16,11 +16,10 @@ export async function hasCols() {
   if (cols === null) cols = !(await sb.from('workbooks').select('end_date,toc').limit(1)).error;
   return cols;
 }
-let stopCol = null; // update_review.sql 의 workbooks.stopped 가 있는지
-export async function hasStopped() {
-  if (stopCol === null) stopCol = !(await sb.from('workbooks').select('stopped').limit(1)).error;
-  return stopCol;
-}
+const col = {}; // 그 열이 있는지: stopped = update_review.sql, finished_on = update_books.sql
+const hasCol = async c => col[c] ??= !(await sb.from('workbooks').select(c).limit(1)).error;
+export const hasStopped = () => hasCol('stopped');
+export const hasFinished = () => hasCol('finished_on');
 // ⏸ 그만하기: 남은 일정(다시 풀기 포함)을 지우고 보관함에 "중간에 멈춤" 으로. 중간에 실패해도 다시 누르면 이어서 됨
 export async function onStop(w, ctx) {
   const { count } = await sb.from('study_tasks').select('id', { count: 'exact', head: true }).eq('workbook_id', w.id).in('status', ['PENDING', 'REJECTED']);
@@ -58,8 +57,9 @@ export async function drawBooks(el, ctx) {
         ${ok ? `<button class="link" data-edit="${w.id}">✏️ 고치기</button>` : ''}</div>
       <b>${esc(w.title)}</b>
       ${pos ? `<div class="small">지금 ${pos} · 남은 ${mine.length}개 · 끝 ${md(end)}${w.end_date ? (end > w.end_date ? ` <span class="warn">목표(${md(w.end_date)})보다 늦어요</span>` : ` (목표 ${md(w.end_date)})`) : ''}</div>
-      ${ok ? `<button class="btn ghost small" data-pos="${w.id}" data-img="pin"><i class="ico">📍</i> 위치 바꾸기</button>` : ''}`
-      : `<div class="small">🎉 끝남 (남은 일정 없음)</div><div class="actions"><button class="btn ghost small" data-arc="${w.id}">📦 보관하기</button>
+      <div class="actions">${ok ? `<button class="btn ghost small" data-pos="${w.id}" data-img="pin"><i class="ico">📍</i> 위치 바꾸기</button>` : ''}
+        <button class="btn ghost small" data-fin="${w.id}">✅ 끝냈어요</button></div>`
+      : `<div class="small">🎉 남은 일정이 없어요</div><div class="actions"><button class="btn ghost small" data-fin="${w.id}">✅ 끝냈어요</button>
         ${ok ? `<button class="btn ghost small" data-pos="${w.id}" data-img="pin"><i class="ico">📍</i> 이어서 일정 짜기</button>` : ''}</div>`}
       <div class="repos"></div>
     </div>`;
@@ -67,11 +67,11 @@ export async function drawBooks(el, ctx) {
   drawArchive(el.querySelector('#arc'), all.filter(w => w.is_done && mineOf(w)), ctx);
 
   el.onclick = async e => {
-    const p = e.target.closest('[data-pos]'), ed = e.target.closest('[data-edit]'), a = e.target.closest('[data-arc]');
-    const box = (p || ed)?.closest('.wb').querySelector('.repos');
+    const p = e.target.closest('[data-pos]'), ed = e.target.closest('[data-edit]'), f = e.target.closest('[data-fin]');
+    const box = (p || ed || f)?.closest('.wb').querySelector('.repos');
     if (p) return openRepos(box, list.find(w => w.id === p.dataset.pos), ctx);
     if (ed) return openEdit(box, list.find(w => w.id === ed.dataset.edit), ctx);
-    if (a) { await sb.from('workbooks').update({ is_done: true }).eq('id', a.dataset.arc).then(check); toast('📦 보관함에 넣었어요'); ctx.redraw(); }
+    if (f) return openFinish(box, list.find(w => w.id === f.dataset.fin), ctx);
   };
 }
 
@@ -79,7 +79,7 @@ export async function onDelete(w, ctx) {
   // 한 공부가 있는 교재는 지우지 않음 (지우면 이름을 잃어 공부 내역에서 사라짐) → 보관함으로
   const { count, error } = await sb.from('study_tasks').select('id', { count: 'exact', head: true }).eq('workbook_id', w.id).in('status', ['SUBMITTED', 'APPROVED']);
   if (error) return toast('문제가 생겼어요: ' + error.message);
-  if (count) return toast(`한 공부가 ${count}개 있는 교재는 지울 수 없어요 (지우면 공부 내역에서 사라져요). 다 끝나면 📦 보관하기로 넣어 두세요`);
+  if (count) return toast(`한 공부가 ${count}개 있는 교재는 지울 수 없어요 (지우면 공부 내역에서 사라져요). 다 끝나면 ✅ 끝냈어요로 보관함에 넣어 두세요`);
   if (!confirm(`'${w.title}' 교재와 아직 안 한 일정을 지울까요?\n(이미 한 공부 기록과 별은 남아요)`)) return;
   await sb.from('study_tasks').delete().eq('workbook_id', w.id).in('status', ['PENDING', 'REJECTED']).then(check);
   await sb.from('workbooks').delete().eq('id', w.id).then(check);

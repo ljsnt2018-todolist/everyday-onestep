@@ -62,7 +62,9 @@ route('history', async () => {
 function bookCard(w, ts, rv, kids) {
   const main = ts.filter(t => t.task_type === 'MAIN_STUDY'), done = main.filter(t => t.status === 'APPROVED');
   const left = main.some(t => ['PENDING', 'REJECTED'].includes(t.status));
-  const st = w.stopped || (w.is_done && left) ? '⏸ 중간에 멈춤' : !left && done.length ? '✅ 끝냄' : '📖 하는 중'; // stopped: ⏸ 그만하기(남은 일정은 지워짐)
+  // stopped: ⏸ 그만하기(남은 일정은 지워짐). finished_on 이 있으면 ✅ 끝냈어요로 넣은 것 (한 기록이 0개여도 끝냄)
+  const st = w.stopped || (w.is_done && left && !w.finished_on) ? '⏸ 중간에 멈춤'
+    : w.finished_on ? `✅ 끝냄 · ${md(w.finished_on)}` : w.is_done || (!left && done.length) ? '✅ 끝냄' : '📖 하는 중';
   const days = done.map(t => kst(t.submitted_at)).filter(Boolean).sort();
   const sec = done.reduce((n, t) => n + (t.active_seconds || 0), 0);
   const name = t => t.title.replace(/^다시 풀기 · /, '').replace(`${w.title} - `, '');
