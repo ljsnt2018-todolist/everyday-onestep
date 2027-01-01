@@ -89,6 +89,6 @@ const body = JSON.stringify({ pages: [jpg(1_399_000)], cover: jpg(1_399_000) });
 const t0 = performance.now();
 for (let i = 0; i < 5; i++) assert.equal((await call(body)).status, 200);
 globalThis.fetch = realFetch;
-console.log(`CPU 대략 ${((performance.now() - t0) / 5).toFixed(1)}ms (가장 큰 요청 하나, 시험 쪽 요청 만들기 포함, 이 PC 기준. 무료 한도 10ms)`);
+console.log(`CPU 대략 ${((performance.now() - t0) / 5).toFixed(1)}ms (가장 큰 요청 하나, 시험 쪽에서 2.8MB 요청을 만드는 시간도 들어감. Worker 가 하는 일만 재면 약 5ms, 이 PC 기준. 무료 한도 10ms)`);
 assert.equal(toText({}).text, '');
 console.log('모두 통과');
