@@ -4,6 +4,7 @@ import { sb, me, esc, today } from './db.js';
 import { who as named } from './face.js';
 import { kst, md, hm, pages } from './history.js';
 import { gradeText } from './review.js';
+import { pfBtn } from './proof.js';
 
 let ym = null, pick = null, gen = 0; // 보는 달 'YYYY-MM', 고른 날, 늦게 온 답 버리기
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
@@ -17,7 +18,7 @@ export async function drawCal(el, o) {
   try {
     [tasks, chores] = await Promise.all([
       pages(() => sb.from('study_tasks')
-        .select(`id,child_id,title,task_type,status,active_seconds,submitted_at,points,child_note${o.rv ? ',wrong_count' : ''},subjects(name)`)
+        .select(`id,child_id,title,task_type,status,active_seconds,submitted_at,points,child_note,photo_path${o.rv ? ',wrong_count' : ''},subjects(name)`)
         .eq('family_id', fid).in('status', ['SUBMITTED', 'APPROVED'])
         .gte('submitted_at', `${ym}-01T00:00:00+09:00`).lt('submitted_at', `${next}-01T00:00:00+09:00`).order('id')),
       pages(() => sb.from('chore_logs').select('id,child_id,chore_name,amount,done_date').eq('family_id', fid).eq('status', 'APPROVED')
@@ -63,7 +64,7 @@ function dayBox(d, x, kids) {
   return ids.map(id => {
     const k = kids.find(z => z.id === id), t = x.t.filter(r => r.child_id === id), c = x.c.filter(r => r.child_id === id);
     return `<div class="card"><b>${k ? named(k, kids) : ''}</b> <span class="muted small">${md(d)}</span>
-      ${t.map(r => `<div class="small" style="margin-top:6px">${esc(r.subjects?.name || '')} · ${esc(r.title)}<br>
+      ${t.map(r => `<div class="small" style="margin-top:6px">${esc(r.subjects?.name || '')} · ${esc(r.title)} ${pfBtn(r.photo_path)}<br>
         <span class="muted">⏱ ${hm(r.active_seconds || 0)}${'wrong_count' in r && ['MAIN_STUDY', 'REVIEW'].includes(r.task_type) ? ` · ${gradeText(r.wrong_count)}` : ''}
         · ${r.status === 'APPROVED' ? `⭐ ${r.points || 0}` : '⏳ 확인 기다림'}${r.child_note ? ` · 💬 ${esc(r.child_note)}` : ''}</span></div>`).join('')}
       ${c.map(r => `<div class="small" style="margin-top:6px">🧹 ${esc(r.chore_name)} <span class="muted">+${(r.amount || 0).toLocaleString()}원</span></div>`).join('')}

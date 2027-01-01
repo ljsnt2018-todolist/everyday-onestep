@@ -2,6 +2,7 @@
 import { sb, esc, check, toast } from './db.js';
 import { face, who as named } from './face.js';
 import { approveStudy, isStudy, gradeText } from './review.js';
+import { pfImg, fill } from './proof.js';
 
 let who = '';               // 고른 아이 칩 ('' = 전체)
 const open = new Set();     // 펼친 카드 (실시간으로 다시 그려도 유지)
@@ -26,12 +27,13 @@ export function drawInbox(el, ctx, refresh) {
       return `<div class="card task ap ${open.has(t.id) ? 'open' : ''}" data-card="${t.id}" style="border-left-color:${esc(t.subjects?.color_hex || '#999')}">
         <div class="aprow">
           ${face(k, ctx.now)}
-          <span class="apt"><span class="muted small">${esc(t.subjects?.name || '')} · ${t.due_date.slice(5)} · ⏱${min}분${g ? ` · ${gradeText(t.wrong_count)}` : ''}${t.child_note ? ' · 💬' : ''}</span><br><b>${esc(t.title)}</b></span>
+          <span class="apt"><span class="muted small">${esc(t.subjects?.name || '')} · ${t.due_date.slice(5)} · ⏱${min}분${g ? ` · ${gradeText(t.wrong_count)}` : ''}${t.photo_path ? ' · 📷' : ''}${t.child_note ? ' · 💬' : ''}</span><br><b>${esc(t.title)}</b></span>
           <button class="btn small" data-act="ok" data-id="${t.id}" data-img="star"><i class="ico">⭐</i> 승인</button>
         </div>
         <div class="apmore">
           ${away ? `<p class="muted small">${t.workbooks?.has_lecture ? `강의 보느라 앱 밖에 있던 ${away}분 포함` : `앱 밖에 있던 ${away}분은 뺐어요`}</p>` : ''}
-          ${t.child_note ? `<div class="note">💬 ${esc(t.child_note)}</div>` : ''}
+          ${pfImg(t.photo_path)}
+          ${t.child_note ? `<div class="note" style="white-space:pre-wrap">${t.photo_path ? '✏️ 오늘 배운 것<br>' : '💬 '}${esc(t.child_note)}</div>` : ''}
           ${g && t.review_what ? `<p class="small">🔁 다시 풀 곳: ${esc(t.review_what)}</p>` : ''}
           ${g ? `<label class="f small">틀린 개수 (비우면 채점 안 함, 0 = 다 맞음)</label>
           <div class="actions">
@@ -51,6 +53,7 @@ export function drawInbox(el, ctx, refresh) {
     }).join('') : '<p class="card center muted">기다리는 것이 없어요 👍</p>'}`;
 
   for (const [id, cls, v] of typed) { const i = el.querySelector(`[data-card="${id}"] input.${cls}`); if (i) i.value = v; }
+  el.querySelectorAll('.ap.open').forEach(fill); // 펼친 카드만 사진을 불러옴 (잠깐 열리는 주소)
   el.onclick = async e => {
     const c = e.target.closest('[data-who]');
     if (c) { who = c.dataset.who; open.clear(); return drawInbox(el, ctx, refresh); }
@@ -58,7 +61,7 @@ export function drawInbox(el, ctx, refresh) {
     const b = e.target.closest('button[data-id]');
     const card = e.target.closest('[data-card]');
     if (!b) { // 카드를 누르면 펼치기·접기 (입력칸 누를 때는 그대로)
-      if (card && !e.target.closest('.apmore')) { card.classList.toggle('open'); open[card.classList.contains('open') ? 'add' : 'delete'](card.dataset.card); }
+      if (card && !e.target.closest('.apmore')) { card.classList.toggle('open'); open[card.classList.contains('open') ? 'add' : 'delete'](card.dataset.card); fill(card); }
       return;
     }
     const pts = card.querySelector('.pts'), note = card.querySelector('.pnote').value.trim();
@@ -86,8 +89,8 @@ export function drawInbox(el, ctx, refresh) {
 
 // 아이가 적은 틀린 것 그대로 승인 (고치려면 카드를 펼쳐 하나씩)
 async function okAll(list, star, refresh, rv) {
-  const none = rv ? list.filter(t => isStudy(t) && t.wrong_count == null).length : 0;
-  if (!confirm(`보이는 ${list.length}개를 모두 별 ${star}개씩 주고 승인할까요?${none ? `\n(채점 안 한 것 ${none}개)` : ''}`)) return;
+  const none = rv ? list.filter(t => isStudy(t) && t.wrong_count == null).length : 0, pics = list.filter(t => t.photo_path).length;
+  if (!confirm(`보이는 ${list.length}개를 모두 별 ${star}개씩 주고 승인할까요?${none ? `\n(채점 안 한 것 ${none}개)` : ''}${pics ? `\n(사진 있는 것 ${pics}개)` : ''}`)) return;
   let n = 0;
   for (const t of list) { // 하나씩 차례로 (중간에 실패하면 거기서 멈추고 알림)
     if (rv && isStudy(t)) await approveStudy({ p_task: t.id, p_points: star, p_note: null, p_wrong: t.wrong_count ?? null, p_wrong_note: t.wrong_note || null }).then(check);

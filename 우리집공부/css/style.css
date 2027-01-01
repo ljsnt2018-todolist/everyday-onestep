@@ -306,3 +306,7 @@ body[data-level="KINDER"] .grid2 .btn.tile { --img: min(24vw, 180px); }
 @media (orientation: landscape) { html body #app:has(.tpage) { max-width: none; } .tpage { flex-direction: row; }
   .ttools { flex-direction: column; justify-content: flex-start; flex-wrap: nowrap; } .tname { flex-direction: column; } }
 .acrec { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px; font-size: 14px; }
+.pfcard { text-align: left; }
+.pfbox img.pfkid, .apmore img.pfimg { display: block; max-width: 100%; max-height: 320px; border-radius: 10px; margin: 6px 0; cursor: zoom-in; }
+.pfbox img.pfkid { max-height: 220px; }
+.pfbtn { min-width: 48px; min-height: 48px; font-size: 22px; }

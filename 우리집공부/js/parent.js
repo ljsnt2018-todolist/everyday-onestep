@@ -9,6 +9,7 @@ import { drawSet } from './parent-set.js';
 import { face } from './face.js';
 import { reviewReady, REVIEW_COLS } from './review.js';
 import { movePanel, moveAttr, bindMove } from './parent-move.js';
+import { cleanOld } from './proof.js';
 
 const TABS = [['🏠', '오늘', 'today'], ['✅', '승인', 'approve'], ['📚', '교재', 'wb'], ['📅', '일정', 'plan'], ['⚙️', '설정', 'set']];
 const STAT = { PENDING: '아직', SUBMITTED: '⏳ 확인 대기', APPROVED: '✅ 완료', REJECTED: '↩️ 다시' };
@@ -37,6 +38,7 @@ route('parent', async tab => {
   $app().querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go('parent', b.dataset.tab));
   await refresh(true);
   listen();
+  cleanOld(); // 하루 한 번, 30일 지난 인증 사진 지우기 (실패하면 조용히 다음 날)
 });
 
 // 아이 현황·승인 대기 다시 불러와 숫자와 지금 탭을 고침 (실시간으로도 불림)
@@ -49,7 +51,7 @@ async function refresh(first) {
     sb.from('profiles').select('id,nickname,avatar,streak_days,total_points,level_type,grade')
       .eq('family_id', fid).eq('role', 'CHILD').then(check).then(byOrder),
     sb.from('study_tasks')
-      .select(`id,child_id,workbook_id,title,status,due_date,task_type,carried_over,active_seconds,away_seconds,child_note,submitted_at${ctx.rv ? REVIEW_COLS : ''},subjects(name,color_hex),workbooks(has_lecture)`)
+      .select(`id,child_id,workbook_id,title,status,due_date,task_type,carried_over,active_seconds,away_seconds,child_note,photo_path,submitted_at${ctx.rv ? REVIEW_COLS : ''},subjects(name,color_hex),workbooks(has_lecture)`)
       // 오늘 것 + 승인 기다리는 것 + 밀린 공부(지난 날 PENDING·REJECTED, 공부만)
       .eq('family_id', fid).or(`due_date.eq.${d},status.eq.SUBMITTED,and(due_date.lt.${d},status.in.(PENDING,REJECTED),task_type.eq.MAIN_STUDY)`)
       .order('submitted_at').then(check),
