@@ -28,8 +28,8 @@ export function countDays(start, end, days, rest = new Set()) {
 
 // 목차 → [{ name, p(시작 쪽 또는 null) }]
 // "1강 | 덧셈 | 25" 형식, 또는 카메라·구글 렌즈로 복사한 줄("1강 덧셈 ······ 25", "Day 3 곱셈 p.40", 쪽만 다음 줄)
-const LABEL = /^(\d+\s*(강|단원|일차|일|주|차시|과|장|회|차)|\d+[.)]?\s|(day|unit|lesson|chapter|part|week)\s*\d|제\s*\d)/i;
-const SKIP = /^(머리말|머릿말|차례|목차|contents|이 책의|정답|부록|찾아보기|해설)/i;
+const LABEL = /^(\d+\s*(강|단원|일차|일|주|차시|과|장|회|차)|\d+[.)]?\s|(day|unit|lesson|chapter|part|week)\s*\d|제\s*\d)|평가|연습\s*문제|마무리|복습|서술형|심화|특강|부록/i; // 뒤쪽: 쪽 없는 단원평가·연습문제 줄도 남김
+const SKIP = /^(머리말|머릿말|차례|목차|contents|이 책의|정답|찾아보기|해설)/i;
 // Claude 앱이 준 목록 맨 위 "총 쪽수: 220" → 220 (없으면 null)
 export const tocTotal = text => +(text.match(/^\s*총\s*쪽\s*수\s*[:：]?\s*(\d+)/m)?.[1] || 0) || null;
 export function parseToc(text) {
@@ -38,7 +38,7 @@ export function parseToc(text) {
     if (/^\s*(```|총\s*쪽\s*수)/.test(raw)) continue; // 코드 블록 표시, 총 쪽수 줄 (tocTotal 이 읽음)
     if (raw.includes('|')) { // 예전 형식 그대로
       const c = raw.split('|').map(s => s.trim()).filter(Boolean);
-      if (c.length) out.push(c.length >= 3 && /^\d+$/.test(c.at(-1)) ? { name: c.slice(0, -1).join(' '), p: +c.at(-1) } : { name: c.join(' '), p: null });
+      if (c.length) out.push(c.length >= 2 && /^\d+$/.test(c.at(-1)) ? { name: c.slice(0, -1).join(' '), p: +c.at(-1) } : { name: c.join(' '), p: null });
       continue;
     }
     const l = raw.replace(/(\s*[.·…‥・_~\-]\s*){2,}|[…‥]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -153,6 +153,12 @@ export function selfTest() {
   ok(ct.length === 3 && ct[0].p === 12, 'Claude 목록 ' + JSON.stringify(ct));
   ok(ct[1].name === '4강 소수의 뺄셈' && ct[1].p === null, '빈 쪽 칸');
   ok(ct[2].name === '2단원 곱셈 - 올림이 있는 곱셈' && ct[2].p === 30, '단원 - 차시');
+  // 번호 칸이 빈 줄(단원평가 등): 쪽을 읽음
+  const ev = parseToc(' | 1단원 평가 | 30\n단원 평가 | 30\n단원평가 | 1단원 분수 | 30\n1강 | 덧셈');
+  ok(ev[0].name === '1단원 평가' && ev[0].p === 30 && ev[1].name === '단원 평가' && ev[1].p === 30, '번호 빈 칸 ' + JSON.stringify(ev));
+  ok(ev[2].name === '단원평가 1단원 분수' && ev[2].p === 30 && ev[3].p === null, '평가 줄');
+  const lv = parseToc('1. 분수 8\n단원 평가\n연습문제 20\n부록 놀이 수학 90');
+  ok(lv.length === 4 && lv[1].name === '단원 평가' && lv[1].p === null && lv[2].p === 20 && lv[3].p === 90, '렌즈 평가 ' + JSON.stringify(lv));
   // 하루 4쪽: 1·2강(2쪽씩) 묶고, 3강(16쪽) 나누기
   const r = planSchedule({ units: toc, totalPages: 24, start, days, perDay: 1, endDate: '2026-12-25' });
   ok(r.items[0].title === '1강 덧셈 · 2강 뺄셈 (p.1~4)', '묶기 ' + r.items[0].title);
