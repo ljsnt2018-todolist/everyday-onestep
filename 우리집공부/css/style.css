@@ -305,3 +305,4 @@ body[data-level="KINDER"] .grid2 .btn.tile { --img: min(24vw, 180px); }
 @keyframes tpulse { 50% { transform: scale(1.7); } } .thand { display: none; pointer-events: none; } .tpop { animation: pop .5s; }
 @media (orientation: landscape) { html body #app:has(.tpage) { max-width: none; } .tpage { flex-direction: row; }
   .ttools { flex-direction: column; justify-content: flex-start; flex-wrap: nowrap; } .tname { flex-direction: column; } }
+.acrec { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px; font-size: 14px; }

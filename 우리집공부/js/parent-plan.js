@@ -40,7 +40,7 @@ export function drawPlan(el, ctx) {
       <div id="holis"></div>
       <div id="rests"></div>
     </details>
-    <button class="btn ghost big" id="act" data-img="activity"><i class="ico">🧸</i> 집안 활동</button>`;
+    <button class="btn ghost big" id="act" data-img="activity"><i class="ico">✅</i> 매일 하는 것 (밀크T·집안 활동)</button>`;
 
   el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { sessionStorage.setItem('pwho', b.dataset.pick); drawPlan(el, ctx); });
   document.getElementById('addWb').onclick = () => ctx.leave('workbook', pick);
@@ -74,6 +74,13 @@ async function onPush(e, ctx) {
   } finally { e.target.disabled = false; }
 }
 
+// 쉬는 날에는 과목이 있는 매일 하는 것(밀크T 등)을 지움: 밀리지 않고 그날은 안 함. 과목 없는 양치 등은 그대로
+async function dropDaily(days) {
+  const rows = await sb.from('study_tasks').delete().eq('family_id', me.profile.family_id).eq('task_type', 'HOME_ACTIVITY')
+    .not('subject_id', 'is', null).in('due_date', days).eq('status', 'PENDING').select('id').then(check);
+  return rows?.length || 0;
+}
+
 // 그날 남은 교재 공부 개수 (쉬는 날로 정하면 옮겨지는 것)
 export async function leftOn(days) {
   const { count } = await sb.from('study_tasks').select('id', { count: 'exact', head: true })
@@ -94,7 +101,8 @@ async function onRestAdd(e, ctx) {
     }).then(check);
     document.getElementById('restMemo').value = '';
     const n = count ? await sb.rpc('push_from_day', { p_day: day }).then(check) : 0;
-    toast(n ? `쉬는 날로 정하고 ${n}개를 옮겼어요` : '쉬는 날로 정했어요');
+    const k = await dropDaily([day]);
+    toast((n ? `쉬는 날로 정하고 ${n}개를 옮겼어요` : '쉬는 날로 정했어요') + (k ? ` · 매일 하는 것 ${k}개는 그날 쉬어요` : ''));
     drawRests(); after(ctx);
   } finally { e.target.disabled = false; }
 }
@@ -126,7 +134,8 @@ async function onHolis(ctx, btn) {
     await sb.from('rest_days').upsert(days.map(day => ({ family_id: me.profile.family_id, day, memo: name[day] })),
       { onConflict: 'family_id,day', ignoreDuplicates: true }).then(check);
     const n = count ? await sb.rpc('push_from_day', { p_day: days[0] }).then(check) : 0; // 가장 빠른 날부터 한 번만
-    toast(`공휴일 ${days.length}일을 쉬는 날로 정했어요${n ? ` · ${n}개를 옮겼어요` : ''}`);
+    const k = await dropDaily(days);
+    toast(`공휴일 ${days.length}일을 쉬는 날로 정했어요${n ? ` · ${n}개를 옮겼어요` : ''}${k ? ` · 매일 하는 것 ${k}개는 그날 쉬어요` : ''}`);
     drawRests(); drawHolis(ctx); after(ctx);
   } finally { btn.disabled = false; }
 }

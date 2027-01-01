@@ -1,24 +1,29 @@
-// 부모: 집안 활동(HOME_ACTIVITY) 등록 — 주로 셋째용 (장난감 정리, 양치 등)
+// 부모: ✅ 매일 하는 것(HOME_ACTIVITY) 등록 — 밀크T 처럼 진도 없이 "했어요" 만 하는 공부, 셋째 집안 활동(장난감 정리, 양치 등)
+// 과목을 고르면 아이 길에 과목 이름·색이 나오고, 쉬는 날이면 그날 것은 지워짐(밀지 않음). 한 날·안 한 날은 activity-rec.js
 import { sb, byOrder, me, $app, esc, check, toast, today, route, go } from './db.js';
 import { planDates, dayPicker, pickedDays, restSet } from './workbook.js';
 import { who } from './face.js';
+import { drawRec } from './activity-rec.js';
 
 route('activity', async () => {
   const fid = me.profile.family_id;
-  const [kids, rest] = await Promise.all([
+  const [kids, rest, subs] = await Promise.all([
     sb.from('profiles').select('id,nickname,avatar,level_type,grade').eq('family_id', fid).eq('role', 'CHILD')
       .then(check).then(byOrder),
     restSet(),
+    sb.from('subjects').select('id,name').eq('family_id', fid).eq('is_active', true).then(check),
   ]);
 
   $app().innerHTML = `
-    <header class="top"><button class="link" id="back">← 부모 홈</button></header>
-    <h1>🧸 집안 활동</h1>
+    <header class="top"><button class="link" id="back">← 일정</button></header>
+    <h1>✅ 매일 하는 것 <span class="small muted">(밀크T·집안 활동)</span></h1>
     <div class="card" id="form">
       <label class="f">아이</label>
       <select id="kid">${kids.map(k => `<option value="${k.id}" ${k.level_type === 'KINDER' ? 'selected' : ''}>${esc(k.nickname)}</option>`).join('')}</select>
-      <label class="f">활동 이름 (그림 이모지를 앞에 붙이면 셋째가 알아보기 쉬워요)</label>
-      <input id="title" placeholder="예: 🧸 장난감 정리하기">
+      <label class="f">이름 (그림 이모지를 앞에 붙이면 셋째가 알아보기 쉬워요)</label>
+      <input id="title" placeholder="예: 밀크T 아침 학습, 🧸 장난감 정리하기">
+      <label class="f">과목 (선택, 고르면 평일만)</label>
+      <select id="sub"><option value="">없음</option>${subs.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>
       <label class="f">시작일</label>
       <input id="start" type="date" value="${today()}">
       <label class="f">하는 요일</label>
@@ -27,11 +32,14 @@ route('activity', async () => {
       <input id="weeks" type="number" min="1" max="52" value="4">
       <button class="btn big" id="save">등록</button>
     </div>
-    <h2>하고 있는 활동</h2><div id="list"></div>`;
+    <h2>하고 있는 것</h2><div id="list"></div>
+    <h2>한 날 · 안 한 날</h2><div id="rec"></div>`;
 
   const $ = id => document.getElementById(id);
-  $('back').onclick = () => go('parent');
+  $('back').onclick = () => go('parent', 'plan');
   $('list').onclick = onStop;
+  // 과목을 고르면 요일은 월~금 (공부는 보통 평일), 없음이면 매일
+  $('sub').onchange = () => $('form').querySelectorAll('.days input').forEach(i => { i.checked = $('sub').value ? i.value >= 1 && i.value <= 5 : true; });
   $('save').onclick = async e => {
     const title = $('title').value.trim();
     const days = pickedDays($('form'));
@@ -41,13 +49,14 @@ route('activity', async () => {
     const ds = planDates($('start').value, days, weeks * days.length, 1, rest);
     e.target.disabled = true;
     await sb.from('study_tasks').insert(ds.map(d => ({
-      family_id: fid, child_id: $('kid').value, title, task_type: 'HOME_ACTIVITY', due_date: d,
+      family_id: fid, child_id: $('kid').value, title, task_type: 'HOME_ACTIVITY', due_date: d, subject_id: $('sub').value || null,
     }))).then(check).catch(err => { e.target.disabled = false; throw err; });
     toast(`${ds.length}일 등록했어요`);
     go('activity');
   };
 
   drawList(kids);
+  drawRec(document.getElementById('rec'), kids, true);
 });
 
 // 아직 안 한 활동을 아이·이름별로 묶어서 보여 주기
