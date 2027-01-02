@@ -80,17 +80,18 @@ document.addEventListener('click', async e => {
 }, true);
 
 // 아이 화면 사진 칸: [📷 찍기] [🖼 앨범에서 고르기] → 미리보기(누르면 크게) + [다시 고르기]. st.blob 이 고른 사진, st.path 는 올린 뒤 경로
-export function photoBox(el, st, changed) {
+// canDrop: [✕ 사진 빼기] 도 보임 (사진이 선택인 교재 공부)
+export function photoBox(el, st, changed, canDrop = false) {
   const draw = () => {
     el.innerHTML = st.blob
-      ? `<img class="pfkid" src="${st.url}" alt="고른 사진"><button type="button" class="btn ghost small" data-p="again">다시 고르기</button>`
+      ? `<img class="pfkid" src="${st.url}" alt="고른 사진"><div class="actions"><button type="button" class="btn ghost small" data-p="again">다시 고르기</button>${canDrop ? '<button type="button" class="btn ghost small" data-p="drop">✕ 사진 빼기</button>' : ''}</div>`
       : `<div class="actions"><button type="button" class="btn" data-p="cam">📷 찍기</button><button type="button" class="btn ghost" data-p="album">🖼 앨범에서 고르기</button></div>`;
   };
   el.onclick = async e => {
     if (e.target.classList.contains('pfkid')) return big(st.url);
     const b = e.target.closest('[data-p]');
     if (!b || st.busy) return;
-    if (b.dataset.p === 'again') { URL.revokeObjectURL(st.url); Object.assign(st, { blob: null, url: null, path: null }); draw(); return changed(); }
+    if (b.dataset.p === 'again' || b.dataset.p === 'drop') { URL.revokeObjectURL(st.url); Object.assign(st, { blob: null, url: null, path: null }); draw(); return changed(); }
     const f = await pick(b.dataset.p === 'cam');
     if (!f) return;
     try {

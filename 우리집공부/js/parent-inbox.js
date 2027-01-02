@@ -33,7 +33,7 @@ export function drawInbox(el, ctx, refresh) {
         <div class="apmore">
           ${away ? `<p class="muted small">${t.workbooks?.has_lecture ? `강의 보느라 앱 밖에 있던 ${away}분 포함` : `앱 밖에 있던 ${away}분은 뺐어요`}</p>` : ''}
           ${pfImg(t.photo_path)}
-          ${t.child_note ? `<div class="note" style="white-space:pre-wrap">${t.photo_path ? '✏️ 오늘 배운 것<br>' : '💬 '}${esc(t.child_note)}</div>` : ''}
+          ${t.child_note ? `<div class="note" style="white-space:pre-wrap">${t.task_type === 'HOME_ACTIVITY' && t.photo_path ? '✏️ 오늘 배운 것<br>' : '💬 '}${esc(t.child_note)}</div>` : ''}
           ${g && t.review_what ? `<p class="small">🔁 다시 풀 곳: ${esc(t.review_what)}</p>` : ''}
           ${g ? `<label class="f small">틀린 개수 (비우면 채점 안 함, 0 = 다 맞음)</label>
           <div class="actions">

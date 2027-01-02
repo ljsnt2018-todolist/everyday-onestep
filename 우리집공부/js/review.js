@@ -1,6 +1,6 @@
 // 첫째·둘째 교재 공부: 틀린 것 적기·다시 풀기(update_review.sql) 공통 도구
 // SQL 을 아직 안 했으면 reviewReady() 가 false → 틀린 것 칸은 안 보이고 예전 submit_task·approve_task 로 냄
-import { sb } from './db.js';
+import { sb, offline } from './db.js';
 
 let ready = null;
 // 칸이 있는지 한 번 물어봄. 인터넷이 끊겨 모르면 이번엔 false (다음에 다시 물음)
@@ -10,6 +10,16 @@ export async function reviewReady() {
   if (!error) return (ready = true);
   if (/wrong_count|42703|PGRST204/.test(`${error.code} ${error.message}`)) ready = false;
   return false;
+}
+// 교재 사진(update_photo.sql): submit_study 가 p_photo 를 받는지. 없는 할 일로 물어봄(받으면 "제출할 수 없는 할 일" 오류, 아무것도 안 바뀜)
+let photo = null;
+export async function photoReady() {
+  if (photo !== null) return photo;
+  if (!await reviewReady()) return false;
+  const { error } = await sb.rpc('submit_study', { p_task: '00000000-0000-0000-0000-000000000000', p_active: 0, p_away: 0, p_photo: null });
+  if (missing(error)) photo = false;
+  else if (error && !offline(error)) photo = true; // 끊겨서 모르면 이번엔 숨김 (다음에 다시 물음)
+  return !!photo;
 }
 export const REVIEW_COLS = ',wrong_count,wrong_note,review_of,review_step,review_what';
 
@@ -23,7 +33,7 @@ export async function submitStudy(a) {
     if (!missing(r.error)) return r;
   }
   const { p_wrong, p_wrong_note, ...old } = a;
-  return sb.rpc('submit_task', { ...old, p_photo: null });
+  return sb.rpc('submit_task', { p_photo: null, ...old });
 }
 
 // 부모 승인: { p_task, p_points, p_note, p_wrong, p_wrong_note } → { error }

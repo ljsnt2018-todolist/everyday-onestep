@@ -2,7 +2,7 @@
 // 시작 시각 기준으로 계산하고, 앱을 벗어난 시간은 따로 셉니다(away). 강의 교재(has_lecture)는 같은 폰으로
 // 강의를 보니까 앱 밖 시간도 공부 시간에 넣음(한 번에 90분까지). 앱이 닫혔다 다시 열려도 hiddenAt 으로 이어 셈
 import { sb, me, $app, esc, check, toast, fmtTime, route, go, offline, NET_MSG } from './db.js';
-import { reviewReady, submitStudy, isStudy } from './review.js';
+import { reviewReady, submitStudy, isStudy, photoReady } from './review.js';
 import { photoBox, upload } from './proof.js';
 
 const AWAY_MAX = 90 * 60000; // 켜 둔 채 자는 경우
@@ -30,6 +30,8 @@ route('timer', async (task) => {
   const ph = { blob: null, url: null, path: null, busy: false }; // 사진은 기기에 남기지 않음 (다시 열면 사진만 다시)
   const grade = !isKinder && isStudy(task) && await reviewReady(); // 완료 때 "채점했나요?" (SQL 전이면 안 물음)
   const minSec = isKinder ? 0 : (wb.min_minutes || 0) * 60;
+  // 첫째·둘째 교재 공부: 사진 1장(선택). 채점 제출(submit_study)이 사진을 못 받으면(update_photo.sql 전) 칸을 숨김
+  const opt = task.task_type === 'MAIN_STUDY' && !isKinder && (!grade || await photoReady());
 
   await sb.rpc('start_task', { p_task: task.id });
 
@@ -55,7 +57,8 @@ route('timer', async (task) => {
         <label class="f" for="note">✏️ 오늘 배운 것</label>
         <textarea id="note" rows="4" maxlength="500" placeholder="예: 수학 분수의 덧셈, 영어 단어 10개">${esc(st.note ?? task.child_note ?? '')}</textarea>
         <p class="small warn" id="miss"></p></div>`
-      : `<textarea id="note" placeholder="선생님(엄마·아빠)에게 한마디 (선택)">${esc(st.note || '')}</textarea>`}
+      : `${opt ? '<div class="card pfcard"><label class="f">📷 다 한 사진 1장 (선택)</label><div id="pf" class="pfbox"></div></div>' : ''}
+        <textarea id="note" placeholder="선생님(엄마·아빠)에게 한마디 (선택)">${esc(st.note || '')}</textarea>`}
       <button class="btn big" id="done" ${minSec ? 'disabled' : ''}>${proof ? '보내기' : isKinder ? '🙌 다 했어요!' : '완료'}</button>
       <button class="link" id="back">← 나중에 할래요</button>
     </div>`;
@@ -105,35 +108,38 @@ route('timer', async (task) => {
     document.getElementById('miss').textContent = miss.length ? `${miss.join('과 ')}이 있어야 보낼 수 있어요` : '';
     if (!busy) btn.disabled = !!miss.length;
   };
-  if (proof) photoBox(document.getElementById('pf'), ph, ready);
+  if (proof || opt) photoBox(document.getElementById('pf'), ph, ready, opt);
+  const label = btn.textContent;
   note.oninput = () => { st.note = note.value; save(); ready(); }; // 다시 열어도 한마디가 남게
   ready();
   document.getElementById('back').onclick = () => { stop(); go('today'); };
   // 제출: wrong = 틀린 개수(null 채점 안 함, 0 다 맞음), wnote = 틀린 쪽·번호. 실패하면 false (화면·적은 것 그대로)
   const send = async (wrong = null, wnote = null) => {
     if (busy) return false;
-    if (proof && document.querySelector('.preview-back')) { toast('👀 미리보기에서는 보내지 않아요'); return false; }
+    const pic = proof || (opt && !!ph.blob); // 올릴 사진이 있음
+    if (pic && document.querySelector('.preview-back')) { toast('👀 미리보기에서는 보내지 않아요'); return false; }
     busy = ph.busy = btn.disabled = true;
     const a = { p_task: task.id, p_active: Math.floor(st.active / 1000), p_away: Math.floor(st.away / 1000), p_note: note.value.trim() || null };
-    if (proof && !ph.path) { // 사진 먼저. 올라간 뒤 제출만 실패하면 다시 누를 때 올린 사진을 그대로 씀
+    if (pic && !ph.path) { // 사진 먼저. 올라간 뒤 제출만 실패하면 다시 누를 때 올린 사진을 그대로 씀
       btn.textContent = '사진 올리는 중…';
       try { ph.path = await upload(task, ph.blob); } catch (e) {
         console.error(e);
-        busy = ph.busy = false; btn.textContent = '보내기'; ready();
-        toast('인터넷을 확인하고 다시 눌러 주세요');
+        busy = ph.busy = false; btn.textContent = label; btn.disabled = false; ready();
+        document.getElementById('grade')?.remove(); // 사진 칸이 보이게 (적던 채점은 timer_<id> 에 남음)
+        toast(proof ? '인터넷을 확인하고 다시 눌러 주세요' : '사진을 못 올렸어요. 인터넷을 확인하고 다시 누르거나, ✕ 사진 빼기 하고 내 주세요');
         return false;
       }
     }
-    if (proof) btn.textContent = '보내는 중…';
-    const { error } = grade ? await submitStudy({ ...a, p_wrong: wrong, p_wrong_note: wnote })
-      : await sb.rpc('submit_task', { ...a, p_photo: proof ? ph.path : null });
+    if (pic) btn.textContent = '보내는 중…';
+    const { error } = grade ? await submitStudy({ ...a, p_wrong: wrong, p_wrong_note: wnote, ...(ph.path ? { p_photo: ph.path } : {}) })
+      : await sb.rpc('submit_task', { ...a, p_photo: ph.path });
     if (error) {
       // 저장은 됐는데 답만 못 받았을 수 있음 → 지금 상태를 읽어 보고 이미 냈으면 성공
       const { data: now } = await sb.from('study_tasks').select('status').eq('id', task.id).maybeSingle();
       if (!['SUBMITTED', 'APPROVED'].includes(now?.status)) {
         console.error(error);
         busy = ph.busy = btn.disabled = false; // 화면·시간·한마디는 그대로
-        if (proof) { btn.textContent = '보내기'; ready(); }
+        btn.textContent = label; ready();
         toast(offline(error) || !now ? NET_MSG : '문제가 생겼어요: ' + error.message);
         return false;
       }

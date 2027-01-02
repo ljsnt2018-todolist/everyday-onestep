@@ -10,7 +10,18 @@ const STATUS = { PENDING: '', SUBMITTED: '⏳ 확인 기다리는 중', APPROVED
 
 export const isDone = t => ['SUBMITTED', 'APPROVED'].includes(t.status);
 export const nameOf = t => t.task_type === 'KINDER_PLAY' ? '놀이 학습' : t.task_type === 'JAPANESE' ? '일본어'
-  : t.task_type === 'REVIEW' ? `${t.subjects?.name || ''} 다시 풀기`.trim() : t.subjects?.name || t.title;
+  : t.task_type === 'REVIEW' ? `${t.subjects?.name || ''} 다시 풀기`.trim()
+  : t.task_type === 'MAIN_STUDY' && me.profile?.level_type !== 'KINDER' ? `${t.subjects?.name || ''} ${unitOf(t.title)}`.trim() || t.title
+  : t.subjects?.name || t.title;
+// 교재 공부 제목("책 - 단원")에서 짧은 차시: "17일차"·"1강"·"7회", 없으면 단원 앞 두 낱말(10자까지). 같은 과목 둘이 구분되게
+export function unitOf(title = '') {
+  const [book, ...rest] = title.split(' - ');
+  let u = rest.join(' - ').trim();
+  if (u.startsWith(book)) u = u.slice(book.length).trim(); // 단원 안에 책 이름이 또 있을 때
+  const m = u.match(/(\d+)\s*(일차|차시|회차|강|회)(?![가-힣])/);
+  if (m) return `${+m[1]}${m[2]}`;
+  return u.split(/[\s·]+/).filter(Boolean).slice(0, 2).join(' ').slice(0, 10);
+}
 // 받침이 있으면 "이야", 없으면 "야"
 const ya = w => { const c = (w || '').trim().slice(-1).charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '이야' : '야'; };
 
