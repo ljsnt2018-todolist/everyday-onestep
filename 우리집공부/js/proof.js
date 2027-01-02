@@ -2,6 +2,7 @@
 // 지금은 밀크T 처럼 과목이 있는 매일 하는 것만 씀 (timer.js). 사진은 AI 로 보내지 않음. 목차 사진(toc-photo.js)과는 따로
 // 경로: 가족ID/아이ID/할일ID-시각.jpg (schema.sql proofs 정책: 아이는 자기 폴더에만 올리고 자기 것만 봄, 부모는 가족 것 보기·지우기)
 import { sb, me, esc, toast, today } from './db.js';
+import { lateReady } from './review.js';
 
 const BUCKET = 'proofs', KEEP_DAYS = 30;
 
@@ -100,6 +101,35 @@ export function photoBox(el, st, changed, canDrop = false) {
     draw(); changed();
   };
   draw();
+}
+
+// 낸 뒤 사진 보내기 (첫째·둘째 교재 공부, 낸 날 밤까지, update_photo_late.sql): 시트 칸 box 에 [📷 사진 보내기] → 고르기 → [보내기]
+// SQL 전·이미 사진 있음·오늘 낸 것 아님·부모 미리보기면 단추 없음. 올린 사진은 실패해도 남겨 다시 누르면 그대로 씀. sent(path) 는 성공 뒤
+export async function latePhoto(box, task, sent) {
+  const day = task.submitted_at && new Date(task.submitted_at).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+  if (!box || task.photo_path || day !== today() || document.querySelector('.preview-back') || !await lateReady()) return;
+  box.insertAdjacentHTML('beforeend', '<button type="button" class="btn ghost" data-late="open">📷 사진 보내기</button>');
+  const st = {};
+  box.querySelector('[data-late]').onclick = () => {
+    box.innerHTML = '<div class="muted small">📷 다 한 사진 1장</div><div class="pfbox"></div><button type="button" class="btn" data-late="send" disabled>보내기</button>';
+    const btn = box.querySelector('[data-late="send"]');
+    photoBox(box.querySelector('.pfbox'), st, () => { btn.disabled = !st.blob; });
+    btn.onclick = async () => {
+      if (st.busy || !st.blob) return;
+      st.busy = true; btn.disabled = true; btn.textContent = '보내는 중…';
+      try {
+        st.path ||= await upload(task, st.blob);
+        const { error } = await sb.rpc('add_study_photo', { p_task: task.id, p_photo: st.path });
+        if (error) throw error;
+        task.photo_path = st.path;
+        toast('📷 사진을 보냈어요');
+        sent(st.path);
+      } catch (e) {
+        toast(e?.message && /[가-힣]/.test(e.message) ? e.message : '사진을 못 보냈어요. 인터넷을 확인하고 다시 눌러 주세요');
+        btn.disabled = false; btn.textContent = '보내기';
+      } finally { st.busy = false; }
+    };
+  };
 }
 
 // 부모가 앱을 열 때 하루 한 번: 올린 지 30일 지난 사진 중 승인된 할 일의 것·어느 할 일에도 안 적힌 것만 지우고 그 할 일의 photo_path 만 비움

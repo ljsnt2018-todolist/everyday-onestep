@@ -21,6 +21,15 @@ export async function photoReady() {
   else if (error && !offline(error)) photo = true; // 끊겨서 모르면 이번엔 숨김 (다음에 다시 물음)
   return !!photo;
 }
+// 낸 뒤 사진 보내기(update_photo_late.sql): add_study_photo 가 있는지. 빈 사진으로 물어봄("사진 주소가 맞지 않아요" 오류, 아무것도 안 바뀜)
+let late = null;
+export async function lateReady() {
+  if (late !== null) return late;
+  const { error } = await sb.rpc('add_study_photo', { p_task: '00000000-0000-0000-0000-000000000000', p_photo: null });
+  if (missing(error)) late = false;
+  else if (error && !offline(error)) late = true;
+  return !!late;
+}
 export const REVIEW_COLS = ',wrong_count,wrong_note,review_of,review_step,review_what';
 
 // 함수가 없다는 답 (SQL 전, 또는 칸만 있고 함수가 아직 없을 때)

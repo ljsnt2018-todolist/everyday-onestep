@@ -196,7 +196,7 @@ body[data-level="KINDER"] .jrec .btn { font-size: 30px; }
 .pball.now { width: 96px; height: 96px; font-size: 44px; background: #FACC15; box-shadow: 0 6px 0 #CA8A04, 0 0 0 6px rgba(250,204,21,.35); animation: pbob 1.6s ease-in-out infinite; }
 @keyframes pbob { 50% { transform: translateY(-5px); } }
 .pmark { position: absolute; right: -4px; bottom: -4px; width: 30px; height: 30px; border-radius: 50%; background: #16A34A; color: #fff; font-size: 18px; line-height: 30px; }
-.pmark.redo { background: #F59E0B; font-size: 14px; }
+.pmark.redo { background: #F59E0B; font-size: 14px; } .pmark.pcam { right: auto; left: -4px; background: #fff; font-size: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
 .pstart { background: #fff; color: #CA8A04; font-weight: 800; border-radius: 12px; padding: 2px 12px; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
 .pname { background: rgba(255,255,255,.85); color: #1F2937; border-radius: 8px; padding: 0 8px; font-size: 14px; font-weight: 700; max-width: 140px; text-align: center; word-break: keep-all; }
 .pname em { font-style: normal; color: #B45309; }

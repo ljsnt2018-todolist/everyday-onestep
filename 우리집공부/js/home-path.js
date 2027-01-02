@@ -9,6 +9,9 @@ const subjKey = n => (SUBJ.find(([k]) => (n || '').includes(k)) || [, 'etc'])[1]
 const STATUS = { PENDING: '', SUBMITTED: '⏳ 확인 기다리는 중', APPROVED: '✅ 완료', REJECTED: '↩️ 다시 해볼까요?' };
 
 export const isDone = t => ['SUBMITTED', 'APPROVED'].includes(t.status);
+// 첫째·둘째 끝낸 교재 공부: 사진 보냈는지 보여 줌 (사진은 선택이라 안 보냈어도 길에는 표시 안 함)
+export const camOk = t => t.task_type === 'MAIN_STUDY' && me.profile.level_type !== 'KINDER' && isDone(t);
+export const sentHtml = path => `<button type="button" class="btn ghost" data-pf="${esc(path)}">📷 사진 보냄 (누르면 크게)</button>`;
 export const nameOf = t => t.task_type === 'KINDER_PLAY' ? '놀이 학습' : t.task_type === 'JAPANESE' ? '일본어'
   : t.task_type === 'REVIEW' ? `${t.subjects?.name || ''} 다시 풀기`.trim()
   : t.task_type === 'MAIN_STUDY' && me.profile?.level_type !== 'KINDER' ? `${t.subjects?.name || ''} ${unitOf(t.title)}`.trim() || t.title
@@ -62,7 +65,8 @@ export function pathHtml(list, next, allDone) {
     const cls = isDone(t) ? 'done' : t === next ? 'now' : 'todo';
     return `<div class="pnode z${i % 4}">
       ${cls === 'now' ? '<span class="pstart">시작</span>' : ''}
-      <button class="pball ${cls}" data-task="${t.id}" aria-label="${esc(nameOf(t))}">${nodeIco(t)}
+      <button class="pball ${cls}" data-task="${t.id}" aria-label="${esc(nameOf(t))}${camOk(t) && t.photo_path ? ', 사진 보냄' : ''}">${nodeIco(t)}
+        ${camOk(t) && t.photo_path ? '<b class="pmark pcam">📷</b>' : ''}
         ${cls === 'done' ? '<b class="pmark">✓</b>' : t.status === 'REJECTED' ? '<b class="pmark redo">↩️</b>' : ''}</button>
       <span class="pname">${t.due_date < d ? '<em>밀린</em> ' : ''}${esc(nameOf(t))}</span></div>`;
   }).join('')}
@@ -81,6 +85,7 @@ export function sheetHtml(t) {
     ${t.review_what ? `<div class="note" style="font-size:22px">🔁 다시 풀 곳: <b>${esc(t.review_what)}</b></div>` : ''}
     ${t.status === 'REJECTED' && t.parent_note ? `<div class="note">💬 ${esc(t.parent_note)}</div>` : ''}
     ${STATUS[t.status] ? `<div class="status">${STATUS[t.status]}</div>` : ''}
+    ${camOk(t) ? `<div class="pfcard" id="latepf">${t.photo_path ? sentHtml(t.photo_path) : '<div class="muted">사진 안 보냄</div>'}</div>` : ''}
     <div class="actions">
       ${canDo && lecture ? `<a class="btn ghost" href="${esc(t.workbooks.site_url)}" target="_blank" rel="noopener">🎬 강의실 열기</a>` : ''}
       ${canDo ? `<button class="btn" id="go" data-img="start">${me.profile.level_type === 'KINDER' ? '<i class="ico">▶️</i> 시작' : '학습 시작'}</button>` : ''}

@@ -2,9 +2,10 @@
 // 메뉴: 첫째·둘째 [오늘][더 하기][내 기록], 셋째 [오늘][놀이방][동화책]. 길·시트·메뉴 그림은 home-path.js
 import { sb, me, $app, esc, check, today, route, go } from './db.js';
 import { logout, themeOf } from './app.js';
-import { isDone, bubbleText, mascot, showMascot, pathHtml, sheetHtml, navHtml, askOut } from './home-path.js';
+import { isDone, bubbleText, mascot, showMascot, pathHtml, sheetHtml, navHtml, askOut, sentHtml } from './home-path.js';
 import { drawPush } from './push.js';
 import { rewardShown } from './reward.js';
+import { latePhoto } from './proof.js';
 
 route('today', async (tab = 'today') => {
   const p = me.profile;
@@ -92,5 +93,11 @@ route('today', async (tab = 'today') => {
     const sheet = document.getElementById('sheet');
     sheet.onclick = e => (e.target === sheet || e.target.id === 'close') && sheet.remove();
     document.getElementById('go')?.addEventListener('click', () => go('timer', task));
+    // 낸 뒤 사진 보내기: 성공하면 시트 칸과 길 동그라미를 바로 "보냄"으로
+    latePhoto(document.getElementById('latepf'), task, path => {
+      document.getElementById('latepf').innerHTML = sentHtml(path);
+      b.insertAdjacentHTML('afterbegin', '<b class="pmark pcam">📷</b>');
+      b.setAttribute('aria-label', b.getAttribute('aria-label') + ', 사진 보냄');
+    });
   });
 });
