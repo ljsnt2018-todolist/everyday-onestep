@@ -21,8 +21,8 @@ route('today', async (tab = 'today') => {
   const tasks = await sb.from('study_tasks')
     .select('*, workbooks(has_lecture,site_url), subjects(name,color_hex)')
     .eq('child_id', p.id)
-    // 오늘 한 다시 풀기도 (밀린 것을 했어도 하루 2개에 셈)
-    .or(`due_date.eq.${d},and(carried_over.eq.true,status.in.(PENDING,REJECTED)),and(task_type.eq.REVIEW,submitted_at.gte.${d}T00:00:00+09:00)`)
+    // 오늘 한 다시 풀기도 (밀린 것을 했어도 하루 2개에 셈). 첫째·둘째는 오늘 낸 밀린 교재 공부도 (✓ 로 남아 그날 밤까지 사진 보내기)
+    .or(`due_date.eq.${d},and(carried_over.eq.true,status.in.(PENDING,REJECTED)),and(task_type.eq.REVIEW,submitted_at.gte.${d}T00:00:00+09:00)${kinder ? '' : `,and(task_type.eq.MAIN_STUDY,submitted_at.gte.${d}T00:00:00+09:00)`}`)
     .order('due_date').order('created_at')
     .then(check);
 
@@ -32,9 +32,11 @@ route('today', async (tab = 'today') => {
   const todays = rest.filter(t => t.due_date === d);
   // 순서: 밀린 교재 공부(오래된 것부터) → 오늘 할 일 → 그 밖의 밀린 것(양치 등). 보이는 밀린 것은 carryover_limit 개까지
   // 지난 날의 매일 하는 것(밀크T·양치 등)은 쌓지 않음 (화면에서만 뺌, 기록은 그대로 → 부모가 안 한 날로 봄). 다시 하라고 돌려보낸 것은 보임
-  const old = rest.filter(t => t.due_date < d && !(t.task_type === 'HOME_ACTIVITY' && t.status !== 'REJECTED'));
+  // 오늘 낸 밀린 교재 공부: 맨 앞에 ✓ 로, 이월 상한·"밀린 공부 N개" 에 안 셈
+  const lateDone = rest.filter(t => t.due_date < d && isDone(t));
+  const old = rest.filter(t => t.due_date < d && !isDone(t) && !(t.task_type === 'HOME_ACTIVITY' && t.status !== 'REJECTED'));
   const late = [...old.filter(t => t.workbook_id), ...old.filter(t => !t.workbook_id)].slice(0, fam.carryover_limit);
-  const list = [...late.filter(t => t.workbook_id), ...reviews, ...todays, ...late.filter(t => !t.workbook_id)];
+  const list = [...lateDone, ...late.filter(t => t.workbook_id), ...reviews, ...todays, ...late.filter(t => !t.workbook_id)];
   const study = l => l.filter(x => x.task_type === 'MAIN_STUDY').length; // "밀린 공부" 는 공부만 셈 (양치 등 빼고)
   const more = !kinder && study(old) > study(late)
     ? `<p class="card center small">밀린 공부 ${study(old)}개 중 ${study(late)}개만 보여요. 하나씩 하면 돼요</p>` : '';
