@@ -75,7 +75,7 @@
 | update_workbook2.sql | 추가분: workbooks.end_date·total_pages·study_days·per_day·toc, study_tasks.page_from·page_to (열만 추가) |
 | img/theme/parent/ | 부모 화면 그림: bg.jpg + 얼굴 avatar-dad·mom·kid1~3 + 아이콘 20개(nav-today·nav-approve·nav-plan·nav-set·workbook·activity·money·backup·door·star·ok·redo·push·rest·pin·deadline·theme·jp·play·voice). 부모 body data-theme="parent" |
 | js/activity.js, js/activity-rec.js | 부모: ✅ 매일 하는 것(HOME_ACTIVITY, 밀크T·집안 활동) 등록·그만하기, 과목 고르면 월~금. 달마다 한 날·안 한 날 ✅·❌·⏳(오늘·앞날은 안 셈). 지난 날 것은 모든 아이 길에 안 쌓음(today.js, 돌려보낸 것은 보임) |
-| js/proof.js | 인증 사진 1장(지금은 밀크T 만): 고르기·긴 변 1280px JPEG·올리기(proofs 비공개, 가족ID/아이ID/할일ID-시각.jpg, 덮어쓰기 안 함)·잠깐(10분) 열리는 주소로 보기·크게 보기. 부모가 앱을 열 때 하루 한 번 30일 지난 사진을 지움(승인된 것·어느 할 일에도 안 적힌 것만, photo_path 만 비움, 글은 남음). AI 로 보내지 않음, toc-photo.js 와 따로 |
+| js/proof.js | 인증 사진 1장(밀크T 는 꼭, 첫째·둘째 교재 공부는 선택: ✕ 사진 빼기): 고르기·긴 변 1280px JPEG·올리기(proofs 비공개, 가족ID/아이ID/할일ID-시각.jpg, 덮어쓰기 안 함)·잠깐(10분) 열리는 주소로 보기·크게 보기. 부모가 앱을 열 때 하루 한 번 30일 지난 사진을 지움(승인된 것·어느 할 일에도 안 적힌 것만, photo_path 만 비움, 글은 남음). AI 로 보내지 않음, toc-photo.js 와 따로 |
 | js/backup.js | 부모: JSON 내보내기 / 가져오기(과목·교재·일정·쉬는 날만 upsert) |
 | js/play-gen.js | 셋째 놀이 학습 문제 재료(WORDS)·문제 생성(한글·영어·생각, 난이도 1~3)·읽어 주기. weekWords(날짜): 이번 주 낱말 10개(월요일마다, 20주에 200개, 묶음 고르게 퍼뜨림, WORDS 를 늘리면 순서가 새로 바뀜), weekPick: 한글·영어 낱말 약 60% 이번 주에서(최근 3문제만 피함). 생각 3단계 헷갈리는 묶음(물건·집, 바다 동물·동물, 과일·채소·음식) 같이 안 냄 |
 | js/play-en.js | 셋째 🔠 영어(english): 1 ① 낱말 듣고 그림·② 알파벳 듣고 대문자(3개) / 2 ① 그림·③ 그림과 낱말 듣고 첫 글자·④ 대문자 보고 소문자(4개) / 3 ⑤ 문장 듣고 그림(4)·⑥ 낱말 글자(3, 8글자 이하, 첫 글자 다름)·⑦ 영어 글자 보고 그림. 종류를 먼저 고름, 이름 소리 비슷한 글자·같은 소리 글자·b d p q·i l·헷갈리는 그림은 같이 안 냄. ②③④ 맞히면 칭찬 전에 "B is for ball"(②④는 그림도 위 칸에, Q·X 는 글자 이름). 맞힌 뒤 🔊 막음. 영어 글자는 받침 글꼴(I·l 구별). 녹음 en/letter-·is-·s-<낱말>, say/q-where·q-first·q-small·q-word. selfTest() = node 검사 |
@@ -118,6 +118,7 @@
 | update_push_days.sql | 추가분: push_all_tomorrow·push_from_day 다시 만듦(이름·받는 값 그대로, 계산은 private.push_study 하나). 교재 공부(MAIN_STUDY)의 PENDING·REJECTED 만, 교재마다 같은 날짜 묶음을 날짜 순서로: 꼭 옮길 묶음(미루기 = 오늘 / 쉬는 날 = rest_days 에 있는 날) → 그다음 공부하는 날(study_days 요일·쉬는 날 아님, 비면 남은 일정 요일, 그것도 없으면 월~금), 앞 묶음과 겹치거나 뒤집히면 앞 묶음의 다음 공부하는 날, 빈 날에서 멈춤. 오늘 할 것 없는 교재·양치·놀이·일본어·다시 풀기는 그대로. 400일 넘으면 오류(아무것도 안 바뀜). 배포는 SQL 먼저 |
 | js/history.js, js/history-cal.js | 부모 📚 공부 내역(부모 [오늘] 탭 버튼, go('history')): 아이 칩, [📖 교재] 교재별 상태(하는 중·끝냄·중간에 멈춤)·한 날(처음~마지막)·한 개수·시간(승인된 MAIN_STUDY), 펼치면 채점한 개수·많이 틀린 곳 5개·"아직 어려워요"(3차 다시 풀기도 틀림)·채점 기록 없음, 이름 찾기. [📅 날짜별] 달력(submitted_at 한국 날짜, 달마다 불러옴, pages() 로 1000줄씩 모두), 날 누르면 아이별 공부·승인된 집안일. 교재 등록 이름 겹침 알림 plan.js sameBook(막지 않음, 숫자 다르면 다른 교재), 한 공부가 있는 교재는 지우기 막음(parent-books.js onDelete) |
 | js/review.js, update_review.sql | 첫째·둘째 틀린 것 적기·다시 풀기. 추가분 SQL: study_tasks.wrong_count(null 채점 안 함·0 다 맞음)·wrong_note·review_of(외래 키 없음: 백업 되돌리기 순서)·review_step(1~3)·review_what, (review_of, review_step) 하나만, submit_study·approve_study(안에서 예전 submit_task·approve_task 를 부름, 그 둘은 안 바뀜), daily_rollover 🔥 에서 REVIEW 뺌. 다시 풀기 날짜: 낸 날(한국) + 과목 review_days[차례](기본 1·3·7), 지났으면 내일, 쉬는 날·그 아이 다시 풀기 2개인 날은 다음 날. 3차에서도 틀리면 더 안 만듦. review.js: reviewReady()(칸이 있는지), submitStudy·approveStudy(함수가 없으면 예전 함수로) |
+| update_photo.sql | 추가분: submit_study 가 사진 경로 p_photo 도 받음(맨 뒤, 비우면 예전과 같음). 예전 함수(칸 6개)는 지우고 다시 만듦. review.js photoReady() 가 실행했는지 물어보고, 전이면 교재 사진 칸을 숨김 |
 
 ## 진행 상황
 - [x] DB 설치, 가족 5명 연결, 권한(grant) 문제 해결
@@ -138,7 +139,7 @@
   - [x] 동화책 4권(금도끼 은도끼, 토끼와 거북이, 소소의 무지개 소풍, 개미와 베짱이) 2026-12-14. [ ] 부모가 내용 확인
   - [x] 동화책 6권 글 추가(흥부와 놀부, 시골 쥐와 서울 쥐, 아기 돼지 삼 형제, 사자와 생쥐, 해님과 바람, 소소의 치카치카) 2026-12-14. [ ] 부모 확인. 그림 45장 완료(heungbu·mouse·pigs·lion·sun), brush 는 1쪽만 만들어 둠(앱 폴더엔 아직 없음, 그림 없으면 이모지로 보임). 음성: brush 빼고 역할 버전 완료
   - [x] 그림 4권 36장 모두 완료 (2026-12-14). 1024px JPG, 쪽당 약 0.2MB, 합계 8.4MB
-    - 만드는 법(새 책): Claude Code 의 flow MCP(C:\Users\lhs19\flow-mcp, 구글 Flow 를 전용 크롬으로 조작, 그림은 크레딧 0). 1쪽 먼저, 2쪽부터 1쪽 그림을 참고로 붙여 캐릭터 맞춤. PNG 2048px → 1024px JPG 로 줄여 넣기
+    - 만드는 법(새 책): Claude Code 의 flow MCP(운영본은 클로드 프로젝트\!MCP_이동금지\flow-mcp, 구글 Flow 를 전용 크롬으로 조작, 그림은 크레딧 0). 1쪽 먼저, 2쪽부터 1쪽 그림을 참고로 붙여 캐릭터 맞춤. PNG 2048px → 1024px JPG 로 줄여 넣기
     - 예전 방법 agy(`(동화책 제작 폴더에서) node 그림만들기.mjs`)는 이제 안 씀 (2026-12-22 사용자 결정, 그림은 Flow 로만)
   - [ ] 셋째 탭에서 동화책 그림 확인
   - [x] 동화책 녹음 재생(book.js): audio/book/<id>/<쪽>.mp3 있으면 재생(글자 수 비율로 문장 색칠), 없거나 실패하면 기기 목소리. 녹음: race 1~4(쪽 하나 파일). 새 방식은 voicebox `(동화책 제작 폴더에서) node 음성만들기-voicebox.mjs <id>`
@@ -197,6 +198,7 @@
 - [ ] 💾 구글 드라이브 자동 백업 (2026-12-30, ../../요청서-자동백업.md): 코드·실제 DB 되돌리기 시험 끝. [x] update_backup.sql 실행·배포 (2026-12-30) [x] 백업용 계정·구글 설정, 첫 백업 확인 (2026-12-30) [ ] 다음 날 저절로 되는지 [ ] 나스 가져오기
 - [x] 교재 써 보고 고치기 5가지 (2027-01-01, ../../요청서-교재수정.md): 7fb927f·ff962a3·d1134b9·3f872a2·90bfc8a. [x] update_books.sql 실행 [ ] 실제 문제집 사진으로 확인 [x] 밀크T 교재 2개를 매일 하는 것으로 바꿈(2027-01-04~12-31 평일, 2027-01-01 사용자 확인)
 - [x] 밀크T 사진 1장 + 오늘 배운 것 (2027-01-01, ../../요청서-밀크티제출.md, SQL 없음): 9e84025·8f48f5e. proofs 권한은 실제 DB 에서 확인(아이는 자기 것만·부모 모두·로그인 안 하면 0개) [ ] 실제 기기에서 사진 올리기·보기 [ ] 30일 뒤 지워지는지
+- [x] 교재 공부 사진 1장(선택) + 아이 길에 차시 (2027-01-02): 355528e. 홈 이름 "과학 17일차"(home-path.js unitOf: 일차·강·회, 없으면 단원 앞 두 낱말). 가짜 DB 폭 360 에서 사진 있음·없음·올리기 실패·SQL 전·밀크T 그대로·승인함 확인. [x] update_photo.sql 실행(2027-01-02) [ ] 실제 기기 카메라로 올리기
   - 옛 파일 정리(keepDates)를 고치면 `node ../backup/test-keep.mjs`. 주·달은 달력으로 고정: "며칠 전"으로 묶으면 매일 지울 때 주간 파일이 하나도 안 남음
 
 ## 목차 등록 방식
